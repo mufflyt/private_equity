@@ -61,6 +61,29 @@ so entries are grouped by date rather than semantic version.
   over the API needs a 64-char Super API Token (HTTP 403 without). Probed with a disposable
   record that was created, verified and deleted, leaving the project in its exact prior state.
 
+### Fixed (migration rehearsal, PID 41910)
+
+- **The re-point and additions files overlapped.** The import is built from an export in which
+  the re-point destinations are still vacant, so it re-added slots 436/575/758/777 while the
+  re-points moved records into them -- four doubled slots, and slot 377 (vacated by its
+  re-point) left empty. Sequencing the two uploads does not fix it. `build_master_reconciled_dataset.R`
+  now takes `--repoint=` and applies the moves before deciding what to import.
+- **Four new fields were imported as labels, not codes.** `insurance_arm`, `call_outcome`,
+  `data_source` and `reconciliation_status` are radios; the builder wrote "Medicaid" where
+  REDCap wanted "1". All 2112 cells rejected, batch rolled back atomically. Encoders added to
+  `R/redcap_reconcile.R`, checked against the emitted dictionary rather than a copy of the list
+  -- a value inside the choice list but meaning the wrong thing is accepted silently.
+- **Re-pointing onto an occupied slot was accepted silently.** A typo in that file moves one
+  physician's encounter onto another with no error anywhere. Six guards added: destination in
+  1..800, destination vacant, no duplicate source or destination, record exists.
+- **A 528-row import exceeds the CDN limit in front of REDCap** and returns an Akamai error
+  page -- but the import still COMMITS, so the response is lost rather than the data.
+  `redcap_api.py` chunks at 75 rows; each chunk is its own atomic transaction.
+- **The reconciliation tests ran nowhere in CI.** The file skipped wholesale without a
+  `recovery/migration_*` directory, which is gitignored and so never present in CI -- date
+  parsing, exclusion coding and the encoders went untested on every commit. Only the
+  artifact tests skip now, and the file is promoted to `tests/BLOCKING` (nodata).
+
 ## 2026-09-05
 
 ### Added

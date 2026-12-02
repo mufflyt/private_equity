@@ -268,3 +268,31 @@ call_year_corrected <- function(d) {
 wait_days <- function(call_date, appointment_date) {
   as.integer(as.Date(appointment_date) - as.Date(call_date))
 }
+
+# ---------------------------------------------------------------- coded new fields
+#
+# The provenance fields added by the revised dictionary are REDCap radios, so the import must
+# carry their CODES, not their labels. The 2026-12-02 rehearsal against the test project failed
+# on exactly this: the import wrote "Medicaid"/"appointment made"/"spreadsheet_import" and
+# REDCap rejected all four fields with "The value is not a valid category". The batch is atomic,
+# so nothing landed -- which is why the rehearsal is run before production rather than instead
+# of it. These encoders must stay in step with the `newf()` choice strings in
+# build_master_reconciled_dataset.R; test-master-reconciliation.R checks them against the
+# emitted dictionary rather than against a copy of the list.
+code_insurance_arm <- function(arm) {
+  dplyr::case_when(arm == "Medicaid" ~ "1", arm == "Blue Cross/Blue Shield" ~ "2",
+                   TRUE ~ NA_character_)
+}
+code_call_outcome <- function(outcome) {
+  dplyr::case_when(outcome == "appointment made" ~ "1", outcome == "refused" ~ "2",
+                   outcome == "excluded" ~ "3", outcome == "no answer" ~ "4",
+                   outcome == "wrong number" ~ "5", TRUE ~ NA_character_)
+}
+code_data_source <- function(x) {
+  dplyr::case_when(x == "redcap_manual_entry" ~ "1", x == "spreadsheet_import" ~ "2",
+                   x == "both" ~ "3", TRUE ~ NA_character_)
+}
+code_reconciliation_status <- function(x) {
+  dplyr::case_when(x == "reconciled" ~ "1", x == "needs_review" ~ "2",
+                   x == "not_yet_called" ~ "3", TRUE ~ NA_character_)
+}
