@@ -130,7 +130,29 @@ if (nrow(drift) > 0) {
                           r[["master"]], r[["redcap"]]))))
 }
 
-if (nrow(drift) > 0 || nrow(unexpected) > 0) {
+# A duplicated slot that the reconciliation did NOT already know about is new, and the most
+# likely cause is the additions file having been imported twice: forceAutoNumber=true creates a
+# second copy of every row rather than updating, and REDCap has no natural key to dedupe on.
+# Re-running the 525-row import against the rehearsal project produced 1329 records and 529
+# doubled slots -- and this gate reported "PASS: no drift", because duplicates were excluded
+# from the value comparison (so the known ones would not fail it) and never made a failure in
+# their own right. Known duplicates come from the exception table; anything else fails.
+known_dup <- character(0)
+ex_f <- list.files(DIR, "^05_reconciliation_exceptions.*\\.csv$", full.names = TRUE)
+if (length(ex_f) == 1) {
+  ex <- readr::read_csv(ex_f, show_col_types = FALSE, col_types = readr::cols(.default = "c"))
+  known_dup <- unique(ex$study_call_id[ex$issue == "duplicate_redcap_record"])
+}
+new_dup <- setdiff(dups$physician_name, known_dup)
+if (length(new_dup)) {
+  base::message("")
+  base::message(sprintf("  NEW duplicate slot(s) not present at reconciliation time: %d", length(new_dup)))
+  base::message(sprintf("    %s%s", paste(utils::head(sort(new_dup), 15), collapse = ", "),
+                        if (length(new_dup) > 15) ", ..." else ""))
+  base::message("    The usual cause is the additions file imported more than once.")
+}
+
+if (nrow(drift) > 0 || nrow(unexpected) > 0 || length(new_dup) > 0) {
   base::message("")
   base::message("  FAIL: REDCap does not match the master dataset.")
   quit(status = 1)
