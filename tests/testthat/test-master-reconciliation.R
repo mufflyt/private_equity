@@ -252,7 +252,7 @@ testthat::test_that("a matched pair is only counted complete when both clinician
   # A pair holds FOUR encounters (2 clinicians x 2 arms), so "2+ wait times in this pair" is
   # satisfied by both arms of ONE clinician and is not a matched comparison. The loose count
   # overstated the analysable pairs by 39 (176 vs 137) in the 2026-12-02 build.
-  w <- master[!blank(master$wait_days), ]
+  w <- master[!blank(master$business_days), ]
   loose  <- sum(table(w$pair_id) >= 2L)
   strict <- sum(table(unique(w[, c("pair_id", "npi")])$pair_id) == 2L)
   testthat::expect_lte(strict, loose)
@@ -286,12 +286,18 @@ testthat::test_that("the derived mapping still reproduces the hand-entered codin
   testthat::expect_gt(mean(j$contacted1[cmp3] == as.character(want_c1[cmp3])), 0.85)
 })
 
-testthat::test_that("wait_days is the appointment date minus the call anchor", {
+testthat::test_that("business_days is the SAP.lock outcome, not calendar days", {
   need_artifacts()
-  m <- master[!blank(master$wait_days), ]
+  m <- master[!blank(master$business_days), ]
   anchor <- ifelse(!blank(m$calldate1), substr(m$calldate1, 1, 10), m$source_call_date)
-  testthat::expect_equal(as.integer(m$wait_days),
-                         as.integer(as.Date(m$appdate) - as.Date(anchor)))
+  # Re-derived through the canonical calculator, exactly as gate_business_days_correct() does.
+  testthat::expect_equal(as.integer(m$business_days),
+                         as.integer(mysterycall::mysterycall_count_business_days(
+                           as.Date(anchor), as.Date(m$appdate))))
+  # And it must NOT be calendar days. They agreed on only 48 of 578 rows on 2026-12-02, so a
+  # pipeline that silently reverted would show near-total agreement here.
+  cal <- as.integer(as.Date(m$appdate) - as.Date(anchor))
+  testthat::expect_lt(mean(as.integer(m$business_days) == cal), 0.5)
   # Every computable wait time needs both ends; none may be derived from a blank.
   testthat::expect_false(any(blank(m$appdate)))
   testthat::expect_false(any(blank(anchor)))
@@ -299,7 +305,7 @@ testthat::test_that("wait_days is the appointment date minus the call anchor", {
 
 testthat::test_that("a wait time exists for both arms of enough matched pairs to analyse", {
   need_artifacts()
-  m <- master[!blank(master$wait_days), ]
+  m <- master[!blank(master$business_days), ]
   both <- sum(table(m$pair_id) >= 2L)
   testthat::expect_gt(both, 100L)
 })
@@ -370,10 +376,10 @@ testthat::test_that("an impossible call year is corrected, a plausible one is le
 
 testthat::test_that("no wait time in the master exceeds a year or is unexplained-negative", {
   need_artifacts()
-  w <- suppressWarnings(as.integer(master$wait_days[!blank(master$wait_days)]))
+  w <- suppressWarnings(as.integer(master$business_days[!blank(master$business_days)]))
   testthat::expect_false(any(w > 365L))
-  neg <- master$study_call_id[!blank(master$wait_days) &
-                              suppressWarnings(as.integer(master$wait_days)) < 0L]
+  neg <- master$study_call_id[!blank(master$business_days) &
+                              suppressWarnings(as.integer(master$business_days)) < 0L]
   testthat::expect_true(all(neg %in% excepts$study_call_id))
 })
 
@@ -438,4 +444,30 @@ testthat::test_that("the import and the re-point file cannot both claim a slot",
   testthat::expect_true(all(still_held | from %in% import$physician_name),
                         info = paste("vacated slot left empty:",
                                      paste(from[!(still_held | from %in% import$physician_name)], collapse = ", ")))
+})
+
+testthat::test_that("the import never carries the study's exposure into the instrument", {
+  need_artifacts()
+  # docs/APPENDIX_RECORD_BLINDING.md: this project was unblinded once by its own record ids,
+  # and marking `ownership` @HIDDEN "was ineffective" -- @HIDDEN governs the data-entry form,
+  # not exports, and the caller holds Full Data Set export rights on this instrument. Every
+  # hand-entered record leaves ownership blank; the import must not be the thing that fills it.
+  # build_study_database_from_redcap.R resolves ownership and pair_id from the slot crosswalk.
+  testthat::expect_false("ownership" %in% names(import))
+  testthat::expect_false("pair_id" %in% names(import))
+  # The master dataset may hold them -- it is a local analysis artifact in gitignored
+  # recovery/, not something uploaded.
+  testthat::expect_true("ownership" %in% names(master))
+})
+
+testthat::test_that("re-running the additions file would not be silently idempotent", {
+  need_artifacts()
+  # forceAutoNumber=true means a second run of the same file creates a SECOND copy of every
+  # row rather than updating. There is no natural key REDCap would dedupe on. The guard is
+  # procedural -- verify_redcap_after_import.R reports slots held by more than one record --
+  # so this test exists to keep study_call_id present, which is what makes that detection
+  # possible at all.
+  testthat::expect_true("study_call_id" %in% names(import))
+  testthat::expect_false(any(blank(import$study_call_id)))
+  testthat::expect_false(any(duplicated(import$study_call_id)))
 })

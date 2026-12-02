@@ -204,7 +204,7 @@ adj <- dplyr::bind_rows(
                    by = "study_call_id") %>%
   dplyr::left_join(PROPOSAL, by = "issue") %>%
   dplyr::left_join(master %>% dplyr::select(study_call_id, physician, insurance_arm,
-                                            ownership, pair_id, wait_days),
+                                            ownership, pair_id, business_days),
                    by = "study_call_id") %>%
   dplyr::mutate(
     in_import = study_call_id %in% import$study_call_id,
@@ -230,7 +230,7 @@ withheld <- master %>%
   dplyr::filter(in_redcap == "FALSE", !study_call_id %in% import$study_call_id) %>%
   dplyr::left_join(open_ex %>% dplyr::select(study_call_id, issue, detail), by = "study_call_id") %>%
   dplyr::select(study_call_id, physician, insurance_arm, call_outcome,
-                source_call_date, source_notes, appdate, wait_days, issue, detail)
+                source_call_date, source_notes, appdate, business_days, issue, detail)
 stopifnot("a withheld encounter has no exception explaining it" = !any(is.na(withheld$issue)),
           "withheld count does not reconcile" =
             nrow(withheld) == sum(master$in_redcap == "FALSE") - nrow(import))

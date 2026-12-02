@@ -182,14 +182,31 @@ ownership to record ids — the study's blinding. The whole directory is exclude
   repair. Doing so **modifies existing fields**, which the revised dictionary deliberately does
   not do — it is additive only, and the tests enforce that. It needs an explicit decision and is
   left out of this migration.
-- **`wait_days` is computed locally, not as a REDCap calc field.** `calldate1` is `datetime_mdy`
+- **`business_days` is computed locally, not as a REDCap calc field.** `calldate1` is `datetime_mdy`
   and the sheet has no call *time*; emitting `00:00` would fabricate the anchor the primary
   outcome is measured from. So `calldate1` stays blank for sheet-sourced rows, the date lives in
-  `source_call_date`, and a calc field cannot express that fallback.
+  `source_call_date`, and a calc field cannot express that fallback. It is **business** days,
+  via `mysterycall_count_business_days()` — `SAP.lock` prespecifies `business_days`, and QA on
+  2026-12-02 caught this field holding calendar days instead: the two agreed on only 48 of 578
+  encounters and calendar days overstated the outcome by 13.3 days on average (median 35 vs 24).
+  `gate_business_days_correct()` now runs inside the builder and fails the build on a
+  hand-rolled subtraction.
 - **Seven slots hold two records each** (7, 36, 175, 300, 358, 708, 740). They do not block the
   import but double-count an encounter until a copy is retired. Duplicates were still being
   created during this work — the 279th record created the seventh.
-- **No import has been POSTed.** Acceptance is inference from the field-level rejection probes
-  above, not from a performed import.
+- **The exposure is not imported.** `ownership` and `pair_id` are deliberately absent from the
+  import file. `docs/APPENDIX_RECORD_BLINDING.md` records that this project was unblinded once
+  by its own record ids and that marking `ownership` `@HIDDEN` "was ineffective" — `@HIDDEN`
+  governs the data-entry form, not exports, and the caller still placing calls holds Full Data
+  Set export rights on this instrument. Every hand-entered record leaves `ownership` blank, and
+  `build_study_database_from_redcap.R` resolves both fields from the slot crosswalk, so the
+  exposure never has to live in the instrument the caller works in.
+- **`business_days` is populated only on imported records** (450 of the 578 computable). The
+  279 records entered by hand are not updated, because updating them is not needed: the
+  analysis recomputes the outcome from `calldate1` and `appdate`. The field is a convenience,
+  not the source of truth.
+- **A full rehearsal HAS been performed** against a copied project (PID 41910) on
+  2026-12-02: dictionary, re-points and 525 additions, ending at 804 records / 800 unique
+  encounters, 0 drift. Production 40415 has still never been written to.
 - **The source workbook is edited live.** Any package is a snapshot of a moving target; re-pull
   and rebuild immediately before uploading.

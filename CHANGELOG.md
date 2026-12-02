@@ -84,6 +84,34 @@ so entries are grouped by date rather than semantic version.
   parsing, exclusion coding and the encoders went untested on every commit. Only the
   artifact tests skip now, and the file is promoted to `tests/BLOCKING` (nodata).
 
+### Fixed (QA sweep, 2026-12-02)
+
+- **The post-import verifier passed a catastrophically duplicated database.** Re-importing the
+  additions file creates a second copy of every row -- `forceAutoNumber=true` never updates,
+  and REDCap has no natural key to dedupe on. The rehearsal project went to 1329 records and
+  529 doubled slots, and `verify_redcap_after_import.R` reported **"PASS: no drift"** and exited
+  0. Duplicates had been excluded from the value comparison so the four known ones would not
+  fail the gate, and were never made a failure in their own right. It now fails on any
+  duplicated slot the reconciliation did not already know about, naming them and the likely
+  cause.
+
+- **The primary outcome was being computed in CALENDAR days.** `SAP.lock` prespecifies
+  `business_days ~ pe * medicaid + ...`. The two agreed on only 48 of 578 encounters; calendar
+  days overstated the outcome by 13.3 days on average (median 35 vs 24), a ~47% inflation.
+  R/analysis_gates.R had already written down exactly this failure -- "a hand-rolled
+  `as.numeric(appt - call)` ... counts calendar days, includes weekends, and is off by the
+  inclusive/exclusive boundary" -- and shipped `gate_business_days_correct()` to catch it.
+  The field is now `business_days`, computed by `mysterycall_count_business_days()`, and that
+  gate runs inside the builder so a regression fails the build.
+- **The import carried the study's exposure into the caller's instrument.** `ownership` and
+  `pair_id` were being written for 525 records. docs/APPENDIX_RECORD_BLINDING.md records that
+  this project was unblinded once by its own record ids and that marking `ownership` @HIDDEN
+  "was ineffective": @HIDDEN governs the data-entry form, not exports, and the caller still
+  placing calls holds Full Data Set export rights on this instrument. Every hand-entered record
+  leaves ownership blank. Both fields are now excluded from the import --
+  `build_study_database_from_redcap.R` resolves them from the slot crosswalk, so the exposure
+  never needs to live in the instrument at all.
+
 ## 2026-09-05
 
 ### Added

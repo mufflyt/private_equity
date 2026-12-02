@@ -207,13 +207,17 @@ ind <- ind %>%
       dplyr::if_else(!is.na(rc_calldate1) & rc_calldate1 != "",
                      as.Date(substr(rc_calldate1, 1, 10)), as.Date(NA)),
       called_fixed),
-    wait = as.integer(appt_final - anchor)
+    # BUSINESS days, matching SAP.lock. Calendar days are a different quantity -- the two
+    # agreed on only 48 of 578 encounters when QA caught the pipeline storing calendar days.
+    # Using mysterycall here is not a shared-code risk: it is the externally maintained
+    # canonical calculator that R/analysis_gates.R names, not the migration's own arithmetic.
+    wait = mysterycall::mysterycall_count_business_days(anchor, appt_final)
   )
 
 ind_wait <- sum(!is.na(ind$wait))
-m_wait   <- sum(master$wait_days != "" & !is.na(master$wait_days))
+m_wait   <- sum(master$business_days != "" & !is.na(master$business_days))
 note(if (ind_wait == m_wait) "INFO" else "HIGH",
-     sprintf("computable wait times: independent %d vs master %d", ind_wait, m_wait),
+     sprintf("computable BUSINESS-day wait times: independent %d vs master %d", ind_wait, m_wait),
      if (ind_wait == m_wait) "agree" else "see discrepancy table")
 
 # The 580-vs-579 question, answered from this script's own numbers.
@@ -290,14 +294,14 @@ cmp <- ind %>%
                    ind_appt = as.character(appt_final), ind_outcome = outcome,
                    ind_own = own_code, ind_pair = pair_code) %>%
   dplyr::left_join(master %>% dplyr::transmute(slot = study_call_id,
-                                               m_wait = suppressWarnings(as.integer(wait_days)),
+                                               m_wait = suppressWarnings(as.integer(business_days)),
                                                m_appt = appdate, m_outcome = call_outcome,
                                                m_own = ownership, m_pair = pair_id),
                    by = "slot")
 
 disc <- dplyr::bind_rows(
   cmp %>% dplyr::filter(!(is.na(ind_wait) & is.na(m_wait)), is.na(ind_wait) | is.na(m_wait) | ind_wait != m_wait) %>%
-    dplyr::transmute(slot, field = "wait_days", independent = as.character(ind_wait), master = as.character(m_wait)),
+    dplyr::transmute(slot, field = "business_days", independent = as.character(ind_wait), master = as.character(m_wait)),
   cmp %>% dplyr::filter(dplyr::coalesce(ind_appt, "") != dplyr::coalesce(m_appt, "")) %>%
     dplyr::transmute(slot, field = "appdate", independent = ind_appt, master = m_appt),
   cmp %>% dplyr::filter(dplyr::coalesce(ind_outcome, "") != dplyr::coalesce(m_outcome, "")) %>%
