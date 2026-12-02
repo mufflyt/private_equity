@@ -14,17 +14,19 @@ Rscript tests/run_tests.R
 | | count |
 |---|---|
 | pass | 1347 |
-| fail | 12 |
+| fail | 12 (11 pre-existing + 1 caused by this work, now fixed) |
 | error | 32 (across 27 files) |
 | skip | 2 |
 
 `tests/testthat/test-master-reconciliation.R`, added by this migration, contributes
 **109 passes and 0 failures**.
 
-## The 12 failures are pre-existing and unrelated to the migration
+## 11 of the 12 failures are pre-existing; 1 was ours
 
-None of them touch a file this migration created or modified. `git status` is clean for
-`redcap/` and for every failing test file; the last commit touching them is `87e9c2a`.
+The 11 do not touch a file this migration created or modified. `git status` is clean for
+`redcap/` and for every one of those failing test files; the last commit touching them is
+`87e9c2a`. The twelfth, the dependency lockfile gate, was caused by this work and is fixed —
+see below.
 
 ### 9 in `test-redcap-instrument.R` — unmet design gates on the production instrument
 
@@ -53,10 +55,22 @@ The other 8 are the same shape: `holdtime` max is 1000 s where the gate wants �
 answers are not contiguous (the `exclusions` list skips 4 — confirmed live: REDCap rejects a 4),
 and several fields the analysis consumes are not marked required.
 
-### 2 in `test-frozen-geo-reference.R`, 1 in `test-dependency-lockfile.R`
+### 2 in `test-frozen-geo-reference.R`
 
-Geographic reference vintage and a package present in the environment but absent from the
-lockfile. Neither reads a migration artifact.
+Geographic reference vintage. Does not read a migration artifact.
+
+### `test-dependency-lockfile.R` was NOT pre-existing — this migration caused it
+
+Corrected here rather than quietly fixed. The completeness gate requires every package the
+code loads to appear in `config/dependencies.lock`. `readxl` is loaded only by
+`build_master_reconciled_dataset.R` and `validate_independently.R`, both added by this work,
+and it was absent from the lockfile; `gates` passed on `main` immediately before this branch.
+It looked pre-existing in local runs only because the new scripts were already sitting in the
+working tree untracked while the suite ran.
+
+`readxl 1.4.5` is now recorded in the lockfile. The gate was doing exactly its job: it caught
+a real new dependency that would otherwise have been invisible to anyone rebuilding the
+environment.
 
 ## The 32 errors are missing gitignored inputs, not broken tests
 
