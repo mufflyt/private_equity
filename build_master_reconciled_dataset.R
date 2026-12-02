@@ -34,6 +34,7 @@ here <- dirname(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value =
 if (length(here) == 0 || is.na(here) || here == "") here <- "."
 source(file.path(here, "R", "pe_helpers.R"))
 source(file.path(here, "R", "redcap_reconcile.R"))
+source(file.path(here, "R", "analysis_gates.R"))
 
 args       <- commandArgs(trailingOnly = TRUE)
 EXPORT_ARG <- sub("^--export=", "", grep("^--export=", args, value = TRUE))
@@ -338,10 +339,20 @@ master <- spine %>%
     # for sheet-sourced rows and the date is preserved in source_call_date instead.
     f_calldate1 = dplyr::if_else(in_redcap & !blank(rc_calldate1), rc_calldate1, NA_character_),
     call_anchor = dplyr::coalesce(as.Date(substr(f_calldate1, 1, 10)), source_call_date),
-    wait_days   = wait_days(call_anchor, f_appdate)
+    business_days = business_days_until(call_anchor, f_appdate)
   )
 
 stopifnot("reconcile changed the row count" = nrow(master) == SLOT_MAX)
+
+# The repository's own gate, applied to the column it exists to protect. It re-derives
+# business_days from the raw dates through mysterycall_count_business_days() and fails if the
+# stored value disagrees -- which is exactly how a hand-rolled calendar-day subtraction gets
+# caught. QA on 2026-12-02 found this pipeline storing calendar days: 530 of 578 encounters
+# disagreed and the outcome was overstated by 13.3 days on average.
+gate_business_days_correct(
+  master %>% dplyr::filter(!is.na(business_days)) %>%
+    dplyr::transmute(call_date = call_anchor, appointment_date = f_appdate, business_days),
+  computed_col = "business_days", label = "business days (primary outcome)")
 
 # ---------------------------------------------------------------- 7. exceptions
 #
@@ -389,8 +400,8 @@ exceptions <- dplyr::bind_rows(
 
   # Appointment before the call. Two are plainly year typos in the sheet (2016/2017); REDCap
   # already holds the corrected value for those, so only the uncorrected ones surface here.
-  ex(master %>% dplyr::filter(!is.na(wait_days), wait_days < 0),
-     "appointment_before_call", paste0("wait_days = ", wait_days)),
+  ex(master %>% dplyr::filter(!is.na(business_days), business_days < 0),
+     "appointment_before_call", paste0("business_days = ", business_days)),
 
   # Sheet and REDCap disagree on a value both hold. The export wins in the master dataset;
   # this row exists so that the override is visible rather than silent.
@@ -448,7 +459,7 @@ master_out <- master %>%
     holdtime = rc_holdtime, notes = f_notes, initials = rc_initials,
     call_outcome, source_call_date = as.character(source_call_date),
     source_call_date_raw = as.character(source_call_date_raw), source_notes,
-    wait_days, data_source, reconciliation_status, review_required,
+    business_days, data_source, reconciliation_status, review_required,
     sheet_done, in_redcap
   )
 readr::write_csv(master_out, out("03_master_reconciled_dataset"), na = "")
@@ -464,7 +475,19 @@ import <- master %>%
     # import must be told to renumber or it overwrites records 1..N of the production project.
     record_id = 90000L + dplyr::row_number(),
     physician_name = study_call_id,
-    ownership, pair_id,
+    # ownership and pair_id are DELIBERATELY NOT IMPORTED.
+    #
+    # They are the study's exposure. docs/APPENDIX_RECORD_BLINDING.md records that this project
+    # has already been unblinded once by its own record ids, and that marking `ownership`
+    # @HIDDEN "was ineffective". @HIDDEN governs the data-entry form; it does not govern
+    # exports, and the caller still placing calls holds Full Data Set export rights on this
+    # instrument (forms_export: taylor_private_equity = 1). All 279 records entered by hand
+    # leave ownership blank; populating it for 525 of them mid-collection would hand the caller
+    # an exportable PE/non-PE label for every remaining physician.
+    #
+    # Nothing downstream needs them here: build_study_database_from_redcap.R resolves ownership
+    # and pair_id from redcap_slot_crosswalk_400.csv, keyed on the slot, exactly so the exposure
+    # never has to live in the instrument the caller works in.
     contacted1 = f_contacted1, exclusions = f_exclusions, medicaid_status = f_medicaid_status,
     appdate = as.character(f_appdate), notes = f_notes,
     study_call_id, npi,
@@ -472,7 +495,7 @@ import <- master %>%
     # label outright. See the encoders in R/redcap_reconcile.R.
     insurance_arm = code_insurance_arm(insurance_arm),
     call_outcome  = code_call_outcome(call_outcome),
-    source_call_date = as.character(source_call_date), source_notes, wait_days,
+    source_call_date = as.character(source_call_date), source_notes, business_days,
     data_source = code_data_source("spreadsheet_import"), import_batch_id = BATCH_ID,
     import_datetime = format(Sys.time(), "%Y-%m-%d %H:%M"),
     reconciliation_status = code_reconciliation_status(reconciliation_status),
@@ -487,7 +510,7 @@ readr::write_csv(dict, out("01_original_data_dictionary"), na = "")
 #
 # Additive only. Every existing field keeps its name, type, choice codes and order, because a
 # changed choice code silently re-labels data already collected and a renamed field orphans it.
-# These rows are a PROPOSAL: nothing is uploaded, and `wait_days` is deliberately a plain
+# These rows are a PROPOSAL: nothing is uploaded, and `business_days` is deliberately a plain
 # integer rather than a REDCap calc field (a calc cannot express the calldate1 ->
 # source_call_date fallback and would return blank for every imported row).
 
@@ -519,8 +542,8 @@ proposed <- dplyr::bind_rows(
        choices = "1, Reconciled | 2, Needs review | 3, Not yet called"),
   newf("review_required", "yesno", "Outstanding data-quality concern on this record"),
   newf("review_notes", "notes", "Explanation of the discrepancy"),
-  newf("wait_days", "text", "Appointment wait time in days (appdate - call date)", valid = "integer",
-       note = "Computed in build_master_reconciled_dataset.R, not a REDCap calc field.")
+  newf("business_days", "text", "Appointment wait time in BUSINESS days (the SAP.lock primary outcome)", valid = "integer",
+       note = "mysterycall_count_business_days(): start exclusive, end inclusive. NOT calendar days -- the two differ on 530 of 578 encounters. Computed in build_master_reconciled_dataset.R, not a REDCap calc field.")
 )
 revised <- dplyr::bind_rows(dict, proposed[, intersect(names(proposed), names(dict))])
 readr::write_csv(revised, out("02_revised_data_dictionary"), na = "")
@@ -576,14 +599,14 @@ report <- c(
   sprintf("- Appointment dates recovered from the Notes column: **%d**",
           sum(!master$in_redcap & !is.na(master$appt_from_notes))),
   sprintf("- Wait time computable for: **%d** of %d encounters",
-          sum(!is.na(master$wait_days)), nrow(master)), "",
+          sum(!is.na(master$business_days)), nrow(master)), "",
   "## Exceptions", "",
   sprintf("**%d rows still need a human**; the rest are logged so the authority rule is visible.", n_open), "",
   "| issue | resolution | rows |", "|---|---|---|",
   sprintf("| %s | %s | %d |", n_ex$issue, n_ex$resolution, n_ex$rows), "",
   "## Primary outcome support", "",
-  sprintf("- Medicaid arm with a wait time: %d", sum(!is.na(master$wait_days) & master$insurance_arm == "Medicaid")),
-  sprintf("- BCBS arm with a wait time: %d", sum(!is.na(master$wait_days) & master$insurance_arm != "Medicaid")),
+  sprintf("- Medicaid arm with a wait time: %d", sum(!is.na(master$business_days) & master$insurance_arm == "Medicaid")),
+  sprintf("- BCBS arm with a wait time: %d", sum(!is.na(master$business_days) & master$insurance_arm != "Medicaid")),
   sprintf("- Medicaid acceptance coded (field non-blank): %d",
           sum(!blank(master$f_medicaid_status) & master$insurance_arm == "Medicaid")),
   # TWO counts, because the loose one flatters the study. A matched pair holds FOUR encounters
@@ -591,10 +614,10 @@ report <- c(
   # single clinician and tells you nothing about a matched comparison. The strict count -- both
   # CLINICIANS contributing at least one wait time -- is the analysable denominator.
   sprintf("- Matched pairs with 2+ wait times (loose, not analysable on its own): %d",
-          master %>% dplyr::filter(!is.na(wait_days)) %>% dplyr::count(pair_id) %>%
+          master %>% dplyr::filter(!is.na(business_days)) %>% dplyr::count(pair_id) %>%
             dplyr::filter(n >= 2) %>% nrow()),
   sprintf("- Matched pairs with BOTH CLINICIANS contributing a wait time (analysable): %d",
-          master %>% dplyr::filter(!is.na(wait_days)) %>% dplyr::distinct(pair_id, npi) %>%
+          master %>% dplyr::filter(!is.na(business_days)) %>% dplyr::distinct(pair_id, npi) %>%
             dplyr::count(pair_id) %>% dplyr::filter(n == 2) %>% nrow()), "",
   "## Next steps", "",
   "1. Review `05_reconciliation_exceptions_*.csv`; it is the only file needing a human.",
@@ -611,7 +634,7 @@ base::message("")
 base::message(sprintf("  master      %4d encounters", nrow(master_out)))
 base::message(sprintf("  import      %4d ready (never includes a slot REDCap already holds)", nrow(import)))
 base::message(sprintf("  exceptions  %4d rows over %d issue types", nrow(exceptions), nrow(n_ex)))
-base::message(sprintf("  wait_days   %4d computable", sum(!is.na(master$wait_days))))
+base::message(sprintf("  business_days %2d computable (SAP.lock primary outcome)", sum(!is.na(master$business_days))))
 base::message("")
 base::message("  wrote ", OUTDIR)
 base::message("  REDCap was NOT modified.")

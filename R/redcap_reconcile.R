@@ -259,14 +259,21 @@ call_year_corrected <- function(d) {
   d <- as.Date(d); !is.na(d) & d != correct_impossible_call_year(d)
 }
 
-#' Wait time in days, the study's primary outcome.
+#' Wait time, the study's primary outcome, in BUSINESS days.
 #'
-#' Computed here rather than as a REDCap calc field: `calldate1` is blank for every
-#' spreadsheet-sourced row (the sheet has no call TIME and inventing 00:00 would fabricate
-#' data), so the anchor is `source_call_date` where `calldate1` is absent. A REDCap calc field
-#' cannot express that fallback and would silently return blank for all 524 imported rows.
-wait_days <- function(call_date, appointment_date) {
-  as.integer(as.Date(appointment_date) - as.Date(call_date))
+#' SAP.lock prespecifies `business_days ~ pe * medicaid + ...`. Calendar days are a different
+#' quantity: across the 578 computable encounters on 2026-12-02 the two agreed on only 48, and
+#' calendar days overstated the outcome by 13.3 days on average (median 35 vs 24). Fitting the
+#' frozen model to calendar days would inflate every wait time by roughly half.
+#'
+#' The arithmetic is NOT done here. R/analysis_gates.R is explicit that there is no local
+#' business-day arithmetic in this pipeline and there should not be -- Mon-Fri excluding federal
+#' holidays is the kind of thing that looks right on a spot check and is quietly wrong on the
+#' case that matters (a call the Friday before a federal Monday, a same-day appointment).
+#' mysterycall_count_business_days() is the canonical calculator: start exclusive, end
+#' inclusive, NA for a missing or reversed pair, 0 for same day.
+business_days_until <- function(call_date, appointment_date) {
+  mysterycall::mysterycall_count_business_days(as.Date(call_date), as.Date(appointment_date))
 }
 
 # ---------------------------------------------------------------- coded new fields
@@ -276,9 +283,11 @@ wait_days <- function(call_date, appointment_date) {
 # on exactly this: the import wrote "Medicaid"/"appointment made"/"spreadsheet_import" and
 # REDCap rejected all four fields with "The value is not a valid category". The batch is atomic,
 # so nothing landed -- which is why the rehearsal is run before production rather than instead
-# of it. These encoders must stay in step with the `newf()` choice strings in
-# build_master_reconciled_dataset.R; test-master-reconciliation.R checks them against the
-# emitted dictionary rather than against a copy of the list.
+# of it.
+#
+# A value OUTSIDE the choice list fails loudly like that. A value inside it but meaning the
+# wrong thing is accepted in silence, so test-master-reconciliation.R checks these against the
+# emitted dictionary rather than against a second copy of the list.
 code_insurance_arm <- function(arm) {
   dplyr::case_when(arm == "Medicaid" ~ "1", arm == "Blue Cross/Blue Shield" ~ "2",
                    TRUE ~ NA_character_)
