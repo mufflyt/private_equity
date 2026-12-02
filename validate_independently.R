@@ -47,8 +47,14 @@ base::message("  comparing against: ", DIR)
 # its Excel serial; reading as text makes that explicit instead of incidental, and the serial
 # arithmetic below is this script's own.
 
-XLSX <- "/Users/tmuffly/Downloads/Caller Study Research- Final list .xlsx"
-raw  <- readxl::read_excel(XLSX, sheet = "Call List", col_types = "text")
+XLSX <- sub("^--sheet=", "", grep("^--sheet=", args, value = TRUE))
+if (length(XLSX) != 1) XLSX <- "/Users/tmuffly/Downloads/Caller Study Research- Final list .xlsx"
+raw  <- if (grepl("\\.csv$", XLSX, ignore.case = TRUE)) {
+  readr::read_csv(XLSX, show_col_types = FALSE, col_types = chr)
+} else {
+  readxl::read_excel(XLSX, sheet = "Call List", col_types = "text")
+}
+names(raw) <- sub("^\ufeff", "", names(raw))
 rcf  <- list.files(file.path(DIR, "00_snapshots"), "^source_redcap_export.*csv$", full.names = TRUE)
 rc   <- readr::read_csv(rcf, show_col_types = FALSE, col_types = chr)
 own  <- readr::read_csv(file.path(here, "redcap", "redcap_import_ownership_pair.csv"),
@@ -105,7 +111,7 @@ ind <- raw %>%
     arm_sheet = stringr::str_trim(`Insurance Script`),
     outcome = tolower(stringr::str_squish(dplyr::coalesce(Outcome, ""))),
     notes   = Notes,
-    called  = iso_or_serial(`Date Called`),
+    called  = dplyr::coalesce(iso_or_serial(`Date Called`), us_in_prose(`Date Called`)),
     appt    = dplyr::coalesce(iso_or_serial(Notes), us_in_prose(Notes))
   ) %>%
   dplyr::mutate(
