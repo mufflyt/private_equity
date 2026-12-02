@@ -32,10 +32,14 @@ flowchart LR
 | **Fielded sample** | **200 pairs · 400 clinicians · 26 states · 398 distinct practice lines** |
 | **Planned calls** | **800** (each clinician called once as Medicaid, once as Blue Cross/Blue Shield) |
 | Expected analytic n | ~622 completed calls; the identifying interaction cell falls to ~82 |
+| **Collected so far** (2026-12-02) | **272 of 800 encounters in REDCap**, 528 reconciled and ready to import |
 
-> **The outcome data does not exist yet.** Calls are collected separately in REDCap. Every
-> figure and number in this README describes the *design and the sampling frame*, not results.
-> Nothing here is a finding about wait times.
+> **Collection is under way; no analysis has been run.** As of 2026-12-02, REDCap project 40415
+> holds **279 records covering 272 of the 800 planned encounters**, and a further **528 are
+> reconciled and ready to import** (see
+> [the migration appendix](docs/APPENDIX_REDCAP_MIGRATION.md)). Every figure and number in this
+> README still describes the *design and the sampling frame*. The model in `SAP.lock` has never
+> been fitted to real outcomes, and **nothing here is a finding about wait times.**
 
 ## Figures
 
@@ -229,6 +233,34 @@ just the status. Its outputs are gitignored by name: a real export carries `init
 `redcap_physician_name_choices.txt` — the 800 physician-by-insurance dropdown choices,
 ids 1–400 Medicaid and 401–800 Blue Cross/Blue Shield, contiguous, no gaps.
 
+#### Migrating the callers' spreadsheet into REDCap
+
+Calls are recorded in a workbook that stores an encounter in four free-text columns, while
+REDCap stores it across six coded fields. `R/redcap_reconcile.R` holds that translation as pure
+functions, **derived** from the 272 encounters already keyed in by hand rather than invented.
+
+```sh
+Rscript build_master_reconciled_dataset.R --sheet='…/Research- Final Call list.xlsx'
+Rscript adjudicate_exceptions.R          # open decisions, duplicates, misfiled records
+Rscript validate_independently.R         # re-measures without the pipeline's own functions
+Rscript build_migration_package.R        # SHA-256 manifest + upload instructions
+Rscript verify_redcap_after_import.R     # run before AND after; exits non-zero on drift
+```
+
+Two traps that cost real data and are now guarded:
+
+- The sheet's `REDCap ID` column is the **`physician_name` dropdown code (1–800), not the
+  `record_id`**, which is autonumbered. Joining on `record_id` attaches outcomes to the wrong
+  physician.
+- The **appointment date lives in the sheet's `Notes` column**, and `readxl` hands it over as an
+  Excel serial because the column mixes prose with dates. `Notes → notes` leaves `appdate` empty
+  and destroys the primary outcome.
+
+Always import with `overwriteBehavior=normal`; `overwrite` **erases** every field the sheet
+cannot supply. Outputs land in `recovery/`, which is gitignored in full — those files pair
+ownership with record ids. Full detail, including the live-probed API behaviour matrix, is in
+[`docs/APPENDIX_REDCAP_MIGRATION.md`](docs/APPENDIX_REDCAP_MIGRATION.md).
+
 ### Figures and manuscript
 
 `make_figures.R`, `make_figures2.R`, `make_polish.R`, `fig3_simr.R` build the study figures
@@ -270,11 +302,27 @@ near-miss, so read this before treating any of them as the sample.
 | `pe_obgyn_matched_calling_list.csv` | 918 | The full 459-pair matched pool the fielded sample was drawn from |
 | `pe_obgyn_study_database.csv` | 1,397 | PE-eligible clinicians plus controls, 62 columns, pre-matching |
 | `redcap_physician_name_choices.txt` | 800 | The REDCap dropdown string, ids 1–400 Medicaid and 401–800 commercial |
+| `redcap/redcap_slot_crosswalk_400.csv` | 400 | Slot → NPI, physician, pair and ownership. The canonical definition of all 800 encounters |
+| `redcap/redcap_import_ownership_pair.csv` | 800 | Slot → `ownership` code and `pair_id`. Its `record_id` column is the **slot**, not a REDCap record id |
+| `recovery/migration_<stamp>/` | — | The migration package: frozen snapshots, master dataset, import files, manifest. **Gitignored in full** — pairs ownership with record ids |
 
 If you need one sentence: **`pe_obgyn_final_calling_sheet_200_dedup.csv` is the study; the
 others are neighbours.**
 
 ## Known issues
+
+**Seven encounters are entered twice in REDCap.** Slots 7, 36, 175, 300, 358, 708 and 740 each
+hold two records. They disagree on `calldate1` and, in three cases, on `medicaid_status`. Until
+one copy of each is retired they double-count an encounter in any analysis. Duplicates were
+still being created during the 2026-12-02 migration work — the 279th record made the seventh.
+Four further records were filed under the wrong insurance arm of the right physician and are
+recoverable; see [`docs/APPENDIX_REDCAP_MIGRATION.md`](docs/APPENDIX_REDCAP_MIGRATION.md).
+
+**The call instrument has no date bounds.** `calldate1`, `calldate2` and `appdate` accept any
+year, which is how a block of 43 encounters came to carry a 2025 call date for a study that
+began in 2026. `test-redcap-instrument.R` has asserted this since August. The reconciliation
+repairs it downstream; adding `Text Validation Min`/`Max` would stop it at entry, but that
+modifies existing fields and needs an explicit decision.
 
 **The comparator is not what the protocol prespecified.** COMIRB protocol v2 (2026-07-05)
 names the comparator as **independent private practices** — in its title, design, objectives,
@@ -324,8 +372,9 @@ rather than on the order rows arrived in. The frozen 200 pairs are **not** regen
 `manuscript/generate_figures.R` built the study's two primary-outcome figures from numbers
 typed into the script. Figure 1's appointment-obtainment rates were literals with confidence
 intervals — PE Medicaid 41.0% against independent 72.5%. Figure 2 was `rlnorm()` draws around
-typed medians — PE Medicaid 36.8 business days against 23.4. No call has been placed, no
-REDCap outcome export exists, and the analysis in `SAP.lock` has never been run. The outputs
+typed medians — PE Medicaid 36.8 business days against 23.4. When those figures were built no
+call had been placed and no REDCap outcome export existed. Calls have since begun, but the
+analysis in `SAP.lock` has still never been run, so the figures remain simulated. The outputs
 were named `figure1.png` and `figure2.png`, in `manuscript/`, with titles that read as
 findings, and nothing in the script said otherwise.
 
@@ -520,13 +569,14 @@ in [`inst/frozen/`](inst/frozen/) and treated as immutable.
 
 ```
 R/                    analysis_gates.R (blocking gates), pe_helpers.R
-tests/                32 testthat files; BLOCKING lists the subset that must pass
+tests/                58 testthat files; BLOCKING lists the subset that must pass
 inst/frozen/          immutable geo reference for the fielded cohort + PROVENANCE.md
-docs/                 CANONICAL_SOURCES_AUDIT.md
+docs/                 audits and appendices, incl. APPENDIX_REDCAP_MIGRATION.md
 manuscript/           COMIRB protocol, Green Journal drafts, references, figure scripts
 figures/              study figures and the three README design figures
 hooks/                pre-commit runs the full blocking set locally
 scratch/              audit and exploration scripts
+recovery/             migration packages (gitignored in full -- unblinded)
 SAP.lock              the frozen analysis plan; changing it changes the study
 ```
 
@@ -538,8 +588,8 @@ python make_readme_figures.py          # rebuild the three figures above (matplo
 Rscript tests/run_blocking.R           # blocking gates, needs the local data
 ```
 
-R scripts depend on `mysterycall`, `readr`, `dplyr`, `ggplot2`, `MASS`, `simr`, `testthat`,
-and `digest`. The CMS NPI Registry API is public and needs no key.
+R scripts depend on `mysterycall`, `readr`, `dplyr`, `tidyr`, `stringr`, `readxl`, `ggplot2`,
+`MASS`, `simr`, `testthat`, `httr` and `digest`. The CMS NPI Registry API is public and needs no key.
 
 **Not reproducible from a clean checkout.** Bulk and derived data (provider rosters, scraped
 HTML, the study database) are gitignored — they regenerate from the scripts, and some derive

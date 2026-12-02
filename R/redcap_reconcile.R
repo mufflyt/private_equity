@@ -70,10 +70,12 @@ EXCLUSION_RULES <- tibble::tribble(
   # general-OBGYN practice. Taylor coded all of these 3, including the subspecialty names
   # (hospitalist/REI/MFM/MIGS/urogyn are OBGYN but not the generalist office the protocol
   # samples) and the "provider has left / practice closed / wrong number" variants.
-  # DELIBERATELY ABSENT: "midwife". It reads either as a wrong-provider-type office (3) or as
-  # "must see midlevel before seeing physician" (10), and the two land in different rows of the
-  # manuscript's exclusion table. Two encounters say only this; they go to the PI, not a guess.
-  3L,    paste0("hospitalist|\\brei\\b|\\bmfm\\b|\\bmigs\\b|urogyn|urolog|pediatric|",
+  # "midwife" reads either as a wrong-provider-type office (3) or as "must see midlevel before
+  # seeing physician" (10), and the two land in different rows of the manuscript's exclusion
+  # table. PI adjudication 2026-12-02: code 3, consistent with how every other provider-type
+  # mismatch was coded (urogyn, MFM, REI, dermatology). Affects slots 380 and 780, both arms of
+  # the same physician.
+  3L,    paste0("midwife|hospitalist|\\brei\\b|\\bmfm\\b|\\bmigs\\b|urogyn|urolog|pediatric|",
                 "emergency medicine|family medicine|internal medicine|gyn onc|heme onc|",
                 "radiolog|thoracic|neurolog|colorectal|general surgery|infectious disease|",
                 "wrong spec(i|ia)l|wrong speciliaty|fertility|not at (the )?clinic|",
@@ -207,6 +209,23 @@ notes_is_date_only <- function(notes_raw, parsed) {
   txt <- dplyr::coalesce(stringr::str_squish(as.character(notes_raw)), "")
   # Either rendering of a pure date cell: ISO text, or the bare Excel serial.
   !is.na(parsed) & stringr::str_detect(txt, "^(\\d{4}-\\d{2}-\\d{2}[ 0-9:]*|[0-9]+(\\.[0-9]+)?)$")
+}
+
+#' Read the sheet's "Date Called" column, whichever way the export rendered it.
+#'
+#' The .xlsx read through readxl yields a POSIXct (or an Excel serial inside a mixed column);
+#' the same column exported from SharePoint as CSV yields "8/24/2026". One study, one column,
+#' three renderings -- so the parse is explicit rather than left to as.Date(), which throws on
+#' "8/24/2026" instead of returning NA and takes the whole run with it.
+parse_sheet_date <- function(x) {
+  if (inherits(x, "POSIXct") || inherits(x, "Date")) return(as.Date(x))
+  txt <- stringr::str_squish(as.character(x))
+  out <- as.Date(rep(NA_real_, length(txt)), origin = "1970-01-01")
+  iso <- stringr::str_detect(txt, "^\\d{4}-\\d{2}-\\d{2}") & !is.na(txt)
+  out[iso] <- as.Date(substr(txt[iso], 1, 10))
+  us <- is.na(out) & !is.na(txt)
+  if (any(us)) out[us] <- parse_appointment_date(txt[us])
+  out
 }
 
 # ---------------------------------------------------------------- impossible call years

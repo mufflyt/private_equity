@@ -3,6 +3,64 @@
 All notable changes to this project. Dates are absolute. This is a research repo,
 so entries are grouped by date rather than semantic version.
 
+## 2026-12-02
+
+### Added
+
+- **Spreadsheet → REDCap migration, built and verified** (`build_master_reconciled_dataset.R`,
+  `adjudicate_exceptions.R`, `validate_independently.R`, `verify_redcap_after_import.R`,
+  `build_migration_package.R`, `R/redcap_reconcile.R`, `docs/APPENDIX_REDCAP_MIGRATION.md`).
+  The callers' workbook records an encounter in four free-text columns; REDCap stores it across
+  six coded fields, and nothing wrote the translation down. `R/redcap_reconcile.R` holds it as
+  pure functions **derived** from the 272 encounters already keyed in by hand, not designed:
+  both sides are known for those, so the mapping is observable.
+  Nothing was written to production project 40415.
+- **Independent validation that shares no code with the pipeline** (`validate_independently.R`).
+  Deliberately does not source `R/redcap_reconcile.R`. The builder, verifier and tests share one
+  copy of the mapping — right for maintenance, wrong for assurance. It re-reads the raw workbook
+  and re-implements its own parsing. Reports 0 field-level disagreement.
+- **109 reconciliation tests** (`tests/testthat/test-master-reconciliation.R`). Includes a gate
+  that re-derives the mapping from the live export and fails if it stops reproducing the hand
+  coding, and a read-back of the emitted import file for literal `"NA"` strings.
+- **`readxl` recorded in the lockfile** (`config/dependencies.lock`). The completeness gate
+  caught it the same day it was introduced.
+
+### Fixed
+
+- **456 appointment dates were being silently dropped.** The Notes column mixes prose and dates,
+  so `readxl` types it `character` and every date cell arrives as an Excel serial (`"46336"`).
+  Parsed as prose, no date is found — and the Notes column *is* where the appointment date
+  lives, so this was the entire primary outcome for those encounters. Decoding is corroborated
+  against REDCap's own `appdate` in 112 of 117 overlapping cases.
+- **A one-year typo across 43 encounters.** Slots 344–386 read `2025-09-23`; 18 of the 19 keyed
+  into REDCap hold `2026-09-23`, and the project did not exist until 2026-07-05. Sixteen
+  not-yet-entered encounters would have imported a wait time inflated by exactly 365 days.
+  `test-redcap-instrument.R` has asserted since August that `calldate1` has no maximum date "so
+  a mistyped year is accepted" — the gate was right and nothing had acted on it.
+- **`readr::write_csv` was emitting the literal string `"NA"`** into 451 `notes` and 71 `appdate`
+  cells (its default is `na = "NA"`). REDCap stores that as text in a free-text field and
+  rejects it in a coded one. Every write now passes `na = ""`, with a test that reads the file
+  back.
+- **Four encounters reported missing were recovered.** Slots 436, 575, 758 and 777 sit under the
+  Medicaid slot code of the same physician, 400 lower: `medicaid_status=3` on a Medicaid-range
+  slot, vacant partner, and an `appdate` matching the partner's sheet date exactly in all four
+  cases. Emitted as an update preserving `record_id`, never a delete and re-create.
+- **"176 complete matched pairs" overstated the analysable set.** A pair holds four encounters
+  (2 clinicians × 2 arms), so "2+ wait times" is satisfied by both arms of one clinician. The
+  strict count — both clinicians contributing — is **137**. Caught by the independent validator
+  against the pipeline's own report.
+- **`recovery/` is now gitignored in full.** The blanket `*.csv` rule did not cover the `.md`
+  reports, which name individual physicians and pair ownership to record ids.
+
+### Documented
+
+- **REDCap API behaviour, probed live** (`docs/APPENDIX_REDCAP_MIGRATION.md`). Every invalid
+  value is rejected with the prior value preserved; a batch is atomic per call;
+  `overwriteBehavior=overwrite` **erases** blank-celled fields where `normal` ignores them;
+  `forceAutoNumber=true` still requires a non-empty placeholder `record_id`; creating a project
+  over the API needs a 64-char Super API Token (HTTP 403 without). Probed with a disposable
+  record that was created, verified and deleted, leaving the project in its exact prior state.
+
 ## 2026-09-05
 
 ### Added

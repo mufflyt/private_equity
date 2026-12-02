@@ -202,7 +202,10 @@ testthat::test_that("every production record is accounted for, including duplica
   testthat::expect_true(all(accounted),
                         info = paste("unaccounted record_ids:",
                                      paste(rcexp$record_id[!accounted], collapse = ", ")))
-  testthat::expect_equal(nrow(rcexp), 278L)
+  # Not a hardcoded count: Taylor keeps entering calls, so pinning the number makes this fail
+  # on ordinary progress. What must hold is that the export is non-empty and every record in it
+  # is represented somewhere.
+  testthat::expect_gt(nrow(rcexp), 0L)
 })
 
 testthat::test_that("the re-point update file preserves record ids and targets vacant slots", {
@@ -299,7 +302,7 @@ testthat::test_that("exclusion rule order puts the closed system ahead of the sp
   testthat::expect_equal(code_exclusion("MFM"), 3L)
   testthat::expect_equal(code_exclusion("not accepting new patients"), 9L)
   testthat::expect_equal(code_exclusion("no answer x 2"), 5L)
-  testthat::expect_true(is.na(code_exclusion("midwife")))  # deliberately left to the PI
+  testthat::expect_equal(code_exclusion("midwife"), 3L)    # PI adjudication 2026-12-02
 })
 
 testthat::test_that("'Refused' is an included encounter, not an exclusion", {

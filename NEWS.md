@@ -3,6 +3,27 @@
 Highlights of recent work on the PE OB/GYN mystery-caller study. See `CHANGELOG.md`
 for the detailed log.
 
+## 2026-12-02
+
+- **The outcome data exists now, and there is a verified path to get the rest of it in.**
+  272 of 800 planned encounters are in REDCap; 528 more are reconciled, validated and ready to
+  import. Nothing has been uploaded yet — the package is built, checked and waiting.
+- **The spreadsheet-to-REDCap translation is written down for the first time.** It was derived
+  from the 272 encounters already keyed in by hand rather than invented, and a test re-derives it
+  from the live export so it cannot drift silently.
+- **Three silent corruptions found, two of them in the primary outcome.** The callers' Notes
+  column holds the appointment date, and Excel hands it over as a serial number — parsed as
+  prose, 456 appointment dates vanished. A one-year typo across 43 encounters would have
+  inflated 16 wait times by exactly 365 days. And `readr`'s default was writing the literal
+  string `"NA"` into 522 cells.
+- **A gate written in August predicted one of them.** `test-redcap-instrument.R` has said all
+  along that `calldate1` has no maximum date, "so a mistyped year is accepted". It was right.
+- **Four encounters thought lost were found.** They had been filed under the wrong arm of the
+  right physician — same dropdown, 400 slots apart. The appointment dates match the partner
+  rows exactly, in all four cases.
+- **The verifier shares no code with the thing it verifies**, and caught the pipeline
+  overstating its own analysable sample: 137 matched pairs, not 176.
+
 ## 2026-09-05
 
 - **The repository's contracts now cover rows, software, CI and every published number.**

@@ -40,7 +40,11 @@ EXPORT_ARG <- sub("^--export=", "", grep("^--export=", args, value = TRUE))
 STAMP      <- format(Sys.time(), "%Y-%m-%d_%H%M%S")
 BATCH_ID   <- paste0("sheet_import_", STAMP)
 
-SHEET_XLSX <- "/Users/tmuffly/Downloads/Caller Study Research- Final list .xlsx"
+# The caller's sheet, which arrives either as the emailed .xlsx or as a CSV exported from the
+# live SharePoint document. Override with --sheet=FILE; the two differ in content, not only
+# in format, so which one was used is recorded in the snapshot checksums.
+SHEET_XLSX <- sub("^--sheet=", "", grep("^--sheet=", args, value = TRUE))
+if (length(SHEET_XLSX) != 1) SHEET_XLSX <- "/Users/tmuffly/Downloads/Caller Study Research- Final list .xlsx"
 DICT_CSV   <- "/Users/tmuffly/Downloads/PrivateVsPublicDoesEquityOwner_DataDictionary_2026-12-02.csv"
 CROSSWALK  <- file.path(here, "redcap", "redcap_slot_crosswalk_400.csv")
 OWNERSHIP  <- file.path(here, "redcap", "redcap_import_ownership_pair.csv")
@@ -63,11 +67,35 @@ stopifnot("spreadsheet not found" = file.exists(SHEET_XLSX),
           "slot crosswalk not found" = file.exists(CROSSWALK),
           "ownership/pair file not found" = file.exists(OWNERSHIP))
 
-sheet_raw <- readxl::read_excel(SHEET_XLSX, sheet = "Call List", guess_max = 1000)
+sheet_raw <- if (grepl("\\.csv$", SHEET_XLSX, ignore.case = TRUE)) {
+  readr::read_csv(SHEET_XLSX, show_col_types = FALSE, col_types = readr::cols(.default = "c"))
+} else {
+  readxl::read_excel(SHEET_XLSX, sheet = "Call List", guess_max = 1000)
+}
+# Excel writes a UTF-8 BOM ahead of the first header, so the column is named "\ufeffDone" and
+# every reference to `Done` silently misses -- which would mark all 800 rows as not-done.
+names(sheet_raw) <- sub("^\ufeff", "", names(sheet_raw))
 dict      <- readr::read_csv(DICT_CSV, show_col_types = FALSE, col_types = readr::cols(.default = "c"))
 crosswalk <- readr::read_csv(CROSSWALK, show_col_types = FALSE, col_types = readr::cols(.default = "c"))
 own       <- readr::read_csv(OWNERSHIP, show_col_types = FALSE, col_types = readr::cols(.default = "c"))
 
+# STALENESS GUARD. Taylor edits the call list live in SharePoint, so a local copy is a snapshot
+# of a moving target. On 2026-12-02 this whole package was first built from a copy emailed on
+# Nov 12, by which time she had already corrected three encounters in the live document.
+# A CSV export is refused outright: Excel writes CSV using each cell's DISPLAY format, and the
+# D-Mmm cells lose their year ("30-Nov"), which silently cost 111 call dates and 7 appointment
+# dates. The .xlsx stores the underlying value whatever the format.
+if (grepl("\\.csv$", SHEET_XLSX, ignore.case = TRUE)) {
+  base::message("  ** WARNING: reading the sheet from CSV. If it was exported from Excel, any")
+  base::message("     cell formatted D-Mmm has LOST ITS YEAR. Prefer File > Create a Copy >")
+  base::message("     Download a Copy (.xlsx). Check the date counts below before trusting them.")
+}
+age_days <- as.numeric(difftime(Sys.time(), file.mtime(SHEET_XLSX), units = "days"))
+base::message(sprintf("  sheet file  %s, last modified %.1f day(s) ago", basename(SHEET_XLSX), age_days))
+if (age_days > 0.5) {
+  base::message("  ** RE-DOWNLOAD IT. Taylor edits this workbook live; anything older than a few")
+  base::message("     hours may already disagree with what she has entered into REDCap.")
+}
 base::message(sprintf("  sheet      %4d rows x %2d cols", nrow(sheet_raw), ncol(sheet_raw)))
 base::message(sprintf("  dictionary %4d fields", nrow(dict)))
 base::message(sprintf("  crosswalk  %4d clinicians, ownership/pair %d slots", nrow(crosswalk), nrow(own)))
@@ -175,8 +203,8 @@ sheet <- sheet_raw %>%
     sheet_arm        = stringr::str_squish(as.character(`Insurance Script`)),
     sheet_npi        = npi_key(NPI),
     sheet_physician  = stringr::str_squish(as.character(Physician)),
-    source_call_date_raw = as.Date(`Date Called`),
-    source_call_date = correct_impossible_call_year(`Date Called`),
+    source_call_date_raw = parse_sheet_date(`Date Called`),
+    source_call_date = correct_impossible_call_year(parse_sheet_date(`Date Called`)),
     call_outcome     = normalize_outcome(Outcome),
     notes_raw        = Notes
   ) %>%
