@@ -94,6 +94,10 @@ nodata  test-manuscript-claims.R
 nodata  test-estimand-drift.R
 nodata  test-row-contract.R
 nodata  test-redcap-pull-contract.R
+# Promoted 2026-12-02. The artifact tests inside it skip without a recovery/migration_*
+# directory (gitignored, so CI never has one); the pure-function tests -- date parsing,
+# exclusion coding and the code encoders -- run everywhere and had been running nowhere.
+nodata  test-master-reconciliation.R
 
 data    test-frozen-geo-reference.R
 data    test-analysis-gates.R

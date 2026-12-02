@@ -133,6 +133,49 @@ if (length(EXPORT_ARG) == 1) {
 base::message(sprintf("  REDCap     %4d records", nrow(rc)))
 stopifnot("REDCap export has no physician_name column" = "physician_name" %in% names(rc))
 
+# APPLY THE APPROVED RE-POINTS BEFORE DECIDING WHAT TO IMPORT.
+#
+# The misfiled records (see adjudicate_exceptions.R) move between slots: a record sitting on
+# the Medicaid code of a physician is really that physician's BCBS call, 400 higher. Until the
+# re-point is applied, the export says the destination slot is vacant and the source slot is
+# occupied -- so the import file re-adds the destination and omits the source.
+#
+# The 2026-12-02 rehearsal against the test project did exactly that: slots 436, 575, 758 and
+# 777 ended up with two records each (the re-pointed one and a freshly imported one) and slot
+# 377, vacated by its re-point, ended up with none. Sequencing the two uploads does not help --
+# the files overlap whichever order they run in. The builder has to know.
+REPOINT <- sub("^--repoint=", "", grep("^--repoint=", args, value = TRUE))
+if (length(REPOINT) == 1) {
+  rp <- readr::read_csv(REPOINT, show_col_types = FALSE, col_types = readr::cols(.default = "c"))
+  # Three guards, because a typo in this file moves a physician's data onto another physician
+  # and nothing downstream would notice: the destination slot is a valid dropdown code, so
+  # REDCap accepts it and the reconciliation simply reports one more duplicate. A re-point is
+  # the one operation here that can silently attribute an encounter to the wrong clinician.
+  occupied <- setdiff(rc$physician_name[!rc$record_id %in% rp$record_id], NA_character_)
+  stopifnot(
+    "re-point file needs record_id and physician_name" =
+      all(c("record_id", "physician_name") %in% names(rp)),
+    "a re-pointed record_id is not in the export" =
+      all(rp$record_id %in% rc$record_id),
+    "a re-point names the same record_id twice" =
+      !any(duplicated(rp$record_id)),
+    "two re-points target the same destination slot" =
+      !any(duplicated(rp$physician_name)),
+    "a re-point destination is outside the 1..800 encounter range" =
+      all(!is.na(suppressWarnings(as.integer(rp$physician_name))) &
+          as.integer(rp$physician_name) %in% seq_len(SLOT_MAX)),
+    "a re-point destination slot is already held by another record" =
+      !any(rp$physician_name %in% occupied))
+  hit <- match(rc$record_id, rp$record_id)
+  moved <- !is.na(hit)
+  from <- rc$physician_name[moved]
+  rc$physician_name[moved] <- rp$physician_name[hit[moved]]
+  base::message(sprintf("  re-points  %4d applied before reconciling: %s",
+                        sum(moved),
+                        paste(sprintf("rec%s %s->%s", rc$record_id[moved], from,
+                                      rc$physician_name[moved]), collapse = ", ")))
+}
+
 snap <- function(obj, name) {
   # na = "" throughout: readr's default writes the literal string "NA" into a blank cell,
   # which REDCap then stores as the text "NA" in a free-text field and rejects outright in a
@@ -424,11 +467,16 @@ import <- master %>%
     ownership, pair_id,
     contacted1 = f_contacted1, exclusions = f_exclusions, medicaid_status = f_medicaid_status,
     appdate = as.character(f_appdate), notes = f_notes,
-    study_call_id, npi, insurance_arm, call_outcome,
+    study_call_id, npi,
+    # Coded, not labelled: these four are radios in the revised dictionary and REDCap rejects a
+    # label outright. See the encoders in R/redcap_reconcile.R.
+    insurance_arm = code_insurance_arm(insurance_arm),
+    call_outcome  = code_call_outcome(call_outcome),
     source_call_date = as.character(source_call_date), source_notes, wait_days,
-    data_source = "spreadsheet_import", import_batch_id = BATCH_ID,
+    data_source = code_data_source("spreadsheet_import"), import_batch_id = BATCH_ID,
     import_datetime = format(Sys.time(), "%Y-%m-%d %H:%M"),
-    reconciliation_status, review_required = as.integer(review_required)
+    reconciliation_status = code_reconciliation_status(reconciliation_status),
+    review_required = as.integer(review_required)
   )
 readr::write_csv(import, out("04_redcap_import"), na = "")
 

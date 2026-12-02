@@ -19,30 +19,39 @@ suppressMessages({library(dplyr); library(stringr)})
 
 read_q <- function(f) utils::read.csv(f, check.names = FALSE, colClasses = "character")
 
+# The artifact tests need a migration directory; the pure-function tests do not. Skipping the
+# WHOLE file when recovery/ is absent meant none of this ran in CI -- recovery/ is gitignored,
+# so CI never has one, and the date parsing, exclusion coding and code encoders went untested
+# on every commit. Only the artifact tests skip now.
 mig <- sort(list.dirs(p("recovery"), recursive = FALSE))
 mig <- mig[grepl("migration_", basename(mig))]
-if (!length(mig)) {
-  testthat::skip("no recovery/migration_* directory; run build_master_reconciled_dataset.R")
+HAVE_ARTIFACTS <- length(mig) > 0L
+need_artifacts <- function() {
+  if (!HAVE_ARTIFACTS) testthat::skip("no recovery/migration_* directory; run build_master_reconciled_dataset.R")
 }
-DIR     <- utils::tail(mig, 1)
+DIR <- if (HAVE_ARTIFACTS) utils::tail(mig, 1) else NA_character_
 one     <- function(pat) { f <- list.files(DIR, pat, full.names = TRUE); stopifnot(length(f) == 1); f }
-master  <- read_q(one("^03_master_reconciled_dataset.*csv$"))
-import  <- read_q(one("^04_redcap_import.*csv$"))
-excepts <- read_q(one("^05_reconciliation_exceptions.*csv$"))
-dict0   <- read_q(one("^01_original_data_dictionary.*csv$"))
-dict1   <- read_q(one("^02_revised_data_dictionary.*csv$"))
-sheet   <- read_q(list.files(file.path(DIR, "00_snapshots"), "^source_spreadsheet.*csv$", full.names = TRUE))
-rcexp   <- read_q(list.files(file.path(DIR, "00_snapshots"), "^source_redcap_export.*csv$", full.names = TRUE))
+if (HAVE_ARTIFACTS) {
+  master  <- read_q(one("^03_master_reconciled_dataset.*csv$"))
+  import  <- read_q(one("^04_redcap_import.*csv$"))
+  excepts <- read_q(one("^05_reconciliation_exceptions.*csv$"))
+  dict0   <- read_q(one("^01_original_data_dictionary.*csv$"))
+  dict1   <- read_q(one("^02_revised_data_dictionary.*csv$"))
+  sheet   <- read_q(list.files(file.path(DIR, "00_snapshots"), "^source_spreadsheet.*csv$", full.names = TRUE))
+  rcexp   <- read_q(list.files(file.path(DIR, "00_snapshots"), "^source_redcap_export.*csv$", full.names = TRUE))
+}
 
 # ---------------------------------------------------------------- structure (3)
 
 testthat::test_that("the master dataset is exactly the 800 planned encounters, once each", {
+  need_artifacts()
   testthat::expect_equal(nrow(master), 800L)
   testthat::expect_equal(sort(as.integer(master$study_call_id)), 1:800)
   testthat::expect_false(any(duplicated(master$study_call_id)))
 })
 
 testthat::test_that("every encounter carries its ownership and matched-pair assignment", {
+  need_artifacts()
   # Without these the exposure variable is absent and the study has no comparison to make.
   testthat::expect_false(any(blank(master$ownership)))
   testthat::expect_false(any(blank(master$pair_id)))
@@ -52,6 +61,7 @@ testthat::test_that("every encounter carries its ownership and matched-pair assi
 })
 
 testthat::test_that("the arm split is 400/400 and follows the slot number", {
+  need_artifacts()
   testthat::expect_equal(sum(master$insurance_arm == "Medicaid"), 400L)
   slot <- as.integer(master$study_call_id)
   testthat::expect_true(all((slot <= 400) == (master$insurance_arm == "Medicaid")))
@@ -60,6 +70,7 @@ testthat::test_that("the arm split is 400/400 and follows the slot number", {
 # ---------------------------------------------------------------- no data loss (4)
 
 testthat::test_that("no non-empty spreadsheet Notes cell is dropped", {
+  need_artifacts()
   # source_notes is the verbatim cell. This is the test that would have caught the original
   # failure mode: Notes being consumed into appdate and then discarded.
   s <- sheet[!is.na(sheet$`REDCap ID`) & !blank(sheet$Notes), ]
@@ -69,6 +80,7 @@ testthat::test_that("no non-empty spreadsheet Notes cell is dropped", {
 })
 
 testthat::test_that("every appointment date recoverable from the sheet survives into appdate", {
+  need_artifacts()
   # The primary outcome. Any row where the sheet holds a parseable date but the master's
   # appdate is blank is a lost appointment, unless it was raised as an exception.
   s    <- sheet[!is.na(sheet$`REDCap ID`), ]
@@ -82,6 +94,7 @@ testthat::test_that("every appointment date recoverable from the sheet survives 
 })
 
 testthat::test_that("no value already in REDCap is overwritten or dropped by the master", {
+  need_artifacts()
   # REDCap is the authority, so for every record it holds, the master must agree on every
   # field the master claims. Disagreement means the authority rule was not applied.
   # Restricted to slots held by exactly ONE record. Six slots were entered twice and the two
@@ -99,6 +112,7 @@ testthat::test_that("no value already in REDCap is overwritten or dropped by the
 })
 
 testthat::test_that("every sheet outcome is represented, and nothing is invented", {
+  need_artifacts()
   s <- sheet[!is.na(sheet$`REDCap ID`) & !blank(sheet$Outcome), ]
   m <- master[match(s$`REDCap ID`, master$study_call_id), ]
   testthat::expect_false(any(blank(m$call_outcome)))
@@ -111,12 +125,14 @@ testthat::test_that("every sheet outcome is represented, and nothing is invented
 # ---------------------------------------------------------------- the import is safe (5)
 
 testthat::test_that("the import never touches a slot REDCap already holds", {
+  need_artifacts()
   # The 6 slots in REDCap but unmarked on the sheet are exactly how a naive upload
   # double-enters calls. Nothing else in this suite catches that.
   testthat::expect_equal(intersect(import$physician_name, rcexp$physician_name), character(0))
 })
 
 testthat::test_that("the import carries no value REDCap would reject", {
+  need_artifacts()
   # Verified live against project 40415 on 2026-12-02: every out-of-range code is refused and
   # the whole batch is rolled back, so one bad cell costs the entire upload.
   ok <- function(v, allowed) all(blank(v) | v %in% allowed)
@@ -132,6 +148,7 @@ testthat::test_that("the import carries no value REDCap would reject", {
 })
 
 testthat::test_that("no blank cell in the import is the literal string NA", {
+  need_artifacts()
   # readr::write_csv defaults to na = "NA". With that default the first build emitted "NA" into
   # 451 notes cells and 71 appdate cells: REDCap stores the text "NA" in a free-text field
   # (silent corruption) and rejects it in a date field (the whole batch fails). Blank must be
@@ -144,6 +161,7 @@ testthat::test_that("no blank cell in the import is the literal string NA", {
 })
 
 testthat::test_that("the import fabricates no call timestamp", {
+  need_artifacts()
   # calldate1 is datetime_mdy and the sheet has no time component. Emitting 00:00 for 524 rows
   # would invent the anchor the primary outcome is measured from.
   testthat::expect_false("calldate1" %in% names(import))
@@ -151,6 +169,7 @@ testthat::test_that("the import fabricates no call timestamp", {
 })
 
 testthat::test_that("the import uses a placeholder record id, not a real one", {
+  need_artifacts()
   # A blank record_id is rejected outright ("The record id field (record_id) is missing"), and
   # a real-looking id without forceAutoNumber would OVERWRITE production records 1..N.
   testthat::expect_true(all(as.integer(import$record_id) >= 90000L))
@@ -158,6 +177,7 @@ testthat::test_that("the import uses a placeholder record id, not a real one", {
 })
 
 testthat::test_that("every row held back from the import has a stated reason", {
+  need_artifacts()
   held <- master$study_call_id[master$data_source != "not_yet_called" &
                                !master$study_call_id %in% import$study_call_id &
                                master$in_redcap == "FALSE"]
@@ -167,6 +187,7 @@ testthat::test_that("every row held back from the import has a stated reason", {
 # ---------------------------------------------------------------- the dictionary (2)
 
 testthat::test_that("the revised dictionary preserves every existing field, in order", {
+  need_artifacts()
   # A renamed field orphans its data; a reordered choice list silently re-labels it.
   n <- nrow(dict0)
   testthat::expect_true(nrow(dict1) > n)
@@ -177,6 +198,7 @@ testthat::test_that("the revised dictionary preserves every existing field, in o
 })
 
 testthat::test_that("the proposed fields do not collide with existing names", {
+  need_artifacts()
   added <- dict1[[1]][-seq_len(nrow(dict0))]
   testthat::expect_equal(intersect(added, dict0[[1]]), character(0))
   testthat::expect_false(any(duplicated(dict1[[1]])))
@@ -185,6 +207,7 @@ testthat::test_that("the proposed fields do not collide with existing names", {
 # ---------------------------------------------------------------- migration certification (4)
 
 testthat::test_that("the revised dictionary preserves EVERY attribute, not just name and type", {
+  need_artifacts()
   # Branching logic, validation bounds, the required flag, the identifier flag and annotations
   # all change how REDCap treats data already collected. Checking only name/type/choices would
   # pass a dictionary that quietly dropped a branching rule or a validation bound.
@@ -195,6 +218,7 @@ testthat::test_that("the revised dictionary preserves EVERY attribute, not just 
 })
 
 testthat::test_that("every production record is accounted for, including duplicate copies", {
+  need_artifacts()
   # The master holds one row per encounter, so the second copy of a duplicated slot can only
   # be represented in the exception table. In neither = information dropped.
   accounted <- rcexp$record_id %in% master$record_id |
@@ -209,6 +233,7 @@ testthat::test_that("every production record is accounted for, including duplica
 })
 
 testthat::test_that("the re-point update file preserves record ids and targets vacant slots", {
+  need_artifacts()
   f <- list.files(DIR, "^09_redcap_updates_repoint.*csv$", full.names = TRUE)
   if (!length(f)) testthat::skip("adjudicate_exceptions.R has not been run")
   rp <- read_q(f[1])
@@ -223,6 +248,7 @@ testthat::test_that("the re-point update file preserves record ids and targets v
 })
 
 testthat::test_that("a matched pair is only counted complete when both clinicians contribute", {
+  need_artifacts()
   # A pair holds FOUR encounters (2 clinicians x 2 arms), so "2+ wait times in this pair" is
   # satisfied by both arms of ONE clinician and is not a matched comparison. The loose count
   # overstated the analysable pairs by 39 (176 vs 137) in the 2026-12-02 build.
@@ -239,6 +265,7 @@ testthat::test_that("a matched pair is only counted complete when both clinician
 # ---------------------------------------------------------------- the derived mapping (3)
 
 testthat::test_that("the derived mapping still reproduces the hand-entered coding", {
+  need_artifacts()
   # THE GATE. If Taylor's later entries contradict these rules, the rules are wrong for the
   # remaining rows too, and this fails before the import rather than after.
   j <- merge(rcexp, master[, c("study_call_id", "call_outcome", "source_notes", "insurance_arm")],
@@ -260,6 +287,7 @@ testthat::test_that("the derived mapping still reproduces the hand-entered codin
 })
 
 testthat::test_that("wait_days is the appointment date minus the call anchor", {
+  need_artifacts()
   m <- master[!blank(master$wait_days), ]
   anchor <- ifelse(!blank(m$calldate1), substr(m$calldate1, 1, 10), m$source_call_date)
   testthat::expect_equal(as.integer(m$wait_days),
@@ -270,6 +298,7 @@ testthat::test_that("wait_days is the appointment date minus the call anchor", {
 })
 
 testthat::test_that("a wait time exists for both arms of enough matched pairs to analyse", {
+  need_artifacts()
   m <- master[!blank(master$wait_days), ]
   both <- sum(table(m$pair_id) >= 2L)
   testthat::expect_gt(both, 100L)
@@ -314,6 +343,7 @@ testthat::test_that("'Refused' is an included encounter, not an exclusion", {
 })
 
 testthat::test_that("a notes cell that was only a date is not also written to notes", {
+  need_artifacts()
   testthat::expect_true(notes_is_date_only("46336", as.Date("2026-11-10")))
   testthat::expect_true(notes_is_date_only("2026-11-10 00:00:00", as.Date("2026-11-10")))
   testthat::expect_false(notes_is_date_only("10/8/26; call back", as.Date("2026-10-08")))
@@ -325,6 +355,7 @@ testthat::test_that("a notes cell that was only a date is not also written to no
 })
 
 testthat::test_that("an impossible call year is corrected, a plausible one is left alone", {
+  need_artifacts()
   # Slots 344-386 all read 2025-09-23 on the sheet; 18 REDCap siblings in that block hold
   # 2026-09-23 and the project did not exist until 2026-07-05. Uncorrected, 16 imported
   # encounters carry a wait time inflated by exactly 365 days.
@@ -338,9 +369,73 @@ testthat::test_that("an impossible call year is corrected, a plausible one is le
 })
 
 testthat::test_that("no wait time in the master exceeds a year or is unexplained-negative", {
+  need_artifacts()
   w <- suppressWarnings(as.integer(master$wait_days[!blank(master$wait_days)]))
   testthat::expect_false(any(w > 365L))
   neg <- master$study_call_id[!blank(master$wait_days) &
                               suppressWarnings(as.integer(master$wait_days)) < 0L]
   testthat::expect_true(all(neg %in% excepts$study_call_id))
+})
+
+# ---------------------------------------------------------------- QA, 2026-12-02 rehearsal (3)
+
+testthat::test_that("the code encoders agree with the dictionary they will be imported against", {
+  need_artifacts()
+  # THE SILENT FAILURE. A value outside the choice list is rejected loudly -- the rehearsal hit
+  # that and the batch rolled back. A value INSIDE the list but meaning the wrong thing is
+  # accepted, and nothing downstream can tell. Swapping Medicaid and BCBS here would
+  # mislabel the study's exposure on 525 encounters with no error anywhere.
+  #
+  # So the encoders are checked against the emitted dictionary, not against a copy of the list.
+  lab <- function(field, code) {
+    ch <- dict1[dict1[[1]] == field, "Choices, Calculations, OR Slider Labels"][[1]]
+    parts <- strsplit(ch, "\\|")[[1]]
+    hit <- parts[startsWith(trimws(parts), paste0(code, ","))]
+    trimws(sub("^[^,]+,", "", hit))
+  }
+  testthat::expect_equal(lab("insurance_arm", code_insurance_arm("Medicaid")), "Medicaid")
+  testthat::expect_equal(lab("insurance_arm", code_insurance_arm("Blue Cross/Blue Shield")),
+                         "Blue Cross/Blue Shield")
+  testthat::expect_equal(lab("call_outcome", code_call_outcome("appointment made")), "Appointment made")
+  testthat::expect_equal(lab("call_outcome", code_call_outcome("refused")), "Refused")
+  testthat::expect_equal(lab("call_outcome", code_call_outcome("excluded")), "Excluded")
+  testthat::expect_equal(lab("call_outcome", code_call_outcome("no answer")), "No answer")
+  testthat::expect_equal(lab("call_outcome", code_call_outcome("wrong number")), "Wrong number")
+  testthat::expect_equal(lab("data_source", code_data_source("spreadsheet_import")), "Spreadsheet import")
+  testthat::expect_equal(lab("reconciliation_status", code_reconciliation_status("reconciled")), "Reconciled")
+  testthat::expect_equal(lab("reconciliation_status", code_reconciliation_status("needs_review")), "Needs review")
+  # An unknown input must be NA, never a plausible default that would mislabel the row.
+  testthat::expect_true(is.na(code_call_outcome("something new")))
+  testthat::expect_true(is.na(code_insurance_arm("Medicare")))
+})
+
+testthat::test_that("every coded column in the import is a code, not a label", {
+  need_artifacts()
+  # The rehearsal's first import failed on all 2112 cells of these four fields because the
+  # builder wrote "Medicaid" where the radio wanted "1".
+  for (f in c("insurance_arm", "call_outcome", "data_source", "reconciliation_status")) {
+    v <- import[[f]][!blank(import[[f]])]
+    testthat::expect_true(all(grepl("^[0-9]+$", v)),
+                          info = paste(f, "carries a label:", paste(utils::head(unique(v[!grepl("^[0-9]+$", v)]), 3), collapse = ", ")))
+  }
+})
+
+testthat::test_that("the import and the re-point file cannot both claim a slot", {
+  need_artifacts()
+  # Sequencing does not fix this: the import is built from an export in which the re-point
+  # destinations are still vacant, so it re-adds them while the re-point moves records in.
+  # The 2026-12-02 rehearsal produced four doubled slots and one empty slot exactly this way.
+  # The builder now takes --repoint and applies the moves BEFORE choosing what to import.
+  f <- list.files(DIR, "^09_redcap_updates_repoint.*csv$", full.names = TRUE)
+  if (!length(f)) testthat::skip("no re-point file in this migration directory")
+  rp <- read_q(f[1])
+  testthat::expect_equal(intersect(rp$physician_name, import$physician_name), character(0),
+                         info = "a re-point destination is also in the additions file")
+  # And the slot each re-pointed record VACATES must be covered: either still held by another
+  # record, or present in the additions.
+  from <- rcexp$physician_name[match(rp$record_id, rcexp$record_id)]
+  still_held <- from %in% rcexp$physician_name[!rcexp$record_id %in% rp$record_id]
+  testthat::expect_true(all(still_held | from %in% import$physician_name),
+                        info = paste("vacated slot left empty:",
+                                     paste(from[!(still_held | from %in% import$physician_name)], collapse = ", ")))
 })
