@@ -79,3 +79,11 @@ redcap/redcap_project_info_*.json
 
 # Local R package library (created by ad hoc install.packages() during this session)
 .Rlib/
+
+# Migration working artifacts. The blanket *.csv rule above already covers the datasets, but
+# this directory also holds .md reports -- the adjudication table and the validation report
+# name individual physicians and pair ownership to record ids, which is the study's blinding.
+# Markdown was NOT covered by any rule, so those reports were committable. The whole directory
+# is excluded rather than a *.md rule, because the next artifact added here will be some other
+# extension nobody remembers to cover.
+recovery/
