@@ -27,6 +27,14 @@ redcap_physician_name_choices*.txt
 # Configuration that must be versioned despite the blanket *.csv rule
 !analysis_manifest.csv
 !power_analysis_new_results.csv
+!manuscript/manuscript_claims.csv
+!timezone_reference.csv
+# Configuration, not data. The blanket *.csv rule above is aimed at cohort and derived data
+# files; anything under config/ is a contract the code reads and must ship with the repository.
+# config/derived_estimands.csv was silently excluded by that rule, and CI caught it: the
+# estimand drift report regenerated WITHOUT the declaration and no longer matched the committed
+# copy. A gate finding a missing gate input is the system working.
+!config/*.csv
 
 # Fielded REDCap artifacts. Versioned deliberately, despite the blanket *.csv / *.xlsx rules
 # and despite carrying provider data, because this repository is private and single-owner and
@@ -38,6 +46,18 @@ redcap_physician_name_choices*.txt
 # ever granted access to this repository, move them out first.
 !redcap/
 !redcap/**
+
+# ...but NOT a real export pulled from the API. `!redcap/**` above un-ignores the whole
+# directory so the fielded calling artifacts can be versioned, and redcap_pull.R writes its
+# output into that same directory because build_study_database_from_redcap.R reads it from
+# there. A real outcome export carries the `initials` field -- REDCap's "Name of person
+# completing form" -- so committing one would publish which staff member made each call, the
+# exact exposure docs/APPENDIX_DEIDENTIFICATION.md exists to prevent. Re-ignore the pull
+# outputs by name; later rules win.
+redcap/redcap_raw_export*.csv
+redcap/redcap_labels_*.csv
+redcap/redcap_metadata_*.csv
+redcap/redcap_project_info_*.json
 
 # The fielded cohort itself. Versioned for the same reason as redcap/: it is the analysis
 # input named by SAP.lock, it carries the reconstructed CDC_SVI_real that took a 400-address
@@ -78,3 +98,11 @@ redcap_physician_name_choices*.txt
 # It was itself untracked until 2026-08-29, so the test that audits provenance was reading a
 # file that existed only on one machine.
 !manuscript/PROVENANCE.csv
+
+# Migration working artifacts. The blanket *.csv rule above already covers the datasets, but
+# this directory also holds .md reports -- the adjudication table and the validation report
+# name individual physicians and pair ownership to record ids, which is the study's blinding.
+# Markdown was NOT covered by any rule, so those reports were committable. The whole directory
+# is excluded rather than a *.md rule, because the next artifact added here will be some other
+# extension nobody remembers to cover.
+recovery/

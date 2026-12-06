@@ -19,9 +19,13 @@ if (!file.exists(study_db_path)) {
 df_db <- read_csv(study_db_path, show_col_types = FALSE)
 
 # Identify unique offices
+# Churn is a property of the office, not the arm. distinct() must NOT include PE_or_Not:
+# an office shared by a PE and a control clinician would otherwise produce two identical
+# rows in office_churn_metrics, and the address-keyed left_join at the bottom of this
+# script would then multiply rows of the study database.
 unique_offices <- df_db %>%
   filter(!is.na(`NPPES Address 1`) & !is.na(`NPPES Zip`)) %>%
-  distinct(`NPPES Address 1`, `NPPES Zip`, PE_or_Not) %>%
+  distinct(`NPPES Address 1`, `NPPES Zip`) %>%
   rename(Address = `NPPES Address 1`, Zip = `NPPES Zip`)
 
 cat(sprintf("Found %d unique clinic locations to query for churn...\n", nrow(unique_offices)))
@@ -82,40 +86,17 @@ for (i in 1:nrow(unique_offices)) {
     next
   }
   
-  years <- sort(unique(df$year))
-  churn_rates <- numeric()
-  total_joined <- 0
-  total_left <- 0
-  staff_counts <- numeric()
-  
-  for (j in seq_along(years)) {
-    yr <- years[j]
-    current_npis <- df$npi[df$year == yr]
-    staff_counts <- c(staff_counts, length(current_npis))
-    
-    if (j > 1) {
-      prev_yr <- years[j - 1]
-      prev_npis <- df$npi[df$year == prev_yr]
-      
-      joined <- sum(!current_npis %in% prev_npis)
-      left <- sum(!prev_npis %in% current_npis)
-      
-      total_joined <- total_joined + joined
-      total_left <- total_left + left
-      
-      baseline_staff <- length(prev_npis)
-      churn_rate <- if (baseline_staff > 0) (joined + left) / baseline_staff else 0.0
-      churn_rates <- c(churn_rates, churn_rate)
-    }
-  }
-  
+  # The computation lives in office_churn() in R/pe_helpers.R so it can be unit-tested
+  # without the 80 GB warehouse, and so the single-year-is-unmeasurable rule has exactly
+  # one implementation.
+  m <- office_churn(df$year, df$npi)
   office_churn_metrics <- rbind(office_churn_metrics, data.frame(
     Address = off$Address,
     Zip = off$Zip,
-    Mean_Annual_Churn = if (length(churn_rates) > 0) round(mean(churn_rates), 3) else 0.0,
-    Total_Exits = total_left,
-    Total_Entries = total_joined,
-    Max_Staff_Count = if (length(staff_counts) > 0) max(staff_counts) else 0
+    Mean_Annual_Churn = m$Mean_Annual_Churn,
+    Total_Exits = m$Total_Exits,
+    Total_Entries = m$Total_Entries,
+    Max_Staff_Count = m$Max_Staff_Count
   ))
 }
 

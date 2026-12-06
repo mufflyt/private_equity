@@ -3,6 +3,186 @@
 All notable changes to this project. Dates are absolute. This is a research repo,
 so entries are grouped by date rather than semantic version.
 
+## 2026-12-02
+
+### Added
+
+- **Spreadsheet → REDCap migration, built and verified** (`build_master_reconciled_dataset.R`,
+  `adjudicate_exceptions.R`, `validate_independently.R`, `verify_redcap_after_import.R`,
+  `build_migration_package.R`, `R/redcap_reconcile.R`, `docs/APPENDIX_REDCAP_MIGRATION.md`).
+  The callers' workbook records an encounter in four free-text columns; REDCap stores it across
+  six coded fields, and nothing wrote the translation down. `R/redcap_reconcile.R` holds it as
+  pure functions **derived** from the 272 encounters already keyed in by hand, not designed:
+  both sides are known for those, so the mapping is observable.
+  Nothing was written to production project 40415.
+- **Independent validation that shares no code with the pipeline** (`validate_independently.R`).
+  Deliberately does not source `R/redcap_reconcile.R`. The builder, verifier and tests share one
+  copy of the mapping — right for maintenance, wrong for assurance. It re-reads the raw workbook
+  and re-implements its own parsing. Reports 0 field-level disagreement.
+- **109 reconciliation tests** (`tests/testthat/test-master-reconciliation.R`). Includes a gate
+  that re-derives the mapping from the live export and fails if it stops reproducing the hand
+  coding, and a read-back of the emitted import file for literal `"NA"` strings.
+- **`readxl` recorded in the lockfile** (`config/dependencies.lock`). The completeness gate
+  caught it the same day it was introduced.
+
+### Fixed
+
+- **456 appointment dates were being silently dropped.** The Notes column mixes prose and dates,
+  so `readxl` types it `character` and every date cell arrives as an Excel serial (`"46336"`).
+  Parsed as prose, no date is found — and the Notes column *is* where the appointment date
+  lives, so this was the entire primary outcome for those encounters. Decoding is corroborated
+  against REDCap's own `appdate` in 112 of 117 overlapping cases.
+- **A one-year typo across 43 encounters.** Slots 344–386 read `2025-09-23`; 18 of the 19 keyed
+  into REDCap hold `2026-09-23`, and the project did not exist until 2026-07-05. Sixteen
+  not-yet-entered encounters would have imported a wait time inflated by exactly 365 days.
+  `test-redcap-instrument.R` has asserted since August that `calldate1` has no maximum date "so
+  a mistyped year is accepted" — the gate was right and nothing had acted on it.
+- **`readr::write_csv` was emitting the literal string `"NA"`** into 451 `notes` and 71 `appdate`
+  cells (its default is `na = "NA"`). REDCap stores that as text in a free-text field and
+  rejects it in a coded one. Every write now passes `na = ""`, with a test that reads the file
+  back.
+- **Four encounters reported missing were recovered.** Slots 436, 575, 758 and 777 sit under the
+  Medicaid slot code of the same physician, 400 lower: `medicaid_status=3` on a Medicaid-range
+  slot, vacant partner, and an `appdate` matching the partner's sheet date exactly in all four
+  cases. Emitted as an update preserving `record_id`, never a delete and re-create.
+- **"176 complete matched pairs" overstated the analysable set.** A pair holds four encounters
+  (2 clinicians × 2 arms), so "2+ wait times" is satisfied by both arms of one clinician. The
+  strict count — both clinicians contributing — is **137**. Caught by the independent validator
+  against the pipeline's own report.
+- **`recovery/` is now gitignored in full.** The blanket `*.csv` rule did not cover the `.md`
+  reports, which name individual physicians and pair ownership to record ids.
+
+### Documented
+
+- **REDCap API behaviour, probed live** (`docs/APPENDIX_REDCAP_MIGRATION.md`). Every invalid
+  value is rejected with the prior value preserved; a batch is atomic per call;
+  `overwriteBehavior=overwrite` **erases** blank-celled fields where `normal` ignores them;
+  `forceAutoNumber=true` still requires a non-empty placeholder `record_id`; creating a project
+  over the API needs a 64-char Super API Token (HTTP 403 without). Probed with a disposable
+  record that was created, verified and deleted, leaving the project in its exact prior state.
+
+### Fixed (migration rehearsal, PID 41910)
+
+- **The re-point and additions files overlapped.** The import is built from an export in which
+  the re-point destinations are still vacant, so it re-added slots 436/575/758/777 while the
+  re-points moved records into them -- four doubled slots, and slot 377 (vacated by its
+  re-point) left empty. Sequencing the two uploads does not fix it. `build_master_reconciled_dataset.R`
+  now takes `--repoint=` and applies the moves before deciding what to import.
+- **Four new fields were imported as labels, not codes.** `insurance_arm`, `call_outcome`,
+  `data_source` and `reconciliation_status` are radios; the builder wrote "Medicaid" where
+  REDCap wanted "1". All 2112 cells rejected, batch rolled back atomically. Encoders added to
+  `R/redcap_reconcile.R`, checked against the emitted dictionary rather than a copy of the list
+  -- a value inside the choice list but meaning the wrong thing is accepted silently.
+- **Re-pointing onto an occupied slot was accepted silently.** A typo in that file moves one
+  physician's encounter onto another with no error anywhere. Six guards added: destination in
+  1..800, destination vacant, no duplicate source or destination, record exists.
+- **A 528-row import exceeds the CDN limit in front of REDCap** and returns an Akamai error
+  page -- but the import still COMMITS, so the response is lost rather than the data.
+  `redcap_api.py` chunks at 75 rows; each chunk is its own atomic transaction.
+- **The reconciliation tests ran nowhere in CI.** The file skipped wholesale without a
+  `recovery/migration_*` directory, which is gitignored and so never present in CI -- date
+  parsing, exclusion coding and the encoders went untested on every commit. Only the
+  artifact tests skip now, and the file is promoted to `tests/BLOCKING` (nodata).
+
+### Fixed (QA sweep, 2026-12-02)
+
+- **The post-import verifier passed a catastrophically duplicated database.** Re-importing the
+  additions file creates a second copy of every row -- `forceAutoNumber=true` never updates,
+  and REDCap has no natural key to dedupe on. The rehearsal project went to 1329 records and
+  529 doubled slots, and `verify_redcap_after_import.R` reported **"PASS: no drift"** and exited
+  0. Duplicates had been excluded from the value comparison so the four known ones would not
+  fail the gate, and were never made a failure in their own right. It now fails on any
+  duplicated slot the reconciliation did not already know about, naming them and the likely
+  cause.
+
+- **The primary outcome was being computed in CALENDAR days.** `SAP.lock` prespecifies
+  `business_days ~ pe * medicaid + ...`. The two agreed on only 48 of 578 encounters; calendar
+  days overstated the outcome by 13.3 days on average (median 35 vs 24), a ~47% inflation.
+  R/analysis_gates.R had already written down exactly this failure -- "a hand-rolled
+  `as.numeric(appt - call)` ... counts calendar days, includes weekends, and is off by the
+  inclusive/exclusive boundary" -- and shipped `gate_business_days_correct()` to catch it.
+  The field is now `business_days`, computed by `mysterycall_count_business_days()`, and that
+  gate runs inside the builder so a regression fails the build.
+- **The import carried the study's exposure into the caller's instrument.** `ownership` and
+  `pair_id` were being written for 525 records. docs/APPENDIX_RECORD_BLINDING.md records that
+  this project was unblinded once by its own record ids and that marking `ownership` @HIDDEN
+  "was ineffective": @HIDDEN governs the data-entry form, not exports, and the caller still
+  placing calls holds Full Data Set export rights on this instrument. Every hand-entered record
+  leaves ownership blank. Both fields are now excluded from the import --
+  `build_study_database_from_redcap.R` resolves them from the slot crosswalk, so the exposure
+  never needs to live in the instrument at all.
+
+## 2026-09-05
+
+### Added
+
+- **Row-level data contract** (`config/row_contract.yml`, `R/row_contract.R`). `analysis_manifest.csv`
+  governs columns; nothing governed rows. Ten rule types over five artifacts plus two
+  cross-artifact key agreements: row counts, uniqueness, value domains, matched-pair size AND
+  balance, record-id coverage of 1..800, and that three artifacts describe the same 400
+  clinicians. Runs in CI, because the calling artifacts are committed.
+- **Manuscript claims registry** (`manuscript/manuscript_claims.csv`). The 2026-08-24 provenance
+  audit made machine-readable: 31 claims with artifact, locator, value, provenance status, source
+  and verification date. Checked in both directions on every commit.
+- **Estimand drift report** (`R/estimand_drift.R`, `docs/ESTIMAND_DRIFT_REPORT.md`,
+  `config/derived_estimands.csv`). Compares what `SAP.lock` names against what
+  `primary_analysis.Rmd` reports and what the manuscript prints. Reads declarations only, so it
+  runs where the analysis cannot.
+- **Dependency lockfile** (`config/dependencies.lock`, `R/dependency_lock.R`). 39 records: 31
+  CRAN, 2 GitHub with resolved SHAs, 6 PyPI, plus both interpreter versions. Completeness is
+  gated; version equality deliberately is not.
+- **CI contract** (`config/ci_contract.yml`). What CI must enforce, in a form a non-R-reader can
+  audit: triggers, the command it must run, a step-timeout ceiling, and which test files may
+  never leave `tests/BLOCKING`.
+- **Manuscript rendering in CI** (`.github/workflows/manuscript.yml`). Renders
+  `manuscript_cite.md` completely through pandoc and fails on an unresolved citation, which
+  pandoc itself renders as `**key?**` and exits 0 on.
+- **REDCap API pull** (`redcap_pull.R`). Produces `redcap/redcap_raw_export_800.csv`, the input
+  `build_study_database_from_redcap.R` names and nothing produced. Checks the payload, not just
+  the HTTP status.
+- **Study-staff deidentification guard** (`config/staff_name_hashes.txt`,
+  `tests/testthat/test-staff-deidentification.R`). Salted hashes, so the repository can detect a
+  real name without containing one.
+- Two README figures built from repository state (`make_contract_figures.py`), stdlib-only SVG.
+- Appendices: `docs/APPENDIX_REPOSITORY_CONTRACTS.md`, `docs/APPENDIX_DEIDENTIFICATION.md`,
+  `docs/APPENDIX_DEPENDENCIES.md`.
+
+### Fixed
+
+- **Real study-staff given names removed from a test fixture.** They sat in
+  `test-pipeline-output-regression.R` as the `initials` input and again in the expected `caller`
+  output. REDCap labels that field "Name of person completing form", so caller identity is data
+  the study collected about a person.
+- **Wrong REDCap form name in the record load.** `redcap_import_ready_200.csv` and
+  `build_200_redcap_import.R` named `acost_three_dx_urogyn_2_complete`, the form of a different
+  study. REDCap silently ignores a completion column for a form it does not have, so all 800
+  records would have imported with none marked complete. Found by the row contract on its first
+  run; project 40415 held zero records, so nothing had been loaded under the wrong name.
+- **Six unregistered Abstract placeholders** declared (`MC026`-`MC031`). The audit named five in
+  prose; four were registered.
+- **A real REDCap export was committable.** `.gitignore` un-ignores `redcap/` wholesale, so an
+  export carrying `initials` could have been committed. Re-ignored by name.
+- `config/derived_estimands.csv` was silently excluded by the blanket `*.csv` rule; `config/*.csv`
+  is now excepted as a class. Caught by CI.
+- `matplotlib` declared in `requirements.txt`. `make_readme_figures.py` has always needed it.
+- Two scanner defects in `R/dependency_lock.R`: `sprintf("%s::%s")` read as a package named `s`,
+  and the scanner reading its own test fixtures back as dependencies.
+- `write_drift_report()` joined an absolute path to root, writing a `tmp/` directory inside the
+  repository.
+
+### Changed
+
+- `test-staff-deidentification.R` scans **tracked** files rather than the working tree. Once a
+  legitimate gitignored REDCap export exists locally, a working-tree scan would have turned the
+  gate red on every machine holding one.
+
+### Notes
+
+- Blocking suite grew from 283 to 545 expectations across 22 files, all runnable without cohort
+  data.
+- The committed REDCap data dictionary was verified field-by-field against a live API pull of
+  project 40415 on 2026-09-04: 18 fields, zero differences. The project holds zero records.
+
 ## 2026-08-29
 
 ### Added

@@ -32,16 +32,20 @@ flowchart LR
 | **Fielded sample** | **200 pairs · 400 clinicians · 26 states · 398 distinct practice lines** |
 | **Planned calls** | **800** (each clinician called once as Medicaid, once as Blue Cross/Blue Shield) |
 | Expected analytic n | ~622 completed calls; the identifying interaction cell falls to ~82 |
+| **Collected so far** (2026-12-02) | **272 of 800 encounters in REDCap**, 528 reconciled and ready to import |
 
-> **The outcome data does not exist yet.** Calls are collected separately in REDCap. Every
-> figure and number in this README describes the *design and the sampling frame*, not results.
-> Nothing here is a finding about wait times.
+> **Collection is under way; no analysis has been run.** As of 2026-12-02, REDCap project 40415
+> holds **279 records covering 272 of the 800 planned encounters**, and a further **528 are
+> reconciled and ready to import** (see
+> [the migration appendix](docs/APPENDIX_REDCAP_MIGRATION.md)). Every figure and number in this
+> README still describes the *design and the sampling frame*. The model in `SAP.lock` has never
+> been fitted to real outcomes, and **nothing here is a finding about wait times.**
 
 ## Figures
 
-All five are rebuilt from committed artifacts by `make_readme_figures.py`. No simulated
-column is plotted anywhere in them, and `test-readme-figures.R` requires every figure the
-README references to exist and to be newer than the artifact it is drawn from.
+Figures 1 to 3 and 6 to 7 are rebuilt from committed artifacts by `make_readme_figures.py`; figures 4 and 5 by `make_contract_figures.py`. No simulated
+column is plotted anywhere in them, and no figure hard-codes a number it displays: every value is counted from the repository at build time. `test-readme-figures.R`
+requires every figure the README references to exist and to be no older than the artifact it is drawn from.
 
 ### 1. From PitchBook universe to fielded calls
 ![Sampling funnel](figures/fig_readme_sampling_funnel.png)
@@ -55,13 +59,21 @@ README references to exist and to be newer than the artifact it is drawn from.
 ![Covariate balance](figures/fig_readme_covariate_balance.png)
 *Figure 3: Standardized mean differences on the committed covariates. County- and platform-level covariates balance well; the four census-tract payer-mix measures exceed ±0.10, which is what the pair random effect and the frozen covariate set are there to absorb. CDC SVI is **excluded from this figure** — see [Known issues](#known-issues).*
 
-### 4. Does the control arm meet the prespecified comparator?
-![Comparator status](figures/fig_readme_comparator_status.png)
-*Figure 4: Adjudication of all 200 fielded controls and all 459 controls in the eligible matched universe against CMS enrollment records, from `data/comparator/comparator_adjudication.csv`. Affirmative evidence of independent private practice exists for **23 of 200** fielded controls. The redraw option is worse, not better. Detail in [Supplementary Appendix S3](manuscript/appendix_comparator_validation.md).*
+### 4. Six frozen contracts, each checked on every commit
+![Contract map](figures/fig_readme_contract_map.svg)
+*Figure 4: What each contract governs, with entry counts read from the files themselves. `SAP.lock` freezes the model and `analysis_manifest.csv` freezes every column; the four added since cover the rows, the software, CI itself, and every number the manuscript prints.*
 
-### 5. The office a caller reaches is not the organization that owns it
+### 5. What CI blocks a commit on
+![Gate coverage](figures/fig_readme_gate_coverage.svg)
+*Figure 5: Expectations per blocking test file. All of it runs without cohort data, which is why it runs on a CI runner rather than only on a machine that happens to hold the fielded sample. The full blocking set, including the data-dependent files, runs locally through `hooks/pre-commit`.*
+
+### 6. Does the control arm meet the prespecified comparator?
+![Comparator status](figures/fig_readme_comparator_status.png)
+*Figure 6: Adjudication of all 200 fielded controls and all 459 controls in the eligible matched universe against CMS enrollment records, from `data/comparator/comparator_adjudication.csv`. Affirmative evidence of independent private practice exists for **23 of 200** fielded controls. The redraw option is worse, not better. Detail in [Supplementary Appendix S3](manuscript/appendix_comparator_validation.md).*
+
+### 7. The office a caller reaches is not the organization that owns it
 ![Practice scale](figures/fig_readme_practice_scale.png)
-*Figure 5: Clinicians at the sampled office against clinicians in the owning organization nationally, for fielded controls with a resolved organization. The medians differ by a factor of 31 (8 against 248). This is why organization size is kept as two separate measurements and is never used to define independence — a 30-physician physician-owned group can be independent while a 4-physician hospital-owned clinic is not.*
+*Figure 7: Clinicians at the sampled office against clinicians in the owning organization nationally, for fielded controls with a resolved organization. The medians differ by a factor of 31 (8 against 248). This is why organization size is kept as two separate measurements and is never used to define independence — a 30-physician physician-owned group can be independent while a 4-physician hospital-owned clinic is not.*
 
 ## What the study asks
 
@@ -150,9 +162,29 @@ corresponds to a defect that actually occurred here:
 | `gate_clustering` | 400 clinicians were once reached through 385 practice lines, with two pairs putting both arms on one line — the dedup step fixed this, and the gate keeps it fixed |
 | `gate_analytic_n` | The power calculation gave all 800 calls a wait time; ~622 will be observed |
 
-32 `testthat` files. The blocking subset is listed in [`tests/BLOCKING`](tests/BLOCKING) with
-promotion as a one-line edit. CI runs only the data-independent subset, because the cohort
-CSVs are gitignored; the full set runs locally through `hooks/pre-commit`.
+The blocking subset is listed in [`tests/BLOCKING`](tests/BLOCKING) with promotion as a one-line
+edit. CI runs the data-independent subset — 545 expectations across 22 files — because most
+cohort CSVs are gitignored; the full set runs locally through `hooks/pre-commit`.
+
+### Six frozen contracts
+
+A gate blocks; a **contract** states, in a file a non-programmer can audit, what the gate is
+enforcing. When a contract and the world disagree, the diff says which guarantee moved.
+
+| Contract | Governs | Enforced by |
+|---|---|---|
+| [`SAP.lock`](SAP.lock) | The model: formula, family, subset, estimand, reporting scale | `gate_sap()`, `test-estimand-drift.R` |
+| [`analysis_manifest.csv`](analysis_manifest.csv) | Every column: provenance, status, family | `gate_provenance()` |
+| [`config/row_contract.yml`](config/row_contract.yml) | Every **row**: counts, keys, pair balance, id coverage, cross-artifact agreement | `test-row-contract.R` |
+| [`config/dependencies.lock`](config/dependencies.lock) | The **software** the analysis ran on | `test-dependency-lockfile.R` |
+| [`config/ci_contract.yml`](config/ci_contract.yml) | **CI itself**: triggers, commands, timeouts, gates that may never leave | `test-ci-contract.R` |
+| [`manuscript/manuscript_claims.csv`](manuscript/manuscript_claims.csv) | Every **published number**: artifact, locator, provenance, source | `test-manuscript-claims.R` |
+
+Four of them found a real defect on the day they were written — a REDCap form name belonging to
+a different study, six unregistered Abstract placeholders, a committable outcome export, and a
+YAML quirk that had made every CI trigger assertion pass vacuously. See
+[`docs/APPENDIX_REPOSITORY_CONTRACTS.md`](docs/APPENDIX_REPOSITORY_CONTRACTS.md) for what each
+found, the two mistakes that generalise, and where the contracts deliberately do not reach.
 
 ## Pipeline
 
@@ -190,16 +222,59 @@ Three tracks, each independently runnable, in the order below.
 
 ### REDCap
 
+`redcap_pull.R` fetches the outcome export from the REDCap API (project 40415) into `redcap/`,
+producing `redcap_raw_export_800.csv` — the input `build_study_database_from_redcap.R` names and
+which, until now, nothing produced. It is the only script here that touches the network.
+
+```sh
+Rscript redcap_pull.R                        # needs REDCAP_PE_TOKEN in ~/.Renviron
+Rscript build_study_database_from_redcap.R   # merge into the analytic frame
+```
+
+REDCap answers **HTTP 200** both for a bad token (JSON error body) and for a moved instance (an
+HTML login page), and both parse as a valid zero-row CSV — so the pull checks the payload, not
+just the status. Its outputs are gitignored by name: a real export carries `initials`, REDCap's
+*"Name of person completing form"*.
+
 `generate_redcap_data_dictionary.py` / `update_redcap_dictionary.py` build the call instrument.
 `build_200_redcap_import.R` produces `redcap_import_ready_200.csv` and
 `redcap_physician_name_choices.txt` — the 800 physician-by-insurance dropdown choices,
 ids 1–400 Medicaid and 401–800 Blue Cross/Blue Shield, contiguous, no gaps.
 
+#### Migrating the callers' spreadsheet into REDCap
+
+Calls are recorded in a workbook that stores an encounter in four free-text columns, while
+REDCap stores it across six coded fields. `R/redcap_reconcile.R` holds that translation as pure
+functions, **derived** from the 272 encounters already keyed in by hand rather than invented.
+
+```sh
+Rscript build_master_reconciled_dataset.R --sheet='…/Research- Final Call list.xlsx'
+Rscript adjudicate_exceptions.R          # open decisions, duplicates, misfiled records
+Rscript validate_independently.R         # re-measures without the pipeline's own functions
+Rscript build_migration_package.R        # SHA-256 manifest + upload instructions
+Rscript verify_redcap_after_import.R     # run before AND after; exits non-zero on drift
+```
+
+Two traps that cost real data and are now guarded:
+
+- The sheet's `REDCap ID` column is the **`physician_name` dropdown code (1–800), not the
+  `record_id`**, which is autonumbered. Joining on `record_id` attaches outcomes to the wrong
+  physician.
+- The **appointment date lives in the sheet's `Notes` column**, and `readxl` hands it over as an
+  Excel serial because the column mixes prose with dates. `Notes → notes` leaves `appdate` empty
+  and destroys the primary outcome.
+
+Always import with `overwriteBehavior=normal`; `overwrite` **erases** every field the sheet
+cannot supply. Outputs land in `recovery/`, which is gitignored in full — those files pair
+ownership with record ids. Full detail, including the live-probed API behaviour matrix, is in
+[`docs/APPENDIX_REDCAP_MIGRATION.md`](docs/APPENDIX_REDCAP_MIGRATION.md).
+
 ### Figures and manuscript
 
 `make_figures.R`, `make_figures2.R`, `make_polish.R`, `fig3_simr.R` build the study figures
 into `figures/` using the `mysterycall` package's Green Journal styling.
-`make_readme_figures.py` builds the three design figures above. `manuscript/` holds the
+`make_readme_figures.py` builds design figures 1-3 above (needs `matplotlib`);
+`make_contract_figures.py` builds figures 4-5 as stdlib-only SVG. `manuscript/` holds the
 pandoc-sourced manuscript; see `manuscript/README.md`.
 
 ## Data sources
@@ -237,11 +312,27 @@ near-miss, so read this before treating any of them as the sample.
 | `data/comparator/pecos_source_manifest.csv` | 23 | Every PECOS/DAC input with byte count, row count and sha256. Records that `pecos_data/` is a **2019** snapshot despite its file timestamps |
 | `pe_obgyn_study_database.csv` | 1,397 | PE-eligible clinicians plus controls, 62 columns, pre-matching |
 | `redcap_physician_name_choices.txt` | 800 | The REDCap dropdown string, ids 1–400 Medicaid and 401–800 commercial |
+| `redcap/redcap_slot_crosswalk_400.csv` | 400 | Slot → NPI, physician, pair and ownership. The canonical definition of all 800 encounters |
+| `redcap/redcap_import_ownership_pair.csv` | 800 | Slot → `ownership` code and `pair_id`. Its `record_id` column is the **slot**, not a REDCap record id |
+| `recovery/migration_<stamp>/` | — | The migration package: frozen snapshots, master dataset, import files, manifest. **Gitignored in full** — pairs ownership with record ids |
 
 If you need one sentence: **`pe_obgyn_final_calling_sheet_200_dedup.csv` is the study; the
 others are neighbours.**
 
 ## Known issues
+
+**Seven encounters are entered twice in REDCap.** Slots 7, 36, 175, 300, 358, 708 and 740 each
+hold two records. They disagree on `calldate1` and, in three cases, on `medicaid_status`. Until
+one copy of each is retired they double-count an encounter in any analysis. Duplicates were
+still being created during the 2026-12-02 migration work — the 279th record made the seventh.
+Four further records were filed under the wrong insurance arm of the right physician and are
+recoverable; see [`docs/APPENDIX_REDCAP_MIGRATION.md`](docs/APPENDIX_REDCAP_MIGRATION.md).
+
+**The call instrument has no date bounds.** `calldate1`, `calldate2` and `appdate` accept any
+year, which is how a block of 43 encounters came to carry a 2025 call date for a study that
+began in 2026. `test-redcap-instrument.R` has asserted this since August. The reconciliation
+repairs it downstream; adding `Text Validation Min`/`Max` would stop it at entry, but that
+modifies existing fields and needs an explicit decision.
 
 **The control arm contains private-equity practices.** Validated against Medicare enrollment
 records in 2026-08 ([Supplementary Appendix S3](manuscript/appendix_comparator_validation.md),
@@ -301,8 +392,9 @@ rather than on the order rows arrived in. The frozen 200 pairs are **not** regen
 `manuscript/generate_figures.R` built the study's two primary-outcome figures from numbers
 typed into the script. Figure 1's appointment-obtainment rates were literals with confidence
 intervals — PE Medicaid 41.0% against independent 72.5%. Figure 2 was `rlnorm()` draws around
-typed medians — PE Medicaid 36.8 business days against 23.4. No call has been placed, no
-REDCap outcome export exists, and the analysis in `SAP.lock` has never been run. The outputs
+typed medians — PE Medicaid 36.8 business days against 23.4. When those figures were built no
+call had been placed and no REDCap outcome export existed. Calls have since begun, but the
+analysis in `SAP.lock` has still never been run, so the figures remain simulated. The outputs
 were named `figure1.png` and `figure2.png`, in `manuscript/`, with titles that read as
 findings, and nothing in the script said otherwise.
 
@@ -497,13 +589,14 @@ in [`inst/frozen/`](inst/frozen/) and treated as immutable.
 
 ```
 R/                    analysis_gates.R (blocking gates), pe_helpers.R
-tests/                32 testthat files; BLOCKING lists the subset that must pass
+tests/                58 testthat files; BLOCKING lists the subset that must pass
 inst/frozen/          immutable geo reference for the fielded cohort + PROVENANCE.md
-docs/                 CANONICAL_SOURCES_AUDIT.md
+docs/                 audits and appendices, incl. APPENDIX_REDCAP_MIGRATION.md
 manuscript/           COMIRB protocol, Green Journal drafts, references, figure scripts
 figures/              study figures and the three README design figures
 hooks/                pre-commit runs the full blocking set locally
 scratch/              audit and exploration scripts
+recovery/             migration packages (gitignored in full -- unblinded)
 SAP.lock              the frozen analysis plan; changing it changes the study
 ```
 
@@ -515,8 +608,8 @@ python make_readme_figures.py          # rebuild the three figures above (matplo
 Rscript tests/run_blocking.R           # blocking gates, needs the local data
 ```
 
-R scripts depend on `mysterycall`, `readr`, `dplyr`, `ggplot2`, `MASS`, `simr`, `testthat`,
-and `digest`. The CMS NPI Registry API is public and needs no key.
+R scripts depend on `mysterycall`, `readr`, `dplyr`, `tidyr`, `stringr`, `readxl`, `ggplot2`,
+`MASS`, `simr`, `testthat`, `httr` and `digest`. The CMS NPI Registry API is public and needs no key.
 
 **Not reproducible from a clean checkout.** Bulk and derived data (provider rosters, scraped
 HTML, the study database) are gitignored — they regenerate from the scripts, and some derive
