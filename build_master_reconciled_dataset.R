@@ -504,13 +504,23 @@ import <- master %>%
   )
 readr::write_csv(import, out("04_redcap_import"), na = "")
 
-# ---------------------------------------------------------------- 8b. backfill the 275 already in
+# ---------------------------------------------------------------- 8b. backfill the records already in
 #
-# 04 populates study_call_id / npi / insurance_arm for the NEW encounters only, which would
-# leave the insurance arm -- a new field nobody can derive by eye -- blank on every record the
-# caller entered by hand. This fills those three plus provenance, and nothing else: the outcome
-# fields on these records are her own entries, and verify_redcap_after_import.R exists to prove
-# we did not touch them. ownership and pair_id stay out for the blinding reason stated above.
+# 04 populates the new fields for the NEW encounters only. Left there, the database reads like
+# two different studies: on 2026-12-03 ELEVEN of the thirteen added fields were blank on all 279
+# records the caller had entered by hand and populated on all 525 imported ones. A field that is
+# complete on two thirds of the rows is worse than an empty one, because it looks authoritative.
+#
+# This fills every new field that can be derived for an existing record, and NOTHING ELSE.
+# Nothing here is a field the caller entered: contacted1, calldate1, contacted2, calldate2,
+# centralnumber, appdate, transfers, calltime, exclusions, medicaid_status, holdtime, notes and
+# initials are all absent from this file by construction, so the import cannot touch them --
+# and verify_redcap_after_import.R proves afterwards that it did not. ownership and pair_id stay
+# out for the blinding reason stated above.
+#
+# Three fields stay blank on imported rows and cannot be fixed from either side: transfers,
+# calltime and calldate1. The spreadsheet never recorded them, and inventing a call timestamp is
+# what source_call_date exists to avoid.
 #
 # Keyed on the REAL record_id and built from the EXPORT, not the master: a slot held by two
 # records needs a row for each, and the master carries one row per slot.
@@ -521,20 +531,39 @@ backfill <- rc %>%
                    study_call_id = as.character(physician_name)) %>%
   dplyr::filter(!blank(study_call_id)) %>%
   dplyr::inner_join(
-    master %>% dplyr::transmute(study_call_id = as.character(study_call_id), npi,
-                                insurance_arm = code_insurance_arm(insurance_arm)),
+    master %>% dplyr::transmute(
+      study_call_id    = as.character(study_call_id),
+      npi,
+      insurance_arm    = code_insurance_arm(insurance_arm),
+      call_outcome     = code_call_outcome(call_outcome),
+      source_notes,
+      source_call_date = as.character(source_call_date),
+      business_days    = as.character(business_days),
+      reconciliation_status = code_reconciliation_status(reconciliation_status),
+      review_required  = as.integer(review_required)),
     by = "study_call_id") %>%
-  dplyr::transmute(record_id, study_call_id, npi, insurance_arm,
+  dplyr::transmute(record_id, study_call_id, npi, insurance_arm, call_outcome,
+                   source_notes, source_call_date, business_days,
+                   reconciliation_status, review_required,
+                   # "Both": the encounter was keyed in by hand AND appears on the call sheet.
                    data_source     = code_data_source("both"),
                    import_batch_id = BATCH_ID,
                    import_datetime = format(Sys.time(), "%Y-%m-%d %H:%M"))
 
 # Every record in REDCap must come back out with an arm, or the field is worse than empty:
 # half-populated looks authoritative and is not.
+CALLER_FIELDS <- c("contacted1", "calldate1", "contacted2", "calldate2", "centralnumber",
+                   "appdate", "transfers", "calltime", "exclusions", "medicaid_status",
+                   "holdtime", "notes", "initials", "ownership", "pair_id")
 stopifnot(
   "backfill lost or duplicated a REDCap record" =
     nrow(backfill) == sum(!blank(as.character(rc$physician_name))),
-  "backfill left an insurance arm blank" = !any(is.na(backfill$insurance_arm))
+  "backfill left an insurance arm blank" = !any(is.na(backfill$insurance_arm)),
+  # The guarantee this file rests on. If a caller-entered column ever appears here, the import
+  # could overwrite her work, and overwriteBehavior=normal would not save us -- a non-blank
+  # wrong value is written, not ignored.
+  "backfill would overwrite a field the caller entered" =
+    length(intersect(names(backfill), CALLER_FIELDS)) == 0L
 )
 readr::write_csv(backfill, out("09_redcap_backfill_existing"), na = "")
 
@@ -671,7 +700,8 @@ writeLines(report, file.path(OUTDIR, sprintf("06_validation_report_%s.md", STAMP
 base::message("")
 base::message(sprintf("  master      %4d encounters", nrow(master_out)))
 base::message(sprintf("  import      %4d ready (never includes a slot REDCap already holds)", nrow(import)))
-base::message(sprintf("  backfill    %4d existing records get an insurance arm", nrow(backfill)))
+base::message(sprintf("  backfill    %4d existing records x %d new fields (0 caller fields touched)",
+                      nrow(backfill), ncol(backfill) - 1L))
 base::message(sprintf("  exceptions  %4d rows over %d issue types", nrow(exceptions), nrow(n_ex)))
 base::message(sprintf("  business_days %2d computable (SAP.lock primary outcome)", sum(!is.na(master$business_days))))
 base::message("")

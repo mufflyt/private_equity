@@ -3,6 +3,25 @@
 All notable changes to this project. Dates are absolute. This is a research repo,
 so entries are grouped by date rather than semantic version.
 
+## 2026-12-07
+
+### Fixed
+
+- **The two halves of the database did not match.** After the migration, eleven of the thirteen
+  new fields were blank on all 279 hand-entered records and populated on all 525 imported ones.
+  A field complete on two thirds of the rows looks authoritative and is not. The backfill now
+  fills every new field derivable for an existing record -- `call_outcome`, `source_notes`,
+  `source_call_date`, `business_days`, `reconciliation_status` and `review_required` on top of
+  the original three -- and `study_call_id`, `npi`, `insurance_arm`, `call_outcome`,
+  `data_source`, `reconciliation_status` and `review_required` are now complete on all 804.
+  Applied to production; **0 caller-field differences** across all 279 records against the
+  pre-migration backup. A `stopifnot` fails the build if a caller-entered column ever enters
+  that file, because `overwriteBehavior=normal` does not protect against a non-blank wrong value.
+- **A verification trap worth knowing.** The first check reported `notes` changed on 7 records.
+  It had not: `open(path)` without `newline=''` makes Python translate `\r\n` to `\n` inside
+  quoted CSV fields, while an API response read as a string keeps `\r\n`. The diff was in the
+  reader. Documented in `docs/APPENDIX_REDCAP_MIGRATION.md`.
+
 ## 2026-12-03
 
 ### Added

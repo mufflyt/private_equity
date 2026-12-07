@@ -3,6 +3,18 @@
 Highlights of recent work on the PE OB/GYN mystery-caller study. See `CHANGELOG.md`
 for the detailed log.
 
+## 2026-12-07
+
+- **The database no longer reads like two studies.** Eleven of the thirteen fields the migration
+  added were blank on every record Taylor had entered by hand and filled on every imported one.
+  Seven of them are now complete across all 804 encounters, and the three that are still uneven
+  are uneven for a reason that cannot be fixed from either side -- the call sheet never recorded
+  a call duration, a transfer count or a timestamp, and inventing one is the thing this whole
+  migration was built to avoid.
+- **Nothing of the caller's was touched**, and that is checked rather than asserted: the backfill
+  contains no column she ever enters, the build fails if one appears, and the run afterwards
+  showed zero differences against the pre-migration backup across all 279 of her records.
+
 ## 2026-12-03
 
 - **The study's data is now in REDCap.** All **800 planned encounters** are present across 804
