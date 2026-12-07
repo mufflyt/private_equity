@@ -347,11 +347,12 @@ Three of the original seven were resolved by the migration's re-points. Four fur
 been filed under the wrong insurance arm of the right physician and were recovered; see
 [`docs/APPENDIX_REDCAP_MIGRATION.md`](docs/APPENDIX_REDCAP_MIGRATION.md).
 
-**The insurance arm is populated on imported records only.** `study_call_id`, `npi` and
-`insurance_arm` are blank on the 275 encounters entered by hand, because the additions file
-never touched them. `09_redcap_backfill_existing_*.csv` fills them and has **not yet been
-uploaded**. A half-populated field reads as authoritative, so treat the arm as derivable from
-the slot number (1–400 Medicaid, 401–800 commercial) until it lands.
+**Three fields are populated on imported records only, and cannot be fixed.** `calldate1`,
+`transfers` and `calltime` are blank on the 525 migrated encounters: the call sheet never
+recorded them, and inventing a call timestamp is exactly what `source_call_date` exists to
+avoid. Everything else the migration added is now complete across all 804 records — see
+*Evening up the two halves* in
+[`docs/APPENDIX_REDCAP_MIGRATION.md`](docs/APPENDIX_REDCAP_MIGRATION.md).
 
 **The call instrument has no date bounds.** `calldate1`, `calldate2` and `appdate` accept any
 year, which is how a block of 43 encounters came to carry a 2025 call date for a study that

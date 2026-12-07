@@ -234,12 +234,51 @@ reverse the migration you delete record ids 283–807 using `13_production_id_ma
 
 ### Still open
 
-- **The backfill has not been uploaded.** `09_redcap_backfill_existing_*.csv` fills
-  `study_call_id`, `npi` and `insurance_arm` on the 275 encounters Taylor entered by hand,
-  which the additions file never touches. Until it runs, those three fields are populated on
-  the imported records only — and a half-populated field reads as authoritative. It writes
-  only those three plus provenance, uses real record ids (so **no** `forceAutoNumber`), and is
-  safe to re-run.
+- ~~The backfill has not been uploaded.~~ **Applied 2026-12-07.** See *Evening up the two
+  halves* below.
 - **Four duplicated slots** (7, 300, 708, 740) still double-count an encounter each.
 - Ongoing data quality is a different question from migration correctness; see
   [`APPENDIX_REDCAP_QC.md`](APPENDIX_REDCAP_QC.md).
+
+## Evening up the two halves (2026-12-07)
+
+After the migration the database read like two different studies. **Eleven of the thirteen new
+fields were blank on all 279 hand-entered records and populated on all 525 imported ones** — a
+field complete on two thirds of the rows is worse than an empty one, because it looks
+authoritative.
+
+`09_redcap_backfill_existing_*.csv` now fills every new field that can be derived for an
+existing record, not just the original three:
+
+| now complete on all 804 | still uneven, and why |
+|---|---|
+| `study_call_id`, `npi`, `insurance_arm` | `calldate1`, `transfers`, `calltime` — blank on imported rows. The spreadsheet never recorded them, and inventing a call timestamp is what `source_call_date` exists to avoid. |
+| `call_outcome`, `data_source` | `business_days` 578/804 — only encounters with an appointment have a wait time. Not a gap. |
+| `reconciliation_status`, `review_required` | `initials` 279/804 — see below. |
+
+**The guarantee this file rests on:** it contains no column the caller ever enters. `contacted1`,
+`calldate1`, `contacted2`, `calldate2`, `centralnumber`, `appdate`, `transfers`, `calltime`,
+`exclusions`, `medicaid_status`, `holdtime`, `notes`, `initials`, `ownership` and `pair_id` are
+absent by construction, and a `stopifnot` in the builder fails the build if one ever appears.
+`overwriteBehavior=normal` would not save us there — a non-blank wrong value is written, not
+ignored. Verified after the run: **0 caller-field differences across all 279 records** against
+the pre-migration backup.
+
+### A trap in verifying this
+
+The first comparison reported `notes` changed on 7 records. It had not. Reading a CSV with
+`open(path)` instead of `open(path, newline='')` makes Python translate `\r\n` to `\n` inside
+quoted fields, while an API response read as a string keeps `\r\n`. The diff was in the
+reader, not the data. Any check that compares a saved export against a live one must open the
+file with `newline=''`.
+
+### Two attribution questions left for the PI
+
+Neither is a defect; both are decisions about what a field means.
+
+- **`initials` is blank on the 525 imported records.** The field is "Name of person completing
+  form". Taylor placed those calls, but the migration completed the forms. Filling it would
+  attribute form entry to a person who did not do it; leaving it blank makes the field read
+  279/804. `data_source` already distinguishes the two origins.
+- **Form status is Incomplete on the 525.** Taylor's own records are Complete (273) or
+  Incomplete (6). Marking the imported ones Complete asserts a human checked them.
