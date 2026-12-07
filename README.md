@@ -32,14 +32,16 @@ flowchart LR
 | **Fielded sample** | **200 pairs · 400 clinicians · 26 states · 398 distinct practice lines** |
 | **Planned calls** | **800** (each clinician called once as Medicaid, once as Blue Cross/Blue Shield) |
 | Expected analytic n | ~622 completed calls; the identifying interaction cell falls to ~82 |
-| **Collected so far** (2026-12-02) | **272 of 800 encounters in REDCap**, 528 reconciled and ready to import |
+| **In REDCap** (2026-12-03) | **all 800 encounters**, 804 records (4 slots pre-dating the migration are held twice) |
 
-> **Collection is under way; no analysis has been run.** As of 2026-12-02, REDCap project 40415
-> holds **279 records covering 272 of the 800 planned encounters**, and a further **528 are
-> reconciled and ready to import** (see
-> [the migration appendix](docs/APPENDIX_REDCAP_MIGRATION.md)). Every figure and number in this
-> README still describes the *design and the sampling frame*. The model in `SAP.lock` has never
-> been fitted to real outcomes, and **nothing here is a finding about wait times.**
+> **Collection is complete in REDCap; no analysis has been run.** As of 2026-12-03, project
+> 40415 holds **804 records covering all 800 planned encounters** — 279 entered by hand, 525
+> migrated from the call sheet (see
+> [the migration appendix](docs/APPENDIX_REDCAP_MIGRATION.md)). Data quality is checked
+> continuously by `qc_redcap.py`
+> ([appendix](docs/APPENDIX_REDCAP_QC.md)). Every figure and number in this README still
+> describes the *design and the sampling frame*. The model in `SAP.lock` has never been fitted
+> to real outcomes, and **nothing here is a finding about wait times.**
 
 ## Figures
 
@@ -269,6 +271,22 @@ cannot supply. Outputs land in `recovery/`, which is gitignored in full — thos
 ownership with record ids. Full detail, including the live-probed API behaviour matrix, is in
 [`docs/APPENDIX_REDCAP_MIGRATION.md`](docs/APPENDIX_REDCAP_MIGRATION.md).
 
+#### Checking what is live
+
+`qc_redcap.py` asks whether REDCap is internally coherent, using **only REDCap** — no
+spreadsheet, no master dataset — so unlike the migration verifier it keeps working every day
+after collection moves on. 28 checks over cross-field contradictions, structural problems and
+suspicious entry patterns; exits 1 on any HIGH finding.
+
+```sh
+REDCAP_PE_TOKEN=... python3 qc_redcap.py     # writes outputs/qc_redcap_<stamp>.csv
+python3 qc_redcap.py --selftest              # every check must fire on synthetic records
+python3 export_redcap_for_exploratory.py     # labelled CSV for Exploratory.io
+```
+
+Findings go to the caller to fix **in REDCap, not in the spreadsheet** — REDCap is what the
+analysis reads. See [`docs/APPENDIX_REDCAP_QC.md`](docs/APPENDIX_REDCAP_QC.md).
+
 ### Figures and manuscript
 
 `make_figures.R`, `make_figures2.R`, `make_polish.R`, `fig3_simr.R` build the study figures
@@ -321,12 +339,19 @@ others are neighbours.**
 
 ## Known issues
 
-**Seven encounters are entered twice in REDCap.** Slots 7, 36, 175, 300, 358, 708 and 740 each
+**Four encounters are entered twice in REDCap.** Slots 7, 300, 708 and 740 each
 hold two records. They disagree on `calldate1` and, in three cases, on `medicaid_status`. Until
 one copy of each is retired they double-count an encounter in any analysis. Duplicates were
 still being created during the 2026-12-02 migration work — the 279th record made the seventh.
-Four further records were filed under the wrong insurance arm of the right physician and are
-recoverable; see [`docs/APPENDIX_REDCAP_MIGRATION.md`](docs/APPENDIX_REDCAP_MIGRATION.md).
+Three of the original seven were resolved by the migration's re-points. Four further records had
+been filed under the wrong insurance arm of the right physician and were recovered; see
+[`docs/APPENDIX_REDCAP_MIGRATION.md`](docs/APPENDIX_REDCAP_MIGRATION.md).
+
+**The insurance arm is populated on imported records only.** `study_call_id`, `npi` and
+`insurance_arm` are blank on the 275 encounters entered by hand, because the additions file
+never touched them. `09_redcap_backfill_existing_*.csv` fills them and has **not yet been
+uploaded**. A half-populated field reads as authoritative, so treat the arm as derivable from
+the slot number (1–400 Medicaid, 401–800 commercial) until it lands.
 
 **The call instrument has no date bounds.** `calldate1`, `calldate2` and `appdate` accept any
 year, which is how a block of 43 encounters came to carry a 2025 call date for a study that
@@ -591,12 +616,13 @@ in [`inst/frozen/`](inst/frozen/) and treated as immutable.
 R/                    analysis_gates.R (blocking gates), pe_helpers.R
 tests/                58 testthat files; BLOCKING lists the subset that must pass
 inst/frozen/          immutable geo reference for the fielded cohort + PROVENANCE.md
-docs/                 audits and appendices, incl. APPENDIX_REDCAP_MIGRATION.md
+docs/                 audits and appendices, incl. APPENDIX_REDCAP_MIGRATION.md and _QC.md
 manuscript/           COMIRB protocol, Green Journal drafts, references, figure scripts
 figures/              study figures and the three README design figures
 hooks/                pre-commit runs the full blocking set locally
 scratch/              audit and exploration scripts
 recovery/             migration packages (gitignored in full -- unblinded)
+outputs/              QC findings and GUI exports (gitignored -- study data)
 SAP.lock              the frozen analysis plan; changing it changes the study
 ```
 

@@ -3,8 +3,9 @@
 How the callers' spreadsheet was reconciled into REDCap project 40415, what was found wrong on
 the way, and what the REDCap API actually does when you push bad data at it.
 
-Written 2026-12-02. At the time of writing the package is built and verified and **nothing has
-been uploaded to production**: no dictionary change, no record added or deleted.
+Written 2026-12-02. **The migration has since been performed.** Production project 40415 now
+holds 804 records over all 800 planned encounters. What follows describes how it was built and
+what went wrong on the way; see [Result](#result) at the end for the final state.
 
 ## The gap
 
@@ -210,3 +211,35 @@ ownership to record ids — the study's blinding. The whole directory is exclude
   encounters, 0 drift. Production 40415 has still never been written to.
 - **The source workbook is edited live.** Any package is a snapshot of a moving target; re-pull
   and rebuild immediately before uploading.
+
+## Result
+
+Executed against production 40415 on 2026-12-02, in this order:
+
+| step | how | outcome |
+|---|---|---|
+| Revised dictionary | **web UI, Draft Mode** — the metadata API refuses while a project is in Production status (`"This method cannot be used while the project is in Production status"`) | 18 → 31 fields; all 18 original fields byte-identical across all 18 attributes, verified against the pre-migration backup |
+| 4 re-points | API, no `forceAutoNumber` | record ids 130/134/145/198 preserved, moved to slots 758/777/436/575; `appdate` and `calltime` untouched |
+| 525 additions | API, `forceAutoNumber=true`, `overwriteBehavior=normal`, chunked at 75 | 804 records, new ids 283–807 |
+
+Final state: **804 records, 800/800 unique encounters, no missing slots**, 0 value drift, 0
+records on unknown slots, and `ownership`/`pair_id` populated on **0** records. The only
+duplicated slots are the four that pre-dated the migration (7, 300, 708, 740). The independent
+validator reports 0 field-level disagreements and no CRITICAL finding.
+
+A pre-migration backup — records (raw and labelled), dictionary, project info, users, with
+`SHA256SUMS.txt` — is in `PRE_MIGRATION_BACKUP_*` inside the migration directory. Note that
+restoring it does **not** undo the import: the floor it protects is the 279-record state. To
+reverse the migration you delete record ids 283–807 using `13_production_id_mapping.csv`.
+
+### Still open
+
+- **The backfill has not been uploaded.** `09_redcap_backfill_existing_*.csv` fills
+  `study_call_id`, `npi` and `insurance_arm` on the 275 encounters Taylor entered by hand,
+  which the additions file never touches. Until it runs, those three fields are populated on
+  the imported records only — and a half-populated field reads as authoritative. It writes
+  only those three plus provenance, uses real record ids (so **no** `forceAutoNumber`), and is
+  safe to re-run.
+- **Four duplicated slots** (7, 300, 708, 740) still double-count an encounter each.
+- Ongoing data quality is a different question from migration correctness; see
+  [`APPENDIX_REDCAP_QC.md`](APPENDIX_REDCAP_QC.md).

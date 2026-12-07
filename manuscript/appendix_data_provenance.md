@@ -18,8 +18,10 @@ Vulnerability Index (CDC SVI) as a covariate in the primary wait-time model, and
 dataset used for model fitting.
 
 The purpose of the audit was not to modify the prespecified estimand or to selectively alter
-covariates after examining treatment effects. No outcome data have been collected; the audit was
-conducted entirely on the sampling frame and the covariate file before fielding. Its object was
+covariates after examining treatment effects. No outcome data had been collected when the audit
+was carried out; it was conducted entirely on the sampling frame and the covariate file before
+fielding. (Calls have since been completed and all 800 encounters are in REDCap, but the
+prespecified model has still never been fitted.) Its object was
 to determine whether the covariates entering the model represented observed clinician or practice
 characteristics, whether their distributions were plausible and balanced across exposure groups,
 and whether observations treated as independent were in fact operationally independent at the
@@ -326,7 +328,7 @@ added, removed, or altered.
 
 ## S2.9 Prespecified sensitivity analyses
 
-Five sensitivity analyses are specified in advance of data collection to determine whether
+Five sensitivity analyses were specified in advance of data collection to determine whether
 conclusions depend materially on the SVI defect, residual missingness, shared scheduling
 infrastructure, or censoring assumptions.
 

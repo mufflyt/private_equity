@@ -88,3 +88,24 @@ Rscript -e 'source("R/pe_helpers.R"); testthat::test_file("tests/testthat/test-m
 # nothing the migration added is in the failing set
 git status --short redcap/ tests/testthat/test-redcap-instrument.R   # clean
 ```
+
+## 2026-12-03 onward: local R is broken on this machine
+
+`Rscript tests/run_blocking.R` aborts with a segfault inside `library(testthat)`. It is an
+environment fault, not a test failure:
+
+```
+R version 4.4.3        /Library/Frameworks/R.framework/Versions/Current -> 4.4-arm64
+~/R/library            built for R 4.6
+```
+
+Loading a 4.6-compiled package into 4.4 crashes the session. `export_redcap_rds.R` documents
+the same breakage for the same reason. Until `Current` is repointed at `4.6`, **CI is the only
+usable gate for the R suite** — it installs its own library against its own R and is unaffected.
+
+What can still be checked locally meanwhile:
+
+```bash
+Rscript -e "invisible(parse('FILE.R'))"   # syntax only, no library() involved
+python3 qc_redcap.py --selftest           # the Python side is unaffected
+```

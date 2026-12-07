@@ -3,6 +3,28 @@
 Highlights of recent work on the PE OB/GYN mystery-caller study. See `CHANGELOG.md`
 for the detailed log.
 
+## 2026-12-03
+
+- **The study's data is now in REDCap.** All **800 planned encounters** are present across 804
+  records -- the 279 Taylor entered by hand, plus 525 imported from the call sheet, plus four
+  encounters that turned out never to have been lost, only filed under the wrong insurance arm
+  of the right physician. No drift, nothing overwritten, and the exposure variable still blank
+  on every record so the caller stays blinded.
+- **The dictionary could not go through the API.** REDCap refuses metadata changes outright
+  while a project is in Production status, Draft Mode or not. The web UI upload is the path,
+  and it auto-approved all 13 additive fields.
+- **There is now a daily data-quality check that needs nothing but REDCap.** The migration
+  verifier compares against a frozen snapshot, so it treats tomorrow's call as drift.
+  `qc_redcap.py` uses the codebook and the study design as its own witnesses and keeps working
+  indefinitely -- a Medicaid refusal that also has an appointment date is a contradiction no
+  matter when it was entered.
+- **Its first run found four things worth a human.** Not corruption: a refusal with an
+  appointment, two commercial calls answering the Medicaid question, and one encounter with
+  neither an outcome nor an exclusion reason. All went to Taylor as a short list, with one
+  standing request -- fix them in REDCap, not in the spreadsheet.
+- **One job left.** The insurance arm is populated on the imported encounters only. The backfill
+  that fills it on Taylor's 275 is built and waiting.
+
 ## 2026-12-02
 
 - **The outcome data exists now, and there is a verified path to get the rest of it in.**

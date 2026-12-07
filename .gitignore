@@ -106,3 +106,13 @@ redcap/redcap_project_info_*.json
 # is excluded rather than a *.md rule, because the next artifact added here will be some other
 # extension nobody remembers to cover.
 recovery/
+
+# Manual REDCap "Export Data" downloads -- study data, never commit.
+redcap_exports/
+
+# QC findings, GUI exports and drafted correspondence. The blanket *.csv rule above already
+# covers the exports themselves, but it does NOT cover the .md draft naming Taylor and the
+# slots she has to fix, or the .rds of the same export -- both were committable. The whole
+# directory is excluded for the same reason recovery/ is: the next artifact written here will
+# have some other extension nobody remembers to cover.
+outputs/

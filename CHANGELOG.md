@@ -3,6 +3,53 @@
 All notable changes to this project. Dates are absolute. This is a research repo,
 so entries are grouped by date rather than semantic version.
 
+## 2026-12-03
+
+### Added
+
+- **Continuous data-quality checking** (`qc_redcap.py`, `docs/APPENDIX_REDCAP_QC.md`). Asks a
+  different question from the migration verifier, and uses **only REDCap as its own witness**
+  -- no spreadsheet, no master dataset -- so it keeps working every day after the migration is
+  a memory. The verifier compares against a frozen snapshot and treats any call Taylor enters
+  tomorrow as drift; this one cannot. 28 checks: cross-field contradictions (a Medicaid refusal
+  carrying an appointment date, a BCBS record answering the Medicaid question, an unreached
+  office with transfers or a call time), structural problems (a slot held twice, a slot outside
+  1-800, incomplete forms), and entry patterns that are usually mistakes (identical call
+  timestamps, an appointment date typed into free-text notes, initials spelling variants).
+  Exits 1 on any HIGH finding; `--selftest` asserts every check fires against synthetic records.
+- **GUI export path** (`export_redcap_for_exploratory.py`, `export_redcap_rds.R`). Coded radios
+  become codebook LABELS, because "Yes they accept Medicaid" groups and charts correctly in a
+  GUI and `1` does not; raw codes are kept alongside for the three fields the analysis keys on.
+  Split into two scripts for an environment reason worth recording: `~/R/library` here is built
+  for R 4.6 while the framework's `Current` symlink points at 4.4, so `library()` segfaults
+  from the command line.
+- **Backfill for the hand-entered records** (`09_redcap_backfill_existing_*.csv`, emitted by
+  `build_master_reconciled_dataset.R`). `04_redcap_import` populates `study_call_id`, `npi` and
+  `insurance_arm` for NEW encounters only, which would leave the insurance arm -- a new field
+  nobody can derive by eye -- blank on all 275 encounters Taylor keyed in. A half-populated
+  field reads as authoritative, which is worse than an empty one. Keyed on the real record_id
+  and built from the export rather than the master, because a slot held by two records needs a
+  row for each. **Not yet uploaded.**
+
+### Changed
+
+- **The migration was performed.** Production 40415 went from 279 records to **804 over all 800
+  planned encounters**: dictionary 18 -> 31 fields (originals byte-identical), 4 re-points with
+  record ids preserved, 525 additions. 0 value drift, 0 records on unknown slots,
+  `ownership`/`pair_id` populated on 0 records. New ids 283-807, mapped in
+  `13_production_id_mapping.csv`. Recorded in `docs/APPENDIX_REDCAP_MIGRATION.md`.
+- **The dictionary had to go through the web UI.** REDCap's metadata API refuses outright while
+  a project is in Production status -- `"This method cannot be used while the project is in
+  Production status"` -- regardless of Draft Mode. Draft Mode exists for exactly this and
+  auto-approved the 13 additive fields.
+
+### Fixed
+
+- **`outputs/` was not gitignored.** The blanket `*.csv` rule covered the exports themselves but
+  not the `.md` draft naming Taylor and the slots she has to correct, nor the `.rds` of a full
+  export carrying `initials`. Both were committable. The whole directory is excluded now, as
+  `recovery/` already is.
+
 ## 2026-12-02
 
 ### Added
