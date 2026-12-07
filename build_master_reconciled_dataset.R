@@ -17,7 +17,8 @@
 #   01_original_data_dictionary_*.csv  the production dictionary, unmodified
 #   02_revised_data_dictionary_*.csv   + provenance/identifier fields, existing fields untouched
 #   03_master_reconciled_dataset_*.csv all 800 planned encounters, one row each
-#   04_redcap_import_*.csv             the 524 not-yet-entered encounters, REDCap-ready
+#   04_redcap_import_*.csv             the not-yet-entered encounters, REDCap-ready
+#   09_redcap_backfill_existing_*.csv  insurance_arm/study_call_id/npi for the records already in
 #   05_reconciliation_exceptions_*.csv every discrepancy that cannot be resolved objectively
 #   06_validation_report_*.md          what was decided and what is still open
 #
@@ -503,6 +504,40 @@ import <- master %>%
   )
 readr::write_csv(import, out("04_redcap_import"), na = "")
 
+# ---------------------------------------------------------------- 8b. backfill the 275 already in
+#
+# 04 populates study_call_id / npi / insurance_arm for the NEW encounters only, which would
+# leave the insurance arm -- a new field nobody can derive by eye -- blank on every record the
+# caller entered by hand. This fills those three plus provenance, and nothing else: the outcome
+# fields on these records are her own entries, and verify_redcap_after_import.R exists to prove
+# we did not touch them. ownership and pair_id stay out for the blinding reason stated above.
+#
+# Keyed on the REAL record_id and built from the EXPORT, not the master: a slot held by two
+# records needs a row for each, and the master carries one row per slot.
+#
+# Upload with overwriteBehavior=normal and NO forceAutoNumber -- these records already exist.
+backfill <- rc %>%
+  dplyr::transmute(record_id = as.character(record_id),
+                   study_call_id = as.character(physician_name)) %>%
+  dplyr::filter(!blank(study_call_id)) %>%
+  dplyr::inner_join(
+    master %>% dplyr::transmute(study_call_id = as.character(study_call_id), npi,
+                                insurance_arm = code_insurance_arm(insurance_arm)),
+    by = "study_call_id") %>%
+  dplyr::transmute(record_id, study_call_id, npi, insurance_arm,
+                   data_source     = code_data_source("both"),
+                   import_batch_id = BATCH_ID,
+                   import_datetime = format(Sys.time(), "%Y-%m-%d %H:%M"))
+
+# Every record in REDCap must come back out with an arm, or the field is worse than empty:
+# half-populated looks authoritative and is not.
+stopifnot(
+  "backfill lost or duplicated a REDCap record" =
+    nrow(backfill) == sum(!blank(as.character(rc$physician_name))),
+  "backfill left an insurance arm blank" = !any(is.na(backfill$insurance_arm))
+)
+readr::write_csv(backfill, out("09_redcap_backfill_existing"), na = "")
+
 readr::write_csv(exceptions, out("05_reconciliation_exceptions"), na = "")
 readr::write_csv(dict, out("01_original_data_dictionary"), na = "")
 
@@ -625,14 +660,18 @@ report <- c(
   "3. Apply `02_revised_data_dictionary_*.csv` in Draft Mode and read REDCap's diff.",
   "4. Import `04_redcap_import_*.csv` with `forceAutoNumber=true` and",
   "   `overwriteBehavior=normal`. **Never `overwrite`** -- it blanks fields the sheet lacks.",
-  "5. Run `verify_redcap_after_import.R` and confirm it reports zero drift.",
-  "6. Rotate the API token."
+  "5. Import `09_redcap_backfill_existing_*.csv` with `overwriteBehavior=normal` and NO",
+  "   `forceAutoNumber` -- it fills insurance_arm/study_call_id/npi on the records already",
+  "   in REDCap, which 04 does not touch.",
+  "6. Run `verify_redcap_after_import.R` and confirm it reports zero drift.",
+  "7. Rotate the API token."
 )
 writeLines(report, file.path(OUTDIR, sprintf("06_validation_report_%s.md", STAMP)))
 
 base::message("")
 base::message(sprintf("  master      %4d encounters", nrow(master_out)))
 base::message(sprintf("  import      %4d ready (never includes a slot REDCap already holds)", nrow(import)))
+base::message(sprintf("  backfill    %4d existing records get an insurance arm", nrow(backfill)))
 base::message(sprintf("  exceptions  %4d rows over %d issue types", nrow(exceptions), nrow(n_ex)))
 base::message(sprintf("  business_days %2d computable (SAP.lock primary outcome)", sum(!is.na(master$business_days))))
 base::message("")
