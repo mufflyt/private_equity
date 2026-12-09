@@ -43,8 +43,8 @@ source(file.path(root, "R", "analysis_gates.R"))
 source(file.path(root, "R", "estimand_drift.R"))
 
 SAP <- read_sap(file.path(root, "SAP.lock"))
-plan <- sap_estimands(SAP)
 drift <- estimand_drift(SAP, root = root)
+plan <- attr(drift, "plan")
 
 # ---------------------------------------------------------------- BVA (3)
 
@@ -65,7 +65,7 @@ test_that("BVA: the report is generated, not hand-written", {
 })
 
 test_that("BVA: the derived-estimand registry parses and declares what it needs to", {
-  der <- read_derived(file.path(root, DRIFT_DERIVED))
+  der <- attr(drift, "derived")
   expect_true(all(c("reported_as", "derived_from", "term", "scale", "justification") %in% names(der)))
   if (nrow(der)) {
     expect_true(all(nzchar(der$justification)),
@@ -78,7 +78,7 @@ test_that("BVA: the derived-estimand registry parses and declares what it needs 
 # ---------------------------------------------------------------- semantic (3)
 
 test_that("semantic: the label map covers every abbreviation the manuscript actually prints", {
-  ms <- manuscript_scale_labels(file.path(root, "manuscript", "manuscript_cite.md"))
+  ms <- attr(drift, "manuscript")
   expect_true(nrow(ms) > 0L, info = "no scale labels found; the drift check would be vacuous")
   expect_false(any(is.na(ms$reported_scale)),
                info = paste("unrecognised scale label(s):",
@@ -91,7 +91,7 @@ test_that("semantic: the label map covers every abbreviation the manuscript actu
 test_that("semantic: each printed label denotes the scale its own estimand is planned on", {
   # Membership alone is too weak: "odds ratio" is a plan scale, so relabelling the wait-time
   # IRR as an OR passes a membership test. Pin the two the Abstract actually reports.
-  ms <- manuscript_scale_labels(file.path(root, "manuscript", "manuscript_cite.md"))
+  ms <- attr(drift, "manuscript")
   irr <- ms[ms$label == "IRR", , drop = FALSE]
   expect_true(nrow(irr) > 0L, info = "the Abstract no longer reports an IRR")
   expect_equal(unique(irr$reported_scale),
@@ -104,9 +104,7 @@ test_that("semantic: each printed label denotes the scale its own estimand is pl
 })
 
 test_that("semantic: every analysis the plan names is read by the reporting source", {
-  code <- reported_estimands(file.path(root, "primary_analysis.Rmd"))
-  reported <- unique(stats::na.omit(code$analysis))
-  orphans <- setdiff(plan$analysis, reported)
+  orphans <- drift$item[drift$severity == "orphaned estimand"]
   expect_equal(orphans, character(0),
                info = paste("SAP.lock names analyses nothing reports:", paste(orphans, collapse = ", ")))
 })

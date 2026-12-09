@@ -2461,3 +2461,49 @@ errored.
 **Files changed:** `R/analysis_gates.R` (+2 gates), `tests/BLOCKING` (+2 registrations),
 `tests/testthat/test-business-days-correct.R` (new, 9 assertions),
 `tests/testthat/test-overdispersion-suggests-nb.R` (new, 12 assertions).
+
+---
+
+## Post-audit, 2026-12-09: DELEGATION TO THE PACKAGES, CONNECTICUT TRACTS, R NPI MATCHER
+
+Needs mufflyaccess 0.13.0, mysterynpi 0.13.0 and mysterycall 1.7.0 (unmerged PRs
+mufflyaccess#23, mysterynpi#60, mysterycall#297).
+
+**Defects fixed.**
+
+- *Privacy.* `R/fetch_npi_geography_fallback.R` sent a personal email address to Nominatim in
+  its User-Agent. It now sends `private-equity-access-study/1.0`. No other request header or URL
+  in R or Python carried an address (author metadata in `manuscript/` is untouched).
+- *Connecticut.* The geocoder returns Census 2020 county-based CT tract GEOIDs (09001-09015);
+  ACS 2022 and the CMS county file use planning regions (09110-09190). Every CT clinician had
+  blank `Tract_Pct_Female_*` and county enrollment, at 97.4% overall GEOID overlap, so the
+  overall-rate gate passed. The join now converts with
+  `mufflyaccess::ct_tract_to_planning_region()`, and `gate_tract_geoid_vintage()` adds the
+  per-state check from `mufflyaccess::assert_tract_geoid_coverage()`. Regenerated offline:
+  14 CT rows of `pe_obgyn_final_calling_sheet_300.csv` and 6 rows of the fielded
+  `pe_obgyn_final_calling_sheet_200_dedup.csv` (4 CT, 2 NJ-labelled with CT tracts) gain the
+  four tract shares and both enrollment counts; no other cell changes. The fielded join, done
+  by hand in 43b04ec, is now `R/join_fielded_covariates.R` and reproduces the old join on all
+  400 rows before the CT fix. The fallback geocoder's third vintage (`Current_Current`) is now
+  `Census2020_Current`.
+- *Subspecialty.* The duplicate fail-open `get_subspecialty_from_tax()` was already removed on
+  main (8bdf891); no test would have caught its return, since the existing tests read only the
+  first definition. New tests count definitions and test the one a script run would use.
+- *NPI matcher.* `R/match_providers.R` replaces the matching logic of `match_all_providers.py`
+  / `nppes_matcher.py` (both kept, marked superseded). See `docs/MATCHING_LINEAGE.md`.
+
+**Delegations, with output checks.** `npi_key()` -> `canon_npi` (identical on every committed
+NPI column; 11-digit values are now NA instead of passing through). Suite stripping ->
+`mysterycall_street_address_key` (intended change: suffix and directional spellings now agree,
+so on the 600 NPPES addresses 17 row pairs that were different office keys now share one,
+475 -> 464 distinct keys, all same-building spelling variants; no key split). `get_coords()` ->
+`mysterycall_geocode_city_state` (identical on all 31,909 gazetteer keys). Haversine ->
+`mysterycall_haversine_miles` (pair distances identical to 0.01 mile; the matcher keeps Inf for a
+missing point, the distance scripts keep NA). `safe_pct` -> `safe_pct_manu` (3 of 100,000 exact
+.x5 ties round the other way). SAP, estimand drift, row contract, power-curve gate: identical
+findings on this repository. `SAP.lock` was re-hashed with `mysterycall_sap_hash()`, which hashes
+the file text rather than a serialized object; the plan body is unchanged.
+
+**Tests.** `test-package-delegation.R` (34 tests, 206 expectations) and `test-match-providers.R`
+(25 tests, 83 expectations), both `nodata` and blocking. Saboteurs for every fix are recorded in
+the pull request.

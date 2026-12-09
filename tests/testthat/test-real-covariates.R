@@ -68,13 +68,22 @@ test_that("columns no longer match the seed-1978 rnorm placeholders", {
 test_that("county-level columns are invariant within a county (kills per-row rnorm)", {
   sh  <- load_sheet(); geo <- load_geo()
   if (!"County_OBGYN_Count" %in% names(sh)) skip("county columns absent")
-  m <- merge(sh[, c("NPI", COUNTY_COLS)], geo[, c("NPI", "county_fips")], by = "NPI")
+  m <- merge(sh[, c("NPI", COUNTY_COLS)], geo[, c("NPI", "county_fips", "tract_geoid")], by = "NPI")
   m <- m[nzchar(m$county_fips), ]
-  dup_counties <- names(which(table(m$county_fips) > 1))
-  if (!length(dup_counties)) skip("no county has >1 NPI to compare")
+  # The CMS enrollment file keys Connecticut by 2022 planning region, not by the old county
+  # the geocoder returns, so enrollment is invariant within the planning region its tract
+  # converts to (R/replace_fake_covariates.R joins it that way). OB/GYN counts are still
+  # keyed by the old county.
+  conv <- mufflyaccess::ct_tract_to_planning_region(m$tract_geoid)
+  m$enr_county <- ifelse(substr(conv, 1, 2) == "09", substr(conv, 1, 5), m$county_fips)
+  key_for <- c(County_OBGYN_Count = "county_fips", County_Medicare_Enrollment = "enr_county",
+               County_Medicaid_Enrollment = "enr_county")
   for (col in COUNTY_COLS) {
+    k <- m[[key_for[[col]]]]
+    dup_counties <- names(which(table(k) > 1))
+    if (!length(dup_counties)) next
     ok <- vapply(dup_counties, function(cf) {
-      v <- suppressWarnings(as.numeric(m[[col]][m$county_fips == cf]))
+      v <- suppressWarnings(as.numeric(m[[col]][k == cf]))
       length(unique(v[!is.na(v)])) <= 1L
     }, logical(1))
     expect_true(all(ok),

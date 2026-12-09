@@ -45,17 +45,17 @@ test_that("adversarial: NaN/Inf/NA in Power is caught, not treated as an unusual
 test_that("adversarial: Power outside [0,1] is caught even when perfectly finite", {
   broken <- pc[1, ]
   broken$Power <- 1.05
-  expect_error(gate_power_curve_integrity(broken), "outside \\[0,1\\]",
+  expect_error(gate_power_curve_integrity(broken), "outside \\[0, 1\\]",
                info = paste("a finite value outside [0,1] is not a valid probability regardless",
                             "of how it was produced"))
   broken$Power <- -0.01
-  expect_error(gate_power_curve_integrity(broken), "outside \\[0,1\\]")
+  expect_error(gate_power_curve_integrity(broken), "outside \\[0, 1\\]")
 })
 
 test_that("adversarial: editing Pairs without regenerating Physicians/Total_Calls is caught", {
   broken <- pc[1, ]
   broken$Pairs <- broken$Pairs + 1L  # Physicians/Total_Calls now stale
-  expect_error(gate_power_curve_integrity(broken), "1 PE \\+ 1 control",
+  expect_error(gate_power_curve_integrity(broken), "Physicians != 2 x Pairs",
                info = paste("this is exactly the failure mode gate_analytic_n's docstring",
                             "describes: a design column edited to explore a new grid point",
                             "without regenerating the derived counts"))
@@ -64,7 +64,7 @@ test_that("adversarial: editing Pairs without regenerating Physicians/Total_Call
 test_that("adversarial: Total_Calls that ignores the insurance-arm multiplier is caught", {
   broken <- pc[1, ]
   broken$Total_Calls <- broken$Physicians  # forgot the x2 for Medicaid + BCBS
-  expect_error(gate_power_curve_integrity(broken), "insurance arm",
+  expect_error(gate_power_curve_integrity(broken), "Total_Calls != 2 x Physicians",
                info = paste("each physician in this design is called under both Medicaid and",
                             "BCBS (README: 400 physicians x 2 arms = 800 records); Total_Calls",
                             "that only counts one arm silently halves the calling burden the",

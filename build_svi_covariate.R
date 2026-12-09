@@ -147,11 +147,9 @@ geo$method <- ifelse(is.na(geo$tract_fips), NA_character_, "address (batch)")
 # database came from a city-centroid gazetteer rather than an address match, and a
 # city-centroid tract is a weaker measurement than an address-level one.
 
-strip_suite <- function(s) {
-  out <- gsub("\\b(SUITE|STE|UNIT|APT|FLOOR|FL|ROOM|RM|BLDG|BUILDING|DEPT|#)\\b\\.?\\s*[0-9A-Za-z-]*",
-              "", toupper(s))
-  trimws(gsub("\\s+", " ", out))
-}
+# Suite stripping is street_sans_unit() in R/pe_helpers.R (mysterycall's street key), the
+# one stripper the repo uses; the local regex here missed "#" designators.
+strip_suite <- street_sans_unit
 
 geo_url <- function(street, city, state, zip) {
   sprintf(paste0("https://geocoding.geo.census.gov/geocoder/geographies/address",

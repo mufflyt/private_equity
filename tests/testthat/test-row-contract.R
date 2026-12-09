@@ -37,6 +37,27 @@ source(file.path(root, "R", "row_contract.R"))
 contract <- read_row_contract(file.path(root, ROW_CONTRACT))
 violations <- validate_row_contract(contract, root = root)
 
+# The rule engine lives in mysterycall_validate_row_contract(); exercise one rule at a time by
+# handing it a one-dataset contract and the data frame directly.
+rule <- function(df, key, value) {
+  spec <- list(path = "inline.csv"); spec[[key]] <- value
+  mysterycall::mysterycall_validate_row_contract(list(datasets = list(d = spec)), root = root,
+                                                 data = list(d = df))$violation
+}
+rule_rows            <- function(df, v) rule(df, "rows", v)
+rule_unique          <- function(df, v) rule(df, "unique", v)
+rule_non_empty       <- function(df, v) rule(df, "non_empty", v)
+rule_group_size      <- function(df, v) rule(df, "group_size", v)
+rule_balanced_groups <- function(df, v) rule(df, "balanced_groups", v)
+rule_domains         <- function(df, v) rule(df, "domains", v)
+rule_id_coverage     <- function(df, v) rule(df, "id_coverage", v)
+rule_columns_differ  <- function(df, v) rule(df, "columns_differ", v)
+rule_complete_form   <- function(df, v, root) rule(df, "complete_form", v)
+rule_key_agreement   <- function(spec, root) {
+  mysterycall::mysterycall_validate_row_contract(list(cross_dataset = list(x = spec)),
+                                                 root = root)$violation
+}
+
 # ---------------------------------------------------------------- BVA (3)
 
 test_that("BVA: the contract parses and declares datasets and cross-dataset rules", {

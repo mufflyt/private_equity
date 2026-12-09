@@ -50,8 +50,8 @@ test_that("regression: mysterycall_prepare_calls() golden output on its own docu
 })
 
 # ---------------------------------------------------------------------------- 3
-test_that("regression: decode_redcap_transfers() golden table across every documented input", {
-  d <- decode_redcap_transfers(c(1, 2, 3, 4, NA))
+test_that("regression: mysterycall_decode_redcap_transfers() golden table across every documented input", {
+  d <- mysterycall::mysterycall_decode_redcap_transfers(c(1, 2, 3, 4, NA))
   expect_equal(d$transfers, c(0L, 1L, 2L, 3L, NA_integer_))
   expect_equal(d$transfers_censored, c(FALSE, FALSE, FALSE, TRUE, FALSE))
 })
@@ -95,12 +95,18 @@ test_that("regression: artifact_sha256() against an externally-known SHA-256 tes
 })
 
 # ---------------------------------------------------------------------------- 8
-test_that("regression: norm_formula() golden output -- a formula object and its string both normalize the same way", {
+test_that("regression: gate_sap() treats a formula object and its string identically (whitespace-insensitive)", {
+  # norm_formula() was local; the comparison now lives in mysterycall_gate_sap(). Pin the
+  # same contract through the gate itself.
+  sap <- list(waittime_primary_formula = "business_days ~ pe * medicaid + svi_z + (1 | pair) + (1 | npi)",
+              waittime_primary_estimand = "pe:medicaid")
   f_obj <- business_days ~ pe * medicaid   +   svi_z + (1|pair) +   (1 | npi)
   f_str <- "business_days ~ pe * medicaid + svi_z + (1 | pair) + (1 | npi)"
-  expect_equal(norm_formula(f_obj), "business_days ~ pe * medicaid + svi_z + (1 | pair) + (1 | npi)")
-  expect_identical(norm_formula(f_obj), norm_formula(f_str),
-                   info = "gate_sap() compares these two forms directly; if normalization ever diverges between them, gate_sap() would wrongly reject a correctly-specified model")
+  expect_equal(suppressMessages(gate_sap(f_obj, "waittime_primary", sap = sap)), "pe:medicaid")
+  expect_equal(suppressMessages(gate_sap(f_str, "waittime_primary", sap = sap)), "pe:medicaid")
+  expect_error(gate_sap("business_days ~ medicaid * pe + svi_z + (1 | pair) + (1 | npi)",
+                        "waittime_primary", sap = sap), "does not match the frozen",
+               info = "reordering terms is a different model to the gate, by design")
 })
 
 # ---------------------------------------------------------------------------- 9

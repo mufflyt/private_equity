@@ -208,6 +208,9 @@ Three tracks, each independently runnable, in the order below.
    mid-levels, enrich
 
 `nppes_matcher.py` is an earlier prototype, superseded by `match_all_providers.py`.
+Both Python matchers are superseded for NPI matching by `R/match_providers.R` (mysterynpi-based:
+ties and name-only matches are refused, the search never leaves the stated state); see
+`docs/MATCHING_LINEAGE.md`. The existing roster was produced by the Python version.
 
 ### Track C — Matched controls and the fielded sample
 

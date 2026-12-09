@@ -54,10 +54,17 @@ the 300 sheet, `SIMULATED_CDC_SVI` is provenance only and is never analytic.
 ## Coverage & missingness
 
 Addresses that did not geocode to a tract keep **NA** (honest missingness, not a
-random fill). After the Nominatim fallback (step 1b) tract coverage is **95.7%**
+random fill). After the Nominatim fallback (step 1b) tract coverage is **98.0%**
 (590/600 NPIs geocoded; 8 un-geocodable + 2 with no NPPES address remain NA) and
-county columns are **97–99.7%**. County values were recovered from ZIP where the
+county columns are **99.7%**. County values were recovered from ZIP where the
 precise tract geocode failed.
+
+Until 2026-12-09 tract coverage read 95.7% and county enrollment 97.3%: all 14
+Connecticut clinicians were blank, because the geocoder returns Census 2020
+county-based CT tracts (09001-09015) while ACS 2022 and the CMS county file key
+Connecticut by planning region (09110-09190). `R/replace_fake_covariates.R` now
+converts with `mufflyaccess::ct_tract_to_planning_region()` at the join, and the
+tract gate checks overlap per state as well as overall.
 
 ## Validation
 

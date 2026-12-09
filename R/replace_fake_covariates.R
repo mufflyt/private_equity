@@ -26,6 +26,7 @@ if (!file.exists(backup)) file.copy(sheet_path, backup)
 
 geo <- read.csv("data/covariates/npi_geography.csv", colClasses = "character")
 geo <- geo[!duplicated(geo$NPI), c("NPI","zip5","county_fips","tract_geoid")]
+source("R/analysis_gates.R")
 
 # Recover county from ZIP (grace-ent crosswalk) where the geocode failed.
 xw_path <- Sys.getenv("PE_ZIP_COUNTY_CROSSWALK",
@@ -42,10 +43,20 @@ fi  <- read.csv("data/covariates/tract_female_insurance.csv", colClasses = c(tra
 cnt <- read.csv("data/covariates/county_obgyn_count.csv",     colClasses = c(county_fips = "character"))
 enr <- read.csv("data/covariates/county_enrollment.csv",      colClasses = c(county_fips = "character"))
 
+# Connecticut: the Census 2020 geocoder returns county-based CT tract GEOIDs (09001...),
+# while ACS 2022 and the CMS county file key CT by planning region (09110-09190). Joined
+# raw, every CT clinician silently lost all four tract covariates and both enrollment
+# counts. Convert at the join; non-CT and already-converted GEOIDs pass through unchanged.
+# County_OBGYN_Count is still keyed by the old CT counties, so it keeps county_fips.
+geo$tract_geoid <- mufflyaccess::ct_tract_to_planning_region(geo$tract_geoid)
+geo$enr_county  <- ifelse(substr(geo$tract_geoid, 1, 2) == "09",
+                          substr(geo$tract_geoid, 1, 5), geo$county_fips)
+gate_tract_geoid_vintage(geo, fi, label = "npi_geography -> tract_female_insurance")
+
 m <- merge(sh, geo, by = "NPI", all.x = TRUE, sort = FALSE)
 m <- merge(m, fi,  by = "tract_geoid", all.x = TRUE, sort = FALSE)
 m <- merge(m, cnt, by = "county_fips", all.x = TRUE, sort = FALSE)
-m <- merge(m, enr, by = "county_fips", all.x = TRUE, sort = FALSE)
+m <- merge(m, enr, by.x = "enr_county", by.y = "county_fips", all.x = TRUE, sort = FALSE)
 m <- m[order(m$.row), ]
 stopifnot(nrow(m) == nrow(sh))
 

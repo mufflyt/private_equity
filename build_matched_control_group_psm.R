@@ -90,7 +90,7 @@ EXCLUDED_NPIS <- c("1144280553")
 pe_roster_all <- pe_df[!is.na(pe_df$NPI), ]
 pe_matched_all <- pe_roster_all
 
-.npi_norm <- sub("\\.0+$", "", trimws(as.character(pe_matched_all$NPI)))
+.npi_norm <- npi_key(pe_matched_all$NPI)
 if (any(.npi_norm %in% EXCLUDED_NPIS)) {
   cat(sprintf("  Verified non-physicians excluded by NPI: %d\n", sum(.npi_norm %in% EXCLUDED_NPIS)))
   pe_matched_all <- pe_matched_all[!(.npi_norm %in% EXCLUDED_NPIS), ]
@@ -197,8 +197,8 @@ candidates_df$Subspecialty_clean <- NULL
 # Every PE-owned NPI is ineligible as a control, including clinicians at the five platforms
 # excluded from the treated arm above. Nothing previously enforced this; the pools happened
 # not to overlap, which is a property of the source data rather than a guarantee.
-.pe_all_npi <- sub("\\.0+$", "", trimws(as.character(pe_roster_all$NPI)))
-.cand_npi   <- sub("\\.0+$", "", trimws(as.character(candidates_df$npi)))
+.pe_all_npi <- npi_key(pe_roster_all$NPI)
+.cand_npi   <- npi_key(candidates_df$npi)
 .n_pe_in_ctl <- sum(.cand_npi %in% .pe_all_npi)
 if (.n_pe_in_ctl > 0) {
   cat(sprintf("Removing %d PE-owned clinicians from the control candidate pool.\n", .n_pe_in_ctl))
@@ -222,57 +222,11 @@ cat(sprintf("Loaded %d Non-PE private practice control generalist candidates wit
 
 # 1. Physical Address Clustering on ALL PE providers first
 cat("\n=== Clustering Physical Practice Locations (office_id) ===\n")
-get_address_key <- function(row) {
-  # Priority: Scraped Address -> NPPES Address 1 -> DAC Address 1
-  adr <- row[["Scraped Address"]]
-  if (is.na(adr) || adr == "" || adr == "N/A" || adr == "NAN") {
-    adr <- row[["NPPES Address 1"]]
-    if (is.na(adr) || adr == "" || adr == "N/A" || adr == "NAN") {
-      adr <- row[["DAC Address 1"]]
-    }
-  }
-  
-  city <- row[["DAC City"]]
-  if (is.na(city) || city == "" || city == "N/A" || city == "NAN") {
-    city <- row[["NPPES City"]]
-  }
-  state <- row[["DAC State"]]
-  if (is.na(state) || state == "" || state == "N/A" || state == "NAN") {
-    state <- row[["NPPES State"]]
-    if (is.na(state) || state == "" || state == "N/A" || state == "NAN") {
-      state <- row[["Input State"]]
-    }
-  }
-  zip_code <- row[["DAC Zip"]]
-  if (is.na(zip_code) || zip_code == "" || zip_code == "N/A" || zip_code == "NAN") {
-    zip_code <- row[["NPPES Zip"]]
-  }
-  
-  if (is.na(adr) || adr == "" || is.na(city) || city == "" || is.na(state) || state == "" || is.na(zip_code) || zip_code == "") {
-    return(NA)
-  }
-  
-  # Strip suites/unit details BEFORE collapsing separators. Removing punctuation first
-  # destroys the word boundaries, after which FL matches the start of FLAGLER and the
-  # greedy [0-9A-Z]* consumes the rest of the street name, merging unrelated offices
-  # (100 FLAGLER ST, 100 FLAMINGO AVE and 100 FLORIDA BLVD all collapsed to one key).
-  # Must stay identical to address_key() in R/pe_helpers.R; a test asserts they agree.
-  adr_up <- gsub("[^A-Z0-9]+", " ", toupper(adr))
-  adr_up <- gsub("\\b(SUITES|SUITE|STES|STE|UNIT|APT|FLOOR|FL|ROOM|RM|NUMBER|NO|DEPT|BLDG|BUILDING)\\b *[0-9A-Z]*", "", adr_up)
-  adr_clean <- gsub("[^A-Z0-9]", "", adr_up)
-
-  city_clean <- gsub("[^A-Z0-9]", "", toupper(city))
-  zip_clean <- substr(gsub("[^0-9]", "", zip_code), 1, 5)
-  
-  if (adr_clean == "" || city_clean == "" || nchar(zip_clean) != 5) {
-    return(NA)
-  }
-  
-  return(paste(adr_clean, city_clean, toupper(state), zip_clean, sep = "_"))
-}
-
-# Generate address keys for PE matched providers
-pe_matched_all$address_key <- sapply(1:nrow(pe_matched_all), function(i) get_address_key(pe_matched_all[i, ]))
+# The office key is address_key() from R/pe_helpers.R (sourced above), the same function the
+# office de-duplication uses, so office_id and de-dup agree by construction. This file used
+# to carry its own copy (get_address_key) that had to be kept in step with it by hand; its
+# suite stripping now comes from mysterycall::mysterycall_street_address_key().
+pe_matched_all$address_key <- address_key(pe_matched_all)
 
 # Build unique keys list and mapping to office_id
 unique_pe_keys <- unique(pe_matched_all$address_key)
@@ -380,18 +334,13 @@ candidates_df$propensity_score <- predict(psm_model, newdata = combined_psm_df[c
 # 5. Exact City/State and 10-Mile Proximity Match Loop
 cat("\n=== Matching Control Group (Option A: < 10 Miles Proximity) ===\n")
 
-# Haversine distance formula in miles
+# Distance is mysterycall::mysterycall_haversine_miles() (radius 3959 miles, same as the
+# hand-rolled copy it replaces). The package returns NA for a missing coordinate; inside
+# this nearest-neighbour search a missing point must never be nearest, so NA becomes Inf
+# here, which is exactly what the old local copy returned.
 haversine_distance <- function(lat1, lon1, lat2, lon2) {
-  if (is.na(lat1) || is.na(lon1) || is.na(lat2) || is.na(lon2)) return(Inf)
-  r <- 3959 # Earth's radius in miles
-  phi1 <- lat1 * pi / 180
-  phi2 <- lat2 * pi / 180
-  delta_phi <- (lat2 - lat1) * pi / 180
-  delta_lambda <- (lon2 - lon1) * pi / 180
-  
-  a <- sin(delta_phi / 2)^2 + cos(phi1) * cos(phi2) * sin(delta_lambda / 2)^2
-  c <- 2 * atan2(sqrt(a), sqrt(1 - a))
-  return(r * c)
+  d <- mysterycall::mysterycall_haversine_miles(lat1, lon1, lat2, lon2)
+  ifelse(is.na(d), Inf, d)
 }
 
 # ---------------------------------------------------------------- gazetteer boundary
@@ -418,65 +367,11 @@ haversine_distance <- function(lat1, lon1, lat2, lon2) {
 # rows with missing city/state/coordinates, which corrupt every city lookup positioned
 # after them in the table.
 #
-# Set up lat/long lookup reference from package
-data(city_state_to_lat_long, package = "mysterycall")
-lat_long_raw <- city_state_to_lat_long
-# State-name normalisation is not re-typed here: STATE_ABB_BY_NAME comes from R/pe_helpers.R
-# (base R's state.name/state.abb plus DC/PR/VI), one canonical table instead of the two
-# hand-copied 52-entry orderings this file and calculate_pair_distances.R had drifted into.
-full_to_abbrev <- STATE_ABB_BY_NAME
-
-# city_state_to_lat_long$state already holds two-letter abbreviations ("AL", "AZ"), but
-# full_to_abbrev is keyed by full state names ("Alabama"). Mapping one through the other
-# returned NA for all 31,909 rows, and the !is.na() filter below then emptied the entire
-# gazetteer. get_coords() consequently fell through to the 17-entry manual_coords list and
-# returned NA for every other city, which is why matching reported "Caliper Geo Matches: 0"
-# and produced 2 pairs instead of 511. Accept either vocabulary.
-lat_long_ref <- normalize_gazetteer(lat_long_raw, full_to_abbrev)
-lat_long_ref$city_upper  <- lat_long_ref$city
-lat_long_ref$state_upper <- lat_long_ref$state
-lat_long_ref <- lat_long_ref[!is.na(lat_long_ref$state_upper), ]
-
-# Fail loudly if the gazetteer has been emptied. This filter previously removed all
-# 31,909 rows and the script carried on, geocoding everything to NA and reporting a
-# successful matching run that had in fact matched almost nothing.
-if (nrow(lat_long_ref) == 0L) {
-  stop("Geocoding gazetteer is empty after state normalisation: every row was dropped. ",
-       "Check that city_state_to_lat_long$state and full_to_abbrev use the same vocabulary.")
-}
-cat(sprintf("Gazetteer ready: %d city/state coordinates.\n", nrow(lat_long_ref)))
-lat_long_ref <- lat_long_ref[!duplicated(paste(lat_long_ref$city_upper, lat_long_ref$state_upper, sep="_")), ]
-
-manual_coords <- list(
-  "COMMERCE TWP_MI" = c(42.5906, -83.4913),
-  "VILLAGE OF PALMETTO BAY_FL" = c(25.6212, -80.3203),
-  "EAST WINDSOR_NJ" = c(40.2646, -74.5204),
-  "LAKE WORTH_FL" = c(26.6159, -80.0564),
-  "PENN VALLEY_PA" = c(40.0215, -75.2599),
-  "ABINGTON_PA" = c(40.1209, -75.1182),
-  "MILLBURN_NJ" = c(40.7262, -74.3251),
-  "OCEAN_NJ" = c(40.2373, -74.0304),
-  "SOMERS POINT_NJ" = c(39.3134, -74.5988),
-  "BRIDGEWATER_NJ" = c(40.5937, -74.6224),
-  "RED BANK_NJ" = c(40.3471, -74.0643),
-  "WILKES BARRE_PA" = c(41.2459, -75.8812),
-  "RIVER EDGE_NJ" = c(40.9287, -74.0254),
-  "HOWELL_NJ" = c(40.1693, -74.2215),
-  "TOMS RIVER_NJ" = c(39.9537, -74.1979)
-)
-
-get_coords <- function(city, state) {
-  city_clean <- toupper(trimws(city))
-  state_clean <- toupper(trimws(state))
-  key <- paste0(city_clean, "_", state_clean)
-  if (key %in% names(manual_coords)) return(manual_coords[[key]])
-  match_row <- lat_long_ref[lat_long_ref$city_upper == city_clean & lat_long_ref$state_upper == state_clean, ]
-  # `[[` not `$`: the columns are guaranteed by normalize_gazetteer(), and `$` would partial
-  # match `lat` against a `latitude` column, which is how this survived a schema change
-  # without anyone noticing. `[[` errors on a missing name instead of silently succeeding.
-  if (nrow(match_row) > 0) return(c(match_row[["lat"]][1], match_row[["long"]][1]))
-  return(c(NA, NA))
-}
+# Coordinates come from geocode_city_state() in R/pe_helpers.R, a thin wrapper over
+# mysterycall::mysterycall_geocode_city_state() with this study's 15 manual overrides
+# (MANUAL_COORDS). Verified identical to the get_coords() it replaces on every one of the
+# gazetteer's city/state keys (first match wins on the 198 duplicated keys in both) and on
+# every City/State in the 300 and fielded 200 sheets. get_coords() is the scalar form.
 
 # Pre-map coordinates to candidates
 candidates_df <- candidates_df %>%

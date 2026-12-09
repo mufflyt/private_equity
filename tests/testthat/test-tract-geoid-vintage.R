@@ -11,8 +11,13 @@ p <- function(...) file.path(root, ...)
 geo <- utils::read.csv(p("data", "covariates", "npi_geography.csv"), colClasses = "character")
 fi  <- utils::read.csv(p("data", "covariates", "tract_female_insurance.csv"), colClasses = "character")
 
+# The join converts Connecticut's county-based 2020 GEOIDs to the ACS 2022 planning-region
+# scheme first (R/replace_fake_covariates.R); the gate is checked on what is actually joined.
+geo_joined <- geo
+geo_joined$tract_geoid <- mufflyaccess::ct_tract_to_planning_region(geo$tract_geoid)
+
 test_that("semantic: npi_geography and tract_female_insurance share one Census vintage", {
-  expect_error(gate_tract_geoid_vintage(geo, fi), NA,
+  expect_error(gate_tract_geoid_vintage(geo_joined, fi), NA,
                info = paste("these two covariate files are joined on tract_geoid throughout the",
                             "pipeline (R/replace_fake_covariates.R); if this ever fails, check",
                             "which ACS survey year / geocoder vintage each side was fetched on",
@@ -52,4 +57,16 @@ test_that("BVA: an empty left side fails clearly rather than reporting spurious 
                info = paste("length(intersect(character(0), r)) / length(unique(character(0)))",
                             "is 0/0 = NaN in R, which must not be allowed to read as a passing",
                             "overlap"))
+})
+
+test_that("adversarial: joining Connecticut without the planning-region conversion fails per state", {
+  # The defect: all CT clinicians lost their tract covariates while the overall overlap read
+  # 97.4%, comfortably above the 90% threshold. Only the per-state check sees it.
+  ct <- geo[substr(geo$tract_geoid, 1, 2) == "09", ]
+  expect_true(nrow(ct) >= 10L, info = "test precondition: the cohort has CT clinicians")
+  expect_equal(sum(ct$tract_geoid %in% fi$tract_geoid), 0L)
+  expect_equal(sum(mufflyaccess::ct_tract_to_planning_region(ct$tract_geoid) %in% fi$tract_geoid),
+               nrow(ct))
+  expect_error(gate_tract_geoid_vintage(geo, fi), "state 09")
+  expect_error(gate_tract_geoid_vintage(geo, fi), "ct_tract_to_planning_region")
 })

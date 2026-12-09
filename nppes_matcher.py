@@ -1,4 +1,9 @@
 #!/usr/bin/env python3
+# SUPERSEDED: the matching logic in this file is replaced by R/match_providers.R (mysterynpi:
+# state-restricted query with no nationwide fallback, ties and contested NPIs never auto-accepted,
+# name-only score-0 matches refused, middle/nickname/suffix/Luhn checks, mid-levels excluded by
+# taxonomy and credential, "MEDICAL" not read as MD). Kept for provenance of the existing roster;
+# do not use it for new matching. Tests: tests/testthat/test-match-providers.R.
 """
 Pipeline for name-parsing providers and matching them to the CMS NPPES (NPI) Registry.
 """
