@@ -25,6 +25,11 @@
 
 root <- normalizePath(testthat::test_path("..", ".."), mustWork = TRUE)
 p    <- function(...) file.path(root, ...)
+# Same setup as tests/run_blocking.R, so the file also runs on its own via test_file().
+if (!exists("read_sap", mode = "function")) {
+  source(p("R", "pe_helpers.R"))
+  source(p("R", "analysis_gates.R"))
+}
 
 sap  <- read_sap(p("SAP.lock"))
 ms   <- paste(readLines(p("manuscript", "manuscript_cite.md"), warn = FALSE), collapse = "\n")
