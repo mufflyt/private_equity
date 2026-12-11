@@ -19,7 +19,8 @@ tampered <- function(edit, rehash = TRUE) {
 sub_line <- function(pattern, replacement) function(ln) sub(pattern, replacement, ln)
 
 test_that("version bumped, original kept, hash verifies", {
-  expect_identical(trimws(SAP[["version"]]), "2026-12-11")
+  expect_identical(trimws(SAP[["version"]]), "2026-12-11-e1")
+  expect_identical(trimws(SAP[["version_previous"]]), "2026-12-11")
   expect_identical(trimws(SAP[["version_original"]]), "2026-08-10")
   rec <- sub(".*= *", "", grep("^# *sha256", readLines(LOCK), value = TRUE))
   expect_identical(sap_hash(LOCK), rec)
@@ -45,14 +46,19 @@ test_that("the registry holds 10 sensitivities: 7 prespecified, 3 by amendment",
 
 test_that("every amendment record is complete and PI-confirmed", {
   ids <- grep("^amendment_[0-9]+_id$", names(SAP), value = TRUE)
-  expect_equal(length(ids), 18)
+  expect_equal(length(ids), 19)
   for (i in sub("_id$", "", ids)) for (k in c("date", "section", "decision", "rationale",
       "outcome_data_absent_evidence", "affected_functions", "pi_confirmation")) {
     v <- SAP[[paste0(i, "_", k)]]
     expect_true(!is.null(v) && nzchar(trimws(v)), info = paste(i, k))
   }
   pic <- unlist(SAP[grep("_pi_confirmation$", names(SAP))])
-  expect_true(all(startsWith(pic, "confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome")))
+  expect_true(all(startsWith(pic, "confirmed by PI 2026-12-11")))
+  # The corrected attestation (amendment 19), not the superseded "had seen any fielded call
+  # outcome" sentence, is what every December amendment carries.
+  dec <- pic[!grepl("dates from 2026-08-24", pic)]
+  expect_true(all(grepl("no one on the study team had seen any outcome compared by ownership", dec, fixed = TRUE)))
+  expect_false(any(grepl("had seen any fielded call outcome", pic, fixed = TRUE)))
 })
 
 test_that("primary_analysis.Rmd fits exactly the registered sensitivities through the gates", {

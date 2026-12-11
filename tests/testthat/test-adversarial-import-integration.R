@@ -1,4 +1,4 @@
-# The REDCap import (build_study_database_from_redcap.R) carries the four pre-outcome covariates
+# The REDCap import (build_study_database_from_redcap.R) carries the four baseline covariates
 # and fails closed. Runs the REAL import script on the ACTUAL roster and a SYNTHETIC REDCap export
 # in an isolated temp copy; nothing is written to the project root. SYNTHETIC - NOT RESEARCH FINDINGS.
 root <- normalizePath(file.path(testthat::test_path(), "..", ".."))

@@ -1,19 +1,18 @@
 # Amendments to the statistical analysis plan
 
-`SAP.lock` is hash-locked and is not edited here. Each entry below is a proposed change that
-alters or adds to a pre-specified analysis. None takes effect in the plan until the PI approves
-it; on approval, copy the entry into the amendments block of `SAP.lock` and re-hash with
-`Rscript -e 'source("R/analysis_gates.R"); sap_write_hash()'`. All entries were written before
-any call outcome existed (pe_obgyn_fielded_call_outcomes.csv is not yet built).
+`SAP.lock` is hash-locked and is not edited here. Each entry below was a proposed change that
+alters or adds to a pre-specified analysis; on approval it was copied into the amendments block
+of `SAP.lock` and the file was re-hashed with
+`Rscript -e 'source("R/analysis_gates.R"); sap_write_hash()'`.
 
-All entries below were approved by the PI on 2026-12-11 and copied into the amendments block
-of `SAP.lock`, which was then re-hashed.
+All entries below were approved by the PI on 2026-12-11. They were specified after data
+collection was complete and before any outcome analysis by exposure was performed (see the
+Erratum and the Chronology at the end of this file). The 2026-08 plan elements recorded in
+`SAP.lock` remain prespecified.
 
-PI confirmation (2026-12-11), applying to every entry below and to the 2026-08-24 amendments
-recorded in `SAP.lock`: confirmed by PI 2026-12-11: no study-team member had seen any fielded
-call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when
-this amendment was approved. Each amendment carries this as `amendment_<n>_pi_confirmation` in
-`SAP.lock`.
+PI attestation (2026-12-11, corrected by amendment 19; it replaces the earlier confirmation
+quoted under the Erratum): "Data collection was complete (2026-12-03) and pooled data-quality summaries of outcome fields existed when the amendments of 2026-12-10 and 2026-12-11 were approved. At that time no one on the study team had seen any outcome compared by ownership (private equity versus independent) or by payer, and no outcome model had been run." Each
+amendment carries it as `amendment_<n>_pi_confirmation` in `SAP.lock`.
 
 Format: date | section | change | reason | status.
 
@@ -84,9 +83,7 @@ not adjusted.
 Status: approved by PI 2026-12-11.
 Change: `ci_level = 0.95` in `SAP.lock`. A clarification consistent with alpha 0.05, not a change.
 Reason: no approved document stated the confidence level.
-PI confirmation: confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome
-(obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment
-was approved.
+PI attestation: see the corrected PI attestation (2026-12-11, amendment 19) at the top of this file.
 
 ## 2026-12-11 | adjusted cell means | conditional means, computed with emmeans
 Status: approved by PI 2026-12-11.
@@ -99,9 +96,7 @@ PE minus independent among Medicaid calls with a delta-method interval at `ci_le
 Reason: mysterycall 1.7.0's `mysterycall_marginal_effects()` refuses glmmTMB fits, so the
 analysis could not complete; the plan did not define the adjusted means. No model, estimand or
 denominator changes.
-PI confirmation: confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome
-(obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment
-was approved.
+PI attestation: see the corrected PI attestation (2026-12-11, amendment 19) at the top of this file.
 
 ## 2026-12-11 | sensitivity analyses | RUCA coding for sensitivity_9
 Status: approved by PI 2026-12-11.
@@ -111,9 +106,7 @@ to four categories: metropolitan (1-3), micropolitan (4-6), small town (7-9), ru
 `factor(ruca)` is on those categories. Code 99 or an unmatched tract is missing; the registered
 subset already drops missing. Keys: `ruca_source`, `ruca_coding`, `ruca_missing_rule`.
 Reason: the plan named `factor(ruca)` without a source, vintage or coding.
-PI confirmation: confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome
-(obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment
-was approved.
+PI attestation: see the corrected PI attestation (2026-12-11, amendment 19) at the top of this file.
 
 ## 2026-12-11 | sensitivity analyses | sensitivity_8 unchanged, sample size reported
 Status: approved by PI 2026-12-11.
@@ -121,9 +114,7 @@ Change: none to the analysis; the threshold stays at 10 members. On the roster i
 the 156 analysed pairs, and that sample size is reported with the result. Key:
 `sensitivity_reporting`.
 Reason: the small remaining sample must be visible, not hidden.
-PI confirmation: confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome
-(obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment
-was approved.
+PI attestation: see the corrected PI attestation (2026-12-11, amendment 19) at the top of this file.
 
 ## 2026-12-11 | exposure timing | source, platform-level fill, refusal rule
 Status: approved by PI 2026-12-11.
@@ -135,9 +126,7 @@ multi-year platform is not filled. A clinician still without a year is listed by
 timing unknown, reported, and kept. Only a documented acquisition after the call is refused;
 controls are unaffected. Keys: `exposure_timing_*`.
 Reason: the matching database the check read lacked the column and 30 PE roster clinicians.
-PI confirmation: confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome
-(obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment
-was approved.
+PI attestation: see the corrected PI attestation (2026-12-11, amendment 19) at the top of this file.
 
 ## 2026-12-11 | analytic population | excluded calls handled by one explicit step
 Status: approved by PI 2026-12-11.
@@ -148,45 +137,81 @@ outcome. `apply_call_exclusions()` removes the excluded calls once, before every
 sensitivity analysis and denominator table, and reports them by code, arm and payer; the import
 report carries the same table. The definition eligible = non-excluded rows is unchanged; this
 makes it explicit. Key: `call_exclusion_rule`.
-PI confirmation: confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome
-(obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment
-was approved.
+PI attestation: see the corrected PI attestation (2026-12-11, amendment 19) at the top of this file.
+
+## Erratum, 2026-12-11 (amendment 19): chronology of amendments relative to data collection
+
+This corrects an inaccurate provenance claim. It changes no method: every formula, family,
+estimand, subset, multiplicity rule, horizon, confidence level, cell-means definition, RUCA coding,
+exposure-timing rule, exclusion rule and sensitivity registration in `SAP.lock` is unchanged.
+
+What was wrong. Until this erratum, this file, `SAP.lock` and the manuscript sources stated that
+the December 2026 amendments were made "before any outcome data existed" (here: "All entries were
+written before any call outcome existed (pe_obgyn_fielded_call_outcomes.csv is not yet built)",
+written 2026-12-10). Every amendment carried the PI confirmation sentence given on 2026-12-11:
+"confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment was approved." The `outcome_data_absent_evidence` values cited only
+that `pe_obgyn_fielded_call_outcomes.csv` had never been committed, which shows that one file name
+was never committed and nothing more.
+
+What the repository record shows. Data collection was complete in REDCap on 2026-12-03 (README,
+2026-12-03). Pooled outcome processing in quality assurance began 2026-12-02 (CHANGELOG commits
+7493946 and 5d6ca00, 2026-12-02). A raw REDCap export file was created on a study computer on
+2026-12-06.
+
+Corrected PI attestation (2026-12-11): "Data collection was complete (2026-12-03) and pooled data-quality summaries of outcome fields existed when the amendments of 2026-12-10 and 2026-12-11 were approved. At that time no one on the study team had seen any outcome compared by ownership (private equity versus independent) or by payer, and no outcome model had been run."
+
+PI wording decision: the December amendments are described as specified after data collection
+was complete and before any outcome analysis by exposure was performed. They are not described
+as pre-outcome and not as post hoc. The 2026-08 plan elements remain labelled prespecified.
 
 ## Chronology
-Amendments in the order made, as recorded above and in `SAP.lock`: 2026-08-10 first lock;
-2026-08-24 analytic population, unconditional access, taxonomy correction; 2026-12-10 entries
-(SVI median fill, both primaries, sensitivity_8, sensitivity_9, sensitivity_10, access horizon,
-commercial arm, multiplicity), approved by the PI 2026-12-11; 2026-12-11 ci_level, conditional
-cell means and the emmeans tool, RUCA coding, sensitivity_8 sample-size reporting, exposure
-timing, excluded calls.
 
-2026-12-11 observation: a file named `redcap/redcap_raw_export_800.csv` was observed to exist in
-the private_equity checkout on another study computer. It was not opened, copied, summarised or
-analysed by the certification process; its contents and creation circumstances are unknown. The
-PI's statement about outcome access is the dated confirmation sentence recorded with each
-amendment, and nothing further is asserted here. Key: `chronology_2026_12_11_raw_export_observation`.
+The single account of the plan's history, in date order.
 
-PI confirmations, 2026-12-11, given separately and in this order: (1) the pre-outcome
-confirmation for amendments 1 to 11 (`amendment_1` to `amendment_11` in `SAP.lock`); (2) after
-the raw-export file above had been observed, an explicit confirmation that the same pre-outcome
-statement also holds for amendments 12 to 18 (`amendment_12` to `amendment_18`, the seven
-decisions made after the first confirmation). The `pi_confirmation` sentences in `SAP.lock` for
-those amendments stand as written.
+1. 2026-08-10: the statistical analysis plan is first locked (`SAP.lock` version 2026-08-10).
+2. 2026-08-24: amendments for the analytic population, the unconditional access analysis and the
+   taxonomy correction, each recorded in its own text as made before any call was placed.
+3. Data collection: calls are placed and recorded in REDCap.
+4. 2026-12-02: pooled data-quality processing of outcome fields in quality assurance (CHANGELOG
+   commits 7493946, 5d6ca00).
+5. 2026-12-03: data collection complete in REDCap.
+6. 2026-12-06: a file named `redcap/redcap_raw_export_800.csv` is created on another study
+   computer (filesystem metadata: 95,899 bytes, created and last modified 2026-12-06 13:34:50 local
+   time, gitignored and never committed). Its size is consistent with 800 records but says nothing
+   about whether outcome fields are filled. It was not opened, copied, summarised or analysed by
+   the certification process. In the main local checkout, `data/redcap/` holds an API pull dated
+   2026-09-04 16:59 whose two record files are 2 bytes each (no records returned at that time);
+   those files were not opened either.
+7. 2026-12-10 and 2026-12-11: the amendments above are drafted (2026-12-10) and approved by the PI
+   (2026-12-11): SVI median fill, both primaries, sensitivity_8, sensitivity_9, sensitivity_10,
+   access horizon, commercial arm, multiplicity, then ci_level, conditional cell means with
+   emmeans, RUCA coding, sensitivity_8 sample-size reporting, exposure timing, excluded calls.
+8. 2026-12-11, first PI confirmations (SUPERSEDED by item 10): given separately and in this
+   order, for amendments 1 to 11 and then, after the raw-export file had been observed, for
+   amendments 12 to 18, each in the words "confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment was approved." On the same day the PI stated
+   about the raw-export file: "to the PI's knowledge the file is empty or a pre-fielding export
+   and contains no real call outcomes", not verified by inspection; the file remains unopened.
+9. 2026-12-11: the statistical analysis plan is frozen at commit f23ba94 (tag
+   `sap-freeze-2026-12-11`, which stays in place).
+10. 2026-12-11: this erratum (amendment 19, `SAP.lock` version 2026-12-11-e1) with the corrected
+    PI attestation quoted above.
 
-PI statement, 2026-12-11: to the PI's knowledge the file is empty or a pre-fielding export and
-contains no real call outcomes. This has not been verified by inspection; the file was not
-opened, copied, summarised or analysed, and remains unopened until the statistical analysis plan
-is frozen. (Recorded for the freeze record; the `SAP.lock` key
-`chronology_2026_12_11_raw_export_observation` is unchanged.)
+Tracked outcome tabulations that predate the December amendments:
 
-File metadata, 2026-12-11 (from filesystem metadata only; no file was opened):
-1. `redcap/redcap_raw_export_800.csv` on the other study computer is 95,899 bytes, created and
-   last modified 2026-12-06 13:34:50 local time, gitignored and never committed. Its size is
-   consistent with 800 records but says nothing about whether outcome fields are filled. The PI's
-   statement that it is empty or pre-fielding remains unverified by inspection.
-2. In the main local checkout, `data/redcap/` holds an API pull dated 2026-09-04 16:59:
-   `redcap_records_raw_2026-09-04_1659.csv` and `redcap_records_labels_2026-09-04_1659.csv` are
-   2 bytes each (no records returned at that time), alongside a metadata file and a project-info
-   file. These were not opened, and the directory was not linked into the certification worktree.
+- `CHANGELOG.md` lines 96-100 (commit 7493946, 2026-12-02): 456 appointment dates decoded from
+  the call sheet's Notes column; agreement with REDCap `appdate` in 112 of 117 overlapping cases.
+- `CHANGELOG.md` lines 114-116 (commit 7493946, 2026-12-02): "176 complete matched pairs"
+  versus a strict count of 137 pairs with both clinicians contributing.
+- `CHANGELOG.md` lines 164-166 (commit 5d6ca00, 2026-12-02): business and calendar days agreed
+  on 48 of 578 encounters; calendar days exceeded business days by 13.3 days on average (median
+  35 versus 24).
+- `CHANGELOG.md` lines 11-17 (commit 9dd518f, 2026-12-07): record counts of 279 hand-entered
+  and 525 imported records, 804 in total.
+- `R/redcap_reconcile.R` lines 101-125 (commit 1008125, 2026-12-02): code-concordance counts in
+  comments, pooled (appointment made 120/125, refused 71/74, excluded 66/71) and partial counts by
+  insurance type from a subset of rows (BCBS 86/88; Medicaid with appointment 55/60; Medicaid
+  excluded 42/48); none by practice ownership.
+
+No tracked file summarises any outcome by practice ownership.
 
 The file's existence on 2026-12-06, before the 2026-12-11 amendments, does not by itself establish that any investigator had access to or knowledge of call outcomes. The PI's dated confirmations are recorded separately above as the PI's own statements.

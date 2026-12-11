@@ -596,8 +596,8 @@ frame, pairs, numbering, caller materials and REDCap are untouched pending that 
 eligible, with `sensitivity_6` reporting all 200 pairs beside it and `sensitivity_7`
 restricting on taxonomy alone. The amendment is recorded in the file's amendments block and
 the hash regenerated. It narrows the population and touches no formula, family, estimand or
-alpha, and it was made before any outcome existed, so it cannot have been chosen to favour a
-result. The frame is called as fielded; the estimand refers to the population it was always
+alpha, and it was made on 2026-08-24, before any call was placed, so it cannot have been chosen
+to favour a result. The frame is called as fielded; the estimand refers to the population it was always
 meant to refer to.
 
 **Two phone numbers were corrupt upstream — now fixed.** Records 42 (Dr. Julia Cooper, South
