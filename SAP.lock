@@ -13,7 +13,8 @@
 # Record the amendment, the date, and the reason in the amendments block at the foot, and
 # regenerate the hash with:  Rscript -e 'source("R/analysis_gates.R"); sap_write_hash()'
 
-version = 2026-12-11
+version = 2026-12-11-e1
+version_previous = 2026-12-11
 version_original = 2026-08-10
 
 # ---------------------------------------------------------------- primary obtainment
@@ -191,145 +192,153 @@ amendment_1_date = 2026-08-24
 amendment_1_section = analytic population
 amendment_1_decision = primary analyses restricted to pairs where Eligible is TRUE for both members; sensitivity_6 and sensitivity_7 added
 amendment_1_rationale = 43 fielded clinicians cannot supply the requested appointment, 40 of them PE-arm
-amendment_1_outcome_data_absent_evidence = recorded in the amendment text as made before any call was placed; pe_obgyn_fielded_call_outcomes.csv has no commit on any branch as of 2026-12-11 (gitignored, so see pi_confirmation).
+amendment_1_outcome_data_absent_evidence = made 2026-08-24, before any call was placed (recorded in the amendment text); prespecified.
 amendment_1_affected_functions = gate_population; apply_analytic_population
-amendment_1_pi_confirmation = confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment was approved.
+amendment_1_pi_confirmation = confirmed by PI 2026-12-11, corrected by amendment 19: this amendment dates from 2026-08-24 and is part of the prespecified plan; its own text records that it was made before any call was placed.
 amendment_2_id = 2026-08-24-unconditional-access
 amendment_2_date = 2026-08-24
 amendment_2_section = unconditional access
 amendment_2_decision = named the unconditional access analysis (estimand, subset, scale, horizon, function)
 amendment_2_rationale = the Methods pre-specified it and the plan omitted it
-amendment_2_outcome_data_absent_evidence = recorded in the amendment text as made before any call was placed; pe_obgyn_fielded_call_outcomes.csv has no commit on any branch as of 2026-12-11 (gitignored, so see pi_confirmation).
+amendment_2_outcome_data_absent_evidence = made 2026-08-24, before any call was placed (recorded in the amendment text); prespecified.
 amendment_2_affected_functions = mysterycall::mysterycall_cumulative_access_curve; access_contrast
-amendment_2_pi_confirmation = confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment was approved.
+amendment_2_pi_confirmation = confirmed by PI 2026-12-11, corrected by amendment 19: this amendment dates from 2026-08-24 and is part of the prespecified plan; its own text records that it was made before any call was placed.
 amendment_3_id = 2026-08-24-taxonomy
 amendment_3_date = 2026-08-24
 amendment_3_section = analytic population
 amendment_3_decision = Taxonomy_Is_OBGYN uses the CMS 207V family test on the primary taxonomy code; analytic_population_n_pairs 157 to 156
 amendment_3_rationale = the substring rule admitted a nurse practitioner
-amendment_3_outcome_data_absent_evidence = recorded in the amendment text as made before any call was placed; pe_obgyn_fielded_call_outcomes.csv has no commit on any branch as of 2026-12-11 (gitignored, so see pi_confirmation).
+amendment_3_outcome_data_absent_evidence = made 2026-08-24, before any call was placed (recorded in the amendment text); prespecified.
 amendment_3_affected_functions = Taxonomy_Is_OBGYN derivation; gate_population
-amendment_3_pi_confirmation = confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment was approved.
+amendment_3_pi_confirmation = confirmed by PI 2026-12-11, corrected by amendment 19: this amendment dates from 2026-08-24 and is part of the prespecified plan; its own text records that it was made before any call was placed.
 amendment_4_id = 2026-12-10-svi-median-fill
 amendment_4_date = 2026-12-10
 amendment_4_section = covariate handling
 amendment_4_decision = missing CDC_SVI_real filled with the sample median before standardising to svi_z; sensitivity_5 filters the raw SVI
 amendment_4_rationale = the fill was undeclared and made sensitivity_5 a no-op
-amendment_4_outcome_data_absent_evidence = git log --all -- pe_obgyn_fielded_call_outcomes.csv returns no commit on any branch as of 2026-12-11 and the file is absent from the working tree; *.csv is gitignored, so git alone cannot prove absence (see pi_confirmation).
+amendment_4_outcome_data_absent_evidence = specified after data collection was complete and before any outcome analysis by exposure was performed. Repository record: pooled data-quality processing of outcome fields from 2026-12-02 (commits 7493946, 5d6ca00), collection complete 2026-12-03, a raw REDCap export file created 2026-12-06 on a study computer. The superseded text (amendment 19) showed only that pe_obgyn_fielded_call_outcomes.csv was never committed.
 amendment_4_affected_functions = primary_analysis.Rmd design block; sensitivity_5
-amendment_4_pi_confirmation = confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment was approved.
+amendment_4_pi_confirmation = confirmed by PI 2026-12-11, corrected by amendment 19: Data collection was complete (2026-12-03) and pooled data-quality summaries of outcome fields existed when the amendments of 2026-12-10 and 2026-12-11 were approved. At that time no one on the study team had seen any outcome compared by ownership (private equity versus independent) or by payer, and no outcome model had been run.
 amendment_5_id = 2026-12-10-both-primaries
 amendment_5_date = 2026-12-10
 amendment_5_section = sensitivity analyses
 amendment_5_decision = sensitivities 1 to 7 fitted for both primaries
 amendment_5_rationale = sensitivity_6 says the primary analyses; only wait time was fitted
-amendment_5_outcome_data_absent_evidence = git log --all -- pe_obgyn_fielded_call_outcomes.csv returns no commit on any branch as of 2026-12-11 and the file is absent from the working tree; *.csv is gitignored, so git alone cannot prove absence (see pi_confirmation).
+amendment_5_outcome_data_absent_evidence = specified after data collection was complete and before any outcome analysis by exposure was performed. Repository record: pooled data-quality processing of outcome fields from 2026-12-02 (commits 7493946, 5d6ca00), collection complete 2026-12-03, a raw REDCap export file created 2026-12-06 on a study computer. The superseded text (amendment 19) showed only that pe_obgyn_fielded_call_outcomes.csv was never committed.
 amendment_5_affected_functions = refit_both; gate_sensitivity_registry
-amendment_5_pi_confirmation = confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment was approved.
+amendment_5_pi_confirmation = confirmed by PI 2026-12-11, corrected by amendment 19: Data collection was complete (2026-12-03) and pooled data-quality summaries of outcome fields existed when the amendments of 2026-12-10 and 2026-12-11 were approved. At that time no one on the study team had seen any outcome compared by ownership (private equity versus independent) or by payer, and no outcome model had been run.
 amendment_6_id = 2026-12-10-sensitivity-8
 amendment_6_date = 2026-12-10
 amendment_6_section = sensitivity analyses
 amendment_6_decision = sensitivity_8 added: exclude pairs whose control has org size above 10
 amendment_6_rationale = the control arm is non-PE, not independent
-amendment_6_outcome_data_absent_evidence = git log --all -- pe_obgyn_fielded_call_outcomes.csv returns no commit on any branch as of 2026-12-11 and the file is absent from the working tree; *.csv is gitignored, so git alone cannot prove absence (see pi_confirmation).
+amendment_6_outcome_data_absent_evidence = specified after data collection was complete and before any outcome analysis by exposure was performed. Repository record: pooled data-quality processing of outcome fields from 2026-12-02 (commits 7493946, 5d6ca00), collection complete 2026-12-03, a raw REDCap export file created 2026-12-06 on a study computer. The superseded text (amendment 19) showed only that pe_obgyn_fielded_call_outcomes.csv was never committed.
 amendment_6_affected_functions = refit_both; gate_sensitivity_registry
-amendment_6_pi_confirmation = confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment was approved.
+amendment_6_pi_confirmation = confirmed by PI 2026-12-11, corrected by amendment 19: Data collection was complete (2026-12-03) and pooled data-quality summaries of outcome fields existed when the amendments of 2026-12-10 and 2026-12-11 were approved. At that time no one on the study team had seen any outcome compared by ownership (private equity versus independent) or by payer, and no outcome model had been run.
 amendment_7_id = 2026-12-10-sensitivity-9
 amendment_7_date = 2026-12-10
 amendment_7_section = sensitivity analyses
 amendment_7_decision = sensitivity_9 added: adjust for log(practice_size) and factor(ruca)
 amendment_7_rationale = practice size and rurality confounding
-amendment_7_outcome_data_absent_evidence = git log --all -- pe_obgyn_fielded_call_outcomes.csv returns no commit on any branch as of 2026-12-11 and the file is absent from the working tree; *.csv is gitignored, so git alone cannot prove absence (see pi_confirmation).
+amendment_7_outcome_data_absent_evidence = specified after data collection was complete and before any outcome analysis by exposure was performed. Repository record: pooled data-quality processing of outcome fields from 2026-12-02 (commits 7493946, 5d6ca00), collection complete 2026-12-03, a raw REDCap export file created 2026-12-06 on a study computer. The superseded text (amendment 19) showed only that pe_obgyn_fielded_call_outcomes.csv was never committed.
 amendment_7_affected_functions = refit_both; gate_sensitivity_registry
-amendment_7_pi_confirmation = confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment was approved.
+amendment_7_pi_confirmation = confirmed by PI 2026-12-11, corrected by amendment 19: Data collection was complete (2026-12-03) and pooled data-quality summaries of outcome fields existed when the amendments of 2026-12-10 and 2026-12-11 were approved. At that time no one on the study team had seen any outcome compared by ownership (private equity versus independent) or by payer, and no outcome model had been run.
 amendment_8_id = 2026-12-10-sensitivity-10
 amendment_8_date = 2026-12-10
 amendment_8_section = sensitivity analyses
 amendment_8_decision = sensitivity_10 added: leave-one-platform-out refits and platform cluster bootstrap (200 resamples, percentile interval)
 amendment_8_rationale = 12 platforms, two hold 102 of 200 PE clinicians
-amendment_8_outcome_data_absent_evidence = git log --all -- pe_obgyn_fielded_call_outcomes.csv returns no commit on any branch as of 2026-12-11 and the file is absent from the working tree; *.csv is gitignored, so git alone cannot prove absence (see pi_confirmation).
+amendment_8_outcome_data_absent_evidence = specified after data collection was complete and before any outcome analysis by exposure was performed. Repository record: pooled data-quality processing of outcome fields from 2026-12-02 (commits 7493946, 5d6ca00), collection complete 2026-12-03, a raw REDCap export file created 2026-12-06 on a study computer. The superseded text (amendment 19) showed only that pe_obgyn_fielded_call_outcomes.csv was never committed.
 amendment_8_affected_functions = platform_sensitivity; gate_sensitivity_registry
-amendment_8_pi_confirmation = confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment was approved.
+amendment_8_pi_confirmation = confirmed by PI 2026-12-11, corrected by amendment 19: Data collection was complete (2026-12-03) and pooled data-quality summaries of outcome fields existed when the amendments of 2026-12-10 and 2026-12-11 were approved. At that time no one on the study team had seen any outcome compared by ownership (private equity versus independent) or by payer, and no outcome model had been run.
 amendment_9_id = 2026-12-10-access-horizon
 amendment_9_date = 2026-12-10
 amendment_9_section = unconditional access
 amendment_9_decision = horizon is 90 business days; 95% percentile interval from 2000 matched-pair resamples
 amendment_9_rationale = the plan gave 90 without a unit
-amendment_9_outcome_data_absent_evidence = git log --all -- pe_obgyn_fielded_call_outcomes.csv returns no commit on any branch as of 2026-12-11 and the file is absent from the working tree; *.csv is gitignored, so git alone cannot prove absence (see pi_confirmation).
+amendment_9_outcome_data_absent_evidence = specified after data collection was complete and before any outcome analysis by exposure was performed. Repository record: pooled data-quality processing of outcome fields from 2026-12-02 (commits 7493946, 5d6ca00), collection complete 2026-12-03, a raw REDCap export file created 2026-12-06 on a study computer. The superseded text (amendment 19) showed only that pe_obgyn_fielded_call_outcomes.csv was never committed.
 amendment_9_affected_functions = access_contrast; mysterycall::mysterycall_cumulative_access_curve
-amendment_9_pi_confirmation = confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment was approved.
+amendment_9_pi_confirmation = confirmed by PI 2026-12-11, corrected by amendment 19: Data collection was complete (2026-12-03) and pooled data-quality summaries of outcome fields existed when the amendments of 2026-12-10 and 2026-12-11 were approved. At that time no one on the study team had seen any outcome compared by ownership (private equity versus independent) or by payer, and no outcome model had been run.
 amendment_10_id = 2026-12-10-commercial-arm
 amendment_10_date = 2026-12-10
 amendment_10_section = secondary results
 amendment_10_decision = commercial-arm pe main effect reported as secondary, exploratory
 amendment_10_rationale = the plan names no such key
-amendment_10_outcome_data_absent_evidence = git log --all -- pe_obgyn_fielded_call_outcomes.csv returns no commit on any branch as of 2026-12-11 and the file is absent from the working tree; *.csv is gitignored, so git alone cannot prove absence (see pi_confirmation).
+amendment_10_outcome_data_absent_evidence = specified after data collection was complete and before any outcome analysis by exposure was performed. Repository record: pooled data-quality processing of outcome fields from 2026-12-02 (commits 7493946, 5d6ca00), collection complete 2026-12-03, a raw REDCap export file created 2026-12-06 on a study computer. The superseded text (amendment 19) showed only that pe_obgyn_fielded_call_outcomes.csv was never committed.
 amendment_10_affected_functions = primary_analysis.Rmd commercial-arm chunk
-amendment_10_pi_confirmation = confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment was approved.
+amendment_10_pi_confirmation = confirmed by PI 2026-12-11, corrected by amendment 19: Data collection was complete (2026-12-03) and pooled data-quality summaries of outcome fields existed when the amendments of 2026-12-10 and 2026-12-11 were approved. At that time no one on the study team had seen any outcome compared by ownership (private equity versus independent) or by payer, and no outcome model had been run.
 amendment_11_id = 2026-12-10-multiplicity
 amendment_11_date = 2026-12-10
 amendment_11_section = multiplicity
 amendment_11_decision = Holm adjustment across the two primary estimands
 amendment_11_rationale = two primaries each at alpha 0.05 with no family-wise control
-amendment_11_outcome_data_absent_evidence = git log --all -- pe_obgyn_fielded_call_outcomes.csv returns no commit on any branch as of 2026-12-11 and the file is absent from the working tree; *.csv is gitignored, so git alone cannot prove absence (see pi_confirmation).
+amendment_11_outcome_data_absent_evidence = specified after data collection was complete and before any outcome analysis by exposure was performed. Repository record: pooled data-quality processing of outcome fields from 2026-12-02 (commits 7493946, 5d6ca00), collection complete 2026-12-03, a raw REDCap export file created 2026-12-06 on a study computer. The superseded text (amendment 19) showed only that pe_obgyn_fielded_call_outcomes.csv was never committed.
 amendment_11_affected_functions = holm_primaries
-amendment_11_pi_confirmation = confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment was approved.
+amendment_11_pi_confirmation = confirmed by PI 2026-12-11, corrected by amendment 19: Data collection was complete (2026-12-03) and pooled data-quality summaries of outcome fields existed when the amendments of 2026-12-10 and 2026-12-11 were approved. At that time no one on the study team had seen any outcome compared by ownership (private equity versus independent) or by payer, and no outcome model had been run.
 amendment_12_id = 2026-12-11-ci-level
 amendment_12_date = 2026-12-11
 amendment_12_section = shared settings
 amendment_12_decision = ci_level = 0.95, a PI-confirmed clarification consistent with alpha = 0.05, not a change
 amendment_12_rationale = no approved document stated the confidence level
-amendment_12_outcome_data_absent_evidence = git log --all -- pe_obgyn_fielded_call_outcomes.csv returns no commit on any branch as of 2026-12-11 and the file is absent from the working tree; *.csv is gitignored, so git alone cannot prove absence (see pi_confirmation).
+amendment_12_outcome_data_absent_evidence = specified after data collection was complete and before any outcome analysis by exposure was performed. Repository record: pooled data-quality processing of outcome fields from 2026-12-02 (commits 7493946, 5d6ca00), collection complete 2026-12-03, a raw REDCap export file created 2026-12-06 on a study computer. The superseded text (amendment 19) showed only that pe_obgyn_fielded_call_outcomes.csv was never committed.
 amendment_12_affected_functions = sap_effect; grab; pe_absolute_difference
-amendment_12_pi_confirmation = confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment was approved.
+amendment_12_pi_confirmation = confirmed by PI 2026-12-11, corrected by amendment 19: Data collection was complete (2026-12-03) and pooled data-quality summaries of outcome fields existed when the amendments of 2026-12-10 and 2026-12-11 were approved. At that time no one on the study team had seen any outcome compared by ownership (private equity versus independent) or by payer, and no outcome model had been run.
 amendment_13_id = 2026-12-11-cell-means-definition
 amendment_13_date = 2026-12-11
 amendment_13_section = adjusted cell means
 amendment_13_decision = adjusted cell means are conditional estimated marginal means: random effects at zero, svi_z at its sample mean, response scale
 amendment_13_rationale = the plan did not define the adjusted means the Abstract reports
-amendment_13_outcome_data_absent_evidence = git log --all -- pe_obgyn_fielded_call_outcomes.csv returns no commit on any branch as of 2026-12-11 and the file is absent from the working tree; *.csv is gitignored, so git alone cannot prove absence (see pi_confirmation).
+amendment_13_outcome_data_absent_evidence = specified after data collection was complete and before any outcome analysis by exposure was performed. Repository record: pooled data-quality processing of outcome fields from 2026-12-02 (commits 7493946, 5d6ca00), collection complete 2026-12-03, a raw REDCap export file created 2026-12-06 on a study computer. The superseded text (amendment 19) showed only that pe_obgyn_fielded_call_outcomes.csv was never committed.
 amendment_13_affected_functions = pe_cell_means; pe_absolute_difference
-amendment_13_pi_confirmation = confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment was approved.
+amendment_13_pi_confirmation = confirmed by PI 2026-12-11, corrected by amendment 19: Data collection was complete (2026-12-03) and pooled data-quality summaries of outcome fields existed when the amendments of 2026-12-10 and 2026-12-11 were approved. At that time no one on the study team had seen any outcome compared by ownership (private equity versus independent) or by payer, and no outcome model had been run.
 amendment_14_id = 2026-12-11-cell-means-tool
 amendment_14_date = 2026-12-11
 amendment_14_section = adjusted cell means
 amendment_14_decision = cell means and the absolute obtainment difference are computed with emmeans (pe_cell_means, pe_absolute_difference) in place of mysterycall_marginal_effects; no model, estimand or denominator changes
 amendment_14_rationale = mysterycall 1.7.0 mysterycall_marginal_effects() refuses glmmTMB fits, so the analysis could not complete
-amendment_14_outcome_data_absent_evidence = git log --all -- pe_obgyn_fielded_call_outcomes.csv returns no commit on any branch as of 2026-12-11 and the file is absent from the working tree; *.csv is gitignored, so git alone cannot prove absence (see pi_confirmation).
+amendment_14_outcome_data_absent_evidence = specified after data collection was complete and before any outcome analysis by exposure was performed. Repository record: pooled data-quality processing of outcome fields from 2026-12-02 (commits 7493946, 5d6ca00), collection complete 2026-12-03, a raw REDCap export file created 2026-12-06 on a study computer. The superseded text (amendment 19) showed only that pe_obgyn_fielded_call_outcomes.csv was never committed.
 amendment_14_affected_functions = pe_cell_means; pe_absolute_difference; primary_analysis.Rmd cell-means and absolute-difference chunks
-amendment_14_pi_confirmation = confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment was approved.
+amendment_14_pi_confirmation = confirmed by PI 2026-12-11, corrected by amendment 19: Data collection was complete (2026-12-03) and pooled data-quality summaries of outcome fields existed when the amendments of 2026-12-10 and 2026-12-11 were approved. At that time no one on the study team had seen any outcome compared by ownership (private equity versus independent) or by payer, and no outcome model had been run.
 amendment_15_id = 2026-12-11-ruca-coding
 amendment_15_date = 2026-12-11
 amendment_15_section = sensitivity analyses
 amendment_15_decision = sensitivity_9 RUCA is the USDA ERS 2020 tract primary RUCA code collapsed to metropolitan (1-3), micropolitan (4-6), small town (7-9), rural (10); 99 or unmatched is missing
 amendment_15_rationale = the plan named factor(ruca) without a source, vintage or coding
-amendment_15_outcome_data_absent_evidence = git log --all -- pe_obgyn_fielded_call_outcomes.csv returns no commit on any branch as of 2026-12-11 and the file is absent from the working tree; *.csv is gitignored, so git alone cannot prove absence (see pi_confirmation).
+amendment_15_outcome_data_absent_evidence = specified after data collection was complete and before any outcome analysis by exposure was performed. Repository record: pooled data-quality processing of outcome fields from 2026-12-02 (commits 7493946, 5d6ca00), collection complete 2026-12-03, a raw REDCap export file created 2026-12-06 on a study computer. The superseded text (amendment 19) showed only that pe_obgyn_fielded_call_outcomes.csv was never committed.
 amendment_15_affected_functions = build_study_database_from_redcap.R RUCA join; sensitivity_9
-amendment_15_pi_confirmation = confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment was approved.
+amendment_15_pi_confirmation = confirmed by PI 2026-12-11, corrected by amendment 19: Data collection was complete (2026-12-03) and pooled data-quality summaries of outcome fields existed when the amendments of 2026-12-10 and 2026-12-11 were approved. At that time no one on the study team had seen any outcome compared by ownership (private equity versus independent) or by payer, and no outcome model had been run.
 amendment_16_id = 2026-12-11-sensitivity-8-sample-size
 amendment_16_date = 2026-12-11
 amendment_16_section = sensitivity analyses
 amendment_16_decision = sensitivity_8 unchanged (threshold 10); its analysed sample size (36 of 156 pairs on the roster) is reported with the result
 amendment_16_rationale = the threshold leaves a small sample that must not be hidden
-amendment_16_outcome_data_absent_evidence = git log --all -- pe_obgyn_fielded_call_outcomes.csv returns no commit on any branch as of 2026-12-11 and the file is absent from the working tree; *.csv is gitignored, so git alone cannot prove absence (see pi_confirmation).
+amendment_16_outcome_data_absent_evidence = specified after data collection was complete and before any outcome analysis by exposure was performed. Repository record: pooled data-quality processing of outcome fields from 2026-12-02 (commits 7493946, 5d6ca00), collection complete 2026-12-03, a raw REDCap export file created 2026-12-06 on a study computer. The superseded text (amendment 19) showed only that pe_obgyn_fielded_call_outcomes.csv was never committed.
 amendment_16_affected_functions = refit_both; sensitivity_8
-amendment_16_pi_confirmation = confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment was approved.
+amendment_16_pi_confirmation = confirmed by PI 2026-12-11, corrected by amendment 19: Data collection was complete (2026-12-03) and pooled data-quality summaries of outcome fields existed when the amendments of 2026-12-10 and 2026-12-11 were approved. At that time no one on the study team had seen any outcome compared by ownership (private equity versus independent) or by payer, and no outcome model had been run.
 amendment_17_id = 2026-12-11-exposure-timing
 amendment_17_date = 2026-12-11
 amendment_17_section = exposure timing
 amendment_17_decision = exposure timing reads Acquisition Year from pe_obgyn_providers_active.csv, fills a missing year from a single-year platform (flagged), reports unknown years and keeps them, and refuses only a documented post-call acquisition
 amendment_17_rationale = the matching database lacked the column and 30 PE roster clinicians
-amendment_17_outcome_data_absent_evidence = git log --all -- pe_obgyn_fielded_call_outcomes.csv returns no commit on any branch as of 2026-12-11 and the file is absent from the working tree; *.csv is gitignored, so git alone cannot prove absence (see pi_confirmation). See also chronology_2026_12_11_raw_export_observation.
+amendment_17_outcome_data_absent_evidence = specified after data collection was complete and before any outcome analysis by exposure was performed. Repository record: pooled data-quality processing of outcome fields from 2026-12-02 (commits 7493946, 5d6ca00), collection complete 2026-12-03, a raw REDCap export file created 2026-12-06 on a study computer. The superseded text (amendment 19) showed only that pe_obgyn_fielded_call_outcomes.csv was never committed.
 amendment_17_affected_functions = check_exposure_timing; pe_acquisition_years; exposure_timing_violations
-amendment_17_pi_confirmation = confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment was approved.
+amendment_17_pi_confirmation = confirmed by PI 2026-12-11, corrected by amendment 19: Data collection was complete (2026-12-03) and pooled data-quality summaries of outcome fields existed when the amendments of 2026-12-10 and 2026-12-11 were approved. At that time no one on the study team had seen any outcome compared by ownership (private equity versus independent) or by payer, and no outcome model had been run.
 amendment_18_id = 2026-12-11-excluded-calls
 amendment_18_date = 2026-12-11
 amendment_18_section = analytic population
 amendment_18_decision = calls with valid approved exclusion codes may have a missing outcome; one explicit step removes them before every model and denominator and reports them by code, arm and payer; a missing outcome on an included call is refused
 amendment_18_rationale = make the existing eligible = non-excluded definition explicit instead of relying on a model dropping NA rows
-amendment_18_outcome_data_absent_evidence = git log --all -- pe_obgyn_fielded_call_outcomes.csv returns no commit on any branch as of 2026-12-11 and the file is absent from the working tree; *.csv is gitignored, so git alone cannot prove absence (see pi_confirmation). See also chronology_2026_12_11_raw_export_observation.
+amendment_18_outcome_data_absent_evidence = specified after data collection was complete and before any outcome analysis by exposure was performed. Repository record: pooled data-quality processing of outcome fields from 2026-12-02 (commits 7493946, 5d6ca00), collection complete 2026-12-03, a raw REDCap export file created 2026-12-06 on a study computer. The superseded text (amendment 19) showed only that pe_obgyn_fielded_call_outcomes.csv was never committed.
 amendment_18_affected_functions = gate_outcome_inputs; apply_call_exclusions; build_study_database_from_redcap.R import report
-amendment_18_pi_confirmation = confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment was approved.
+amendment_18_pi_confirmation = confirmed by PI 2026-12-11, corrected by amendment 19: Data collection was complete (2026-12-03) and pooled data-quality summaries of outcome fields existed when the amendments of 2026-12-10 and 2026-12-11 were approved. At that time no one on the study team had seen any outcome compared by ownership (private equity versus independent) or by payer, and no outcome model had been run.
+amendment_19_id = 2026-12-11-erratum-chronology
+amendment_19_date = 2026-12-11
+amendment_19_section = provenance
+amendment_19_decision = erratum: chronology of amendments relative to data collection. Superseded claims: the phrases 'before any outcome data existed', the pi_confirmation sentence 'no study-team member had seen any fielded call outcome (obtained, wait time, refusal) ...', and the outcome_data_absent_evidence text, which only showed that one file name was never committed. The repository record shows collection complete 2026-12-03, pooled outcome processing in quality assurance from 2026-12-02, and the raw export file created 2026-12-06. The December amendments are specified after data collection was complete and before any outcome analysis by exposure was performed; the 2026-08 plan elements remain prespecified. No methodology changes.
+amendment_19_rationale = the earlier provenance statements were inaccurate
+amendment_19_outcome_data_absent_evidence = this amendment changes provenance text only; see SAP_AMENDMENTS.md, Erratum 2026-12-11, for the superseded sentences quoted with dates
+amendment_19_affected_functions = none (provenance text only)
+amendment_19_pi_confirmation = confirmed by PI 2026-12-11: Data collection was complete (2026-12-03) and pooled data-quality summaries of outcome fields existed when the amendments of 2026-12-10 and 2026-12-11 were approved. At that time no one on the study team had seen any outcome compared by ownership (private equity versus independent) or by payer, and no outcome model had been run.
 
 # ---------------------------------------------------------------- amendments
 # date | section | change | reason
@@ -354,7 +363,8 @@ amendment_18_pi_confirmation = confirmed by PI 2026-12-11: no study-team member 
 # study, because a secondary taxonomy mentioned obstetrics. analytic_population_n_pairs
 # falls from 157 to 156. Still before any call and any outcome.
 # 2026-12-11 | approvals | the eight entries of SAP_AMENDMENTS.md dated 2026-12-10, approved by
-# the PI on 2026-12-11. All were written before any call outcome existed. Copied here:
+# the PI on 2026-12-11. Specified after data collection was complete and before any outcome
+# analysis by exposure was performed (wording corrected by amendment 19). Copied here:
 # 2026-12-10 | covariate handling | missing CDC_SVI_real is filled with the sample median before
 # standardising to svi_z; sensitivity_5 (complete case) filters on the raw SVI, so it drops the
 # five clinicians without it. Reason: the fill was undeclared and made sensitivity_5 a no-op.
@@ -394,4 +404,9 @@ amendment_18_pi_confirmation = confirmed by PI 2026-12-11: no study-team member 
 # eligible definition is unchanged. PI decision.
 # 2026-12-11 | chronology | redcap/redcap_raw_export_800.csv observed on another study computer;
 # not opened, copied, summarised or analysed by certification; contents and origin unknown.
-# sha256 = ec3b0b53aab17a7b92fc10f349d6b24ca6bc4d7378736f70b2ec6f8e6f618007
+# 2026-12-11 | provenance | erratum (amendment 19): the claims that the December amendments were
+# made before any outcome data existed were inaccurate. Collection was complete 2026-12-03 and
+# pooled outcome processing began 2026-12-02. Corrected PI attestation recorded; the December
+# amendments are specified after data collection was complete and before any outcome analysis by
+# exposure was performed. Methodology unchanged.
+# sha256 = 4ed21bd3d017f6cfcf47c012fffd9873dca278defcd7bb9ec9b179f3af538ba8

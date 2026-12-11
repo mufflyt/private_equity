@@ -684,7 +684,7 @@ gate_convergence <- function(model, label = deparse(substitute(model)), sd_floor
 
 # ---------------------------------------------------------------------------- registry and freeze
 # The statistical analysis plan's sensitivity registry (sensitivity_<k>_* keys in SAP.lock) and
-# the pre-outcome freeze check. Added 2026-12-11; encodes approved decisions only.
+# the freeze check. Added 2026-12-11; encodes approved decisions only.
 
 norm_formula <- function(x) gsub("\\s+", "", paste(deparse(x), collapse = ""))
 

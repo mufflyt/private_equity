@@ -1,4 +1,4 @@
-# Deterministic SYNTHETIC REDCap raw export for the pre-outcome rehearsal of the import.
+# Deterministic SYNTHETIC REDCap raw export for the rehearsal of the import.
 #
 # NOTHING WRITTEN HERE IS A RESEARCH FINDING. The 800 records are keyed through the real slot
 # crosswalk (redcap/redcap_slot_crosswalk_400.csv) so the real import script

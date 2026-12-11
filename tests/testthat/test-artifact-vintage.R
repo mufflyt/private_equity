@@ -148,7 +148,7 @@ test_that("adversarial: no figure asserts an outcome that has not been measured"
   if (!outcome_export) {
     for (f in outcome_figs) {
       expect_true(grepl("^SIMULATED_", f),
-                  info = sprintf("%s depicts an outcome, and no outcome data exists", f))
+                  info = sprintf("%s depicts an outcome, and no outcome export is in the repository", f))
       expect_false(file.exists(p("manuscript", sub("^SIMULATED_", "", f))),
                    info = sprintf("an unmarked copy of %s is still present", f))
     }

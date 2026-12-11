@@ -1,5 +1,5 @@
 #!/usr/bin/env Rscript
-# Deterministic SYNTHETIC call-outcomes generator for the pre-outcome rehearsal.
+# Deterministic SYNTHETIC call-outcomes generator for the rehearsal.
 #
 # NOTHING WRITTEN HERE IS A RESEARCH FINDING. Every clinician, NPI, call and outcome is
 # invented; no real person is represented. Every row carries

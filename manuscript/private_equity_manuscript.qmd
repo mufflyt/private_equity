@@ -466,7 +466,7 @@ practice phone line; clustering on phone line rather than clinician; restricting
 address-level SVI linkage; refitting without the SVI covariate; complete-case analysis; repeating
 the primary analyses on all 200 pairs rather than the eligibility-restricted analytic population;
 and restricting eligibility to taxonomy alone. `r tools::toTitleCase(num_word(S$n_sens_amend))` further sensitivity analyses were added by
-statistical analysis plan amendment (approved 2026-12-11) before any outcome data existed: excluding pairs whose
+statistical analysis plan amendment (approved 2026-12-11), specified after data collection was complete and before any outcome analysis by exposure was performed: excluding pairs whose
 control belongs to a large organisation (more than 10 members); adjusting for practice size and
 rural-urban commuting area; and treating PE platform as a cluster (leave-one-platform-out refits
 and a platform-level cluster bootstrap). All tests were two-sided at α = 0.05. The two
@@ -555,7 +555,7 @@ PE-backed practices (interaction IRR `r f2(S$wt_irr)`, 95% CI `r f2(S$wt_lo)` to
 
 @tbl-results presents odds ratios for obtainment and incidence rate ratios for wait time from the
 SAP.lock-specified models, alongside the `r num_word(S$n_sens_pre)` pre-specified sensitivity analyses and the `r num_word(S$n_sens_amend)` added by statistical analysis plan amendment
-(approved 2026-12-11) before any outcome data existed.
+(approved 2026-12-11), specified after data collection was complete and before any outcome analysis by exposure was performed.
 
 # Discussion
 
@@ -594,7 +594,7 @@ t1
 
 ```{r}
 #| label: tbl-results
-#| tbl-cap: !expr paste0("Appointment obtainment, wait time, the ", num_word(S$n_sens_pre), " pre-specified sensitivity analyses, and the ", num_word(S$n_sens_amend), " added by statistical analysis plan amendment (approved 2026-12-11) before any outcome data existed, computed from the fitted models -- not re-derived here.")
+#| tbl-cap: !expr paste0("Appointment obtainment, wait time, the ", num_word(S$n_sens_pre), " pre-specified sensitivity analyses, and the ", num_word(S$n_sens_amend), " added by statistical analysis plan amendment (approved 2026-12-11) after data collection was complete and before any outcome analysis by exposure, computed from the fitted models -- not re-derived here.")
 ci <- function(e, lo, hi) sprintf("%.2f (%.2f-%.2f)", e, lo, hi)
 res <- data.frame(
   Outcome = c("Appointment obtainment (Medicaid only, primary)",
@@ -628,8 +628,8 @@ flextable::flextable(res) |>
 OR, odds ratio (logistic GLMM); IRR, incidence rate ratio (negative binomial GLMM); CI,
 confidence interval. The primary and secondary models are specified in `SAP.lock` and verified
 against it by `gate_sap()` before fitting (`primary_analysis.Rmd`). All `r num_word(S$n_sens)` sensitivity
-analyses (`r num_word(S$n_sens_pre)` pre-specified, `r num_word(S$n_sens_amend)` added by statistical analysis plan amendment approved 2026-12-11 before any
-outcome data existed) are reported regardless of what the primary result shows.
+analyses (`r num_word(S$n_sens_pre)` pre-specified, `r num_word(S$n_sens_amend)` added by statistical analysis plan amendment approved 2026-12-11, specified
+after data collection was complete and before any outcome analysis by exposure was performed) are reported regardless of what the primary result shows.
 
 ```{r}
 #| label: tbl-variance-components

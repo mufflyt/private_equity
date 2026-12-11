@@ -120,8 +120,8 @@ physicians; a sensitivity whose models did not converge is not counted as fitted
 The two primary outcomes, appointment obtainment among Medicaid calls and the
 ownership-by-insurance interaction for wait time, were each tested at alpha 0.05 in the frozen
 plan with no provision for multiplicity. This was recorded as a gap in the first version of this
-appendix and resolved before any outcome existed, by statistical analysis plan amendment (PI,
-2026-12-11): the two primary p-values are Holm-adjusted together. The method and the family are
+appendix and resolved by statistical analysis plan amendment (PI, 2026-12-11), specified
+after data collection was complete and before any outcome analysis by exposure was performed: the two primary p-values are Holm-adjusted together. The method and the family are
 read from the plan by `holm_primaries()`, which refuses a family that differs from the plan's and
 refuses to adjust a single primary when the other is unavailable. Each adjusted p-value is
 reported beside its unadjusted value. Secondary, sensitivity and exploratory results are not
@@ -130,7 +130,7 @@ adjusted.
 ## S4.7a Sensitivity analyses
 
 Ten sensitivity analyses are registered in the plan: seven prespecified and three added by
-amendment before any outcome existed (excluding pairs whose control belongs to an organisation of
+amendment after data collection was complete and before any outcome analysis by exposure was performed (excluding pairs whose control belongs to an organisation of
 more than 10 members; adjusting for practice size and rurality, coded as four USDA ERS 2020 RUCA
 categories; and treating the PE platform as a cluster). Each is fitted from its registered
 formulas and subset for both primary outcomes. After fitting, the analysis compares the

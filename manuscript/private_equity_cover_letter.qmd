@@ -50,9 +50,9 @@ clinics decline new Medicaid patients more often than matched independent practi
 among practices that do schedule Medicaid patients, the wait-time gap between public and
 commercial insurance is wider at private equity-backed clinics.
 
-The manuscript reports a matched-pair design across 26 U.S. states, a pre-specified statistical
-analysis plan frozen before fielding (including seven pre-specified sensitivity analyses, plus three added by statistical analysis plan amendment before any
-outcome data existed), and a
+The manuscript reports a matched-pair design across 26 U.S. states, a statistical analysis plan
+prespecified before fielding (including seven pre-specified sensitivity analyses) and amended,
+with three further sensitivity analyses, after data collection was complete and before any outcome analysis by exposure was performed, and a
 STROBE-compliant reporting checklist submitted alongside this letter. We believe the findings are
 of direct relevance to *Obstetrics & Gynecology*'s readership and to the intensifying federal and
 state scrutiny of health-care consolidation's effect on access to reproductive health care.

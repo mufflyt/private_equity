@@ -1,5 +1,5 @@
 #!/usr/bin/env Rscript
-# SYNTHETIC end-to-end rehearsal of the real analysis, before any outcome exists.
+# SYNTHETIC end-to-end rehearsal of the real analysis, run on synthetic data only.
 #
 #   Rscript dry_run_analysis.R --rehearsal        (or: Rscript rehearsal/run_rehearsal.R)
 #
