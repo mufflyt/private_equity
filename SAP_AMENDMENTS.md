@@ -188,3 +188,5 @@ File metadata, 2026-12-11 (from filesystem metadata only; no file was opened):
    `redcap_records_raw_2026-09-04_1659.csv` and `redcap_records_labels_2026-09-04_1659.csv` are
    2 bytes each (no records returned at that time), alongside a metadata file and a project-info
    file. These were not opened, and the directory was not linked into the certification worktree.
+
+The file's existence on 2026-12-06, before the 2026-12-11 amendments, does not by itself establish that any investigator had access to or knowledge of call outcomes. The PI's dated confirmations are recorded separately above as the PI's own statements.
