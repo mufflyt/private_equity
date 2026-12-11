@@ -99,30 +99,35 @@ test_that("adversarial: the frozen reference covers exactly the pool-derived fie
   expect_length(setdiff(from_pool, fr$npi), 0L)
 })
 
-test_that("adversarial: no reconstruction may take coordinates from a package dataset", {
-  # The matcher must resolve coordinates through its own normalised gazetteer, and any future
-  # reconstruction of the fielded cohort must join the frozen file instead. This pins the
-  # first half; the second is a procedure, recorded in PROVENANCE.md.
+test_that("adversarial: coordinates come through one geocoder, never a raw package object", {
+  # The matcher resolves coordinates through get_coords() -> geocode_city_state() in
+  # R/pe_helpers.R (mysterycall_geocode_city_state() plus MANUAL_COORDS), which was verified
+  # identical to the old normalised-gazetteer lookup on all 31,909 gazetteer keys. Any future
+  # reconstruction of the fielded cohort must still join the frozen file instead; that half is
+  # a procedure, recorded in PROVENANCE.md.
   psm <- readLines(p("build_matched_control_group_psm.R"), warn = FALSE)
-  expect_true(any(grepl("normalize_gazetteer(lat_long_raw, full_to_abbrev)", psm, fixed = TRUE)),
-              info = "the package dataset must pass through the normalisation boundary")
-  expect_false(any(grepl("lat_long_ref <- city_state_to_lat_long", psm, fixed = TRUE)),
+  code <- psm[!grepl("^\\s*#", psm)]
+  expect_true(any(grepl("get_coords(", code, fixed = TRUE)))
+  expect_false(any(grepl("city_state_to_lat_long", code, fixed = TRUE)),
                info = "the raw package object must not be used as the lookup reference")
+  helpers <- readLines(p("R", "pe_helpers.R"), warn = FALSE)
+  expect_true(any(grepl("mysterycall::mysterycall_geocode_city_state(", helpers, fixed = TRUE)))
 })
 
 test_that("adversarial: no coordinate access can succeed by partial matching", {
-  # `$lat` silently partial-matched a `latitude` column across a schema change. A data frame
-  # with only `latitude` must now error rather than quietly returning the wrong-named column.
+  # `$lat` silently partial-matched a `latitude` column across a schema change. The shared
+  # get_coords() must index with [[ ]], never $.
   g <- data.frame(city = "X", state = "AL", latitude = 1, longitude = 2)
   expect_null(g[["lat"]])
   expect_equal(g$lat, 1)                     # this is the hazard: `$` resolves it
-  psm <- readLines(p("build_matched_control_group_psm.R"), warn = FALSE)
-  body <- psm[grep("^get_coords <- function", psm):
-                (grep("^get_coords <- function", psm) + 25)]
-  expect_false(any(grepl("\\$lat\\b|\\$long\\b", body)),
+  helpers <- readLines(p("R", "pe_helpers.R"), warn = FALSE)
+  i <- grep("^get_coords <- function", helpers)
+  expect_length(i, 1L)
+  body <- helpers[i:(i + 4L)]
+  expect_false(any(grepl("\\$lat\\b|\\$lon\\b|\\$long\\b", body)),
                info = "get_coords() must index coordinates with [[ ]], never $")
-  expect_true(any(grepl('match_row[["lat"]][1]', body, fixed = TRUE)))
-  expect_true(any(grepl('match_row[["long"]][1]', body, fixed = TRUE)))
+  expect_true(any(grepl('g[["lat"]]', body, fixed = TRUE)))
+  expect_true(any(grepl('g[["lon"]]', body, fixed = TRUE)))
 })
 
 test_that("adversarial: the normalisation boundary rejects a schema it cannot resolve", {

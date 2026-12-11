@@ -178,3 +178,31 @@ Three levels, distinguished because they mean different things:
 Finding C belongs to publication readiness and to the cohort decision. Finding B belongs to
 publication readiness alone: it does not invalidate the 459-pair run, but it does mean the
 phrase "fully reproducible" cannot be used of this cohort without disclosure.
+
+---
+
+## NPI matcher: Python superseded by R/match_providers.R (2026-12-09)
+
+`match_all_providers.py` and `nppes_matcher.py` are superseded for NPI matching by
+`R/match_providers.R`, built on `mysterynpi`. The Python files are kept, with a header saying
+so, because the existing roster was produced by them. Defects in the Python logic and how the R
+version handles each:
+
+| Python behaviour | R behaviour |
+|---|---|
+| Tied scores went to whichever NPPES result came first | Two or more eligible NPIs at the top score: `ambiguous: tied candidates`, no NPI |
+| A score-0 (name only) candidate was accepted | Refused (`name-only match`); a candidate must also corroborate the stated state |
+| Empty in-state search retried nationwide | `nppes_query()` requires a state and never drops it; one request per name |
+| No middle, nickname, suffix or checksum test | `middle_agreement`, `nickname_agreement`, `suffix_agreement`, `npi_luhn_ok` |
+| `MEDICAL` / `OSTEOPATHIC` read as MD / DO | `physician_degree()` reads degree tokens only |
+| Mid-levels excluded by keyword lists | `is_physician_record()` (taxonomy first, then credential) plus `MIDLEVEL_CREDENTIALS` on the roster name |
+| Two roster people could take one NPI | `resolve_contested()` uses `award_contested(policy = "strict_dominance")` |
+
+Public functions: `parse_roster_name()`, `score_candidates()`, `decide_match()`,
+`resolve_contested()`, `nppes_query()`, `nppes_results_to_candidates()`,
+`fetch_nppes_candidates()`, `match_provider()`. All but the fetch are pure and tested offline in
+`tests/testthat/test-match-providers.R`.
+
+No saved NPPES candidate or result files exist in the repository (`discovered_providers.json`
+and the raw API responses were never committed), so old and new decisions could not be compared
+on real data. Re-matching the roster needs a network run of `match_provider()`.

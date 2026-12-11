@@ -40,8 +40,12 @@ test_that("BVA: npi_key strips only a float suffix, never a real digit", {
   expect_equal(npi_key("1003038688.00"), "1003038688")
   expect_equal(npi_key("1003038688"), "1003038688")
   expect_equal(npi_key("  1003038688.0  "), "1003038688")
-  expect_equal(npi_key("10030386880"), "10030386880",
-               info = "a trailing zero that is part of the NPI must survive")
+  # Eleven digits cannot be an NPI. The old key returned it unchanged; canon_npi() returns NA
+  # so it can never join. Either way the trailing digit is never stripped into a valid key.
+  expect_true(is.na(npi_key("10030386880")),
+              info = "an 11-digit value is not an NPI and must not become one")
+  expect_false(identical(npi_key("10030386880"), "1003038688"),
+               info = "a trailing zero that is part of the value must never be stripped")
 })
 
 test_that("BVA: key builders accept zero-row input without erroring", {

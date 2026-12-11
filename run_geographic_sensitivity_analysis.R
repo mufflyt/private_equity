@@ -25,57 +25,12 @@ if (!file.exists(calling_sheet_path) || !file.exists(study_db_path)) {
 sheet200 <- read_csv(calling_sheet_path, show_col_types = FALSE)
 
 # 1. Calculate distances for all 200 pairs
-# Gazetteer access goes through normalize_gazetteer() (R/pe_helpers.R), never through
-# direct column access: the previous version read lat_long_ref$latitude/$longitude, which
-# returned NULL once mysterycall renamed the columns to lat/long and degraded every
-# coordinate silently -- the failure mode normalize_gazetteer() exists to make impossible.
-data(city_state_to_lat_long, package = "mysterycall")
-lat_long_ref <- normalize_gazetteer(city_state_to_lat_long, STATE_ABB_BY_NAME)
-lat_long_ref$city_upper  <- lat_long_ref$city
-lat_long_ref$state_upper <- lat_long_ref$state
-lat_long_ref <- lat_long_ref[!is.na(lat_long_ref$state_upper), ]
-lat_long_ref <- lat_long_ref[!duplicated(paste(lat_long_ref$city_upper, lat_long_ref$state_upper, sep="_")), ]
-
-# Manual overrides helper
-manual_coords <- list(
-  "COMMERCE TWP_MI" = c(42.5906, -83.4913),
-  "VILLAGE OF PALMETTO BAY_FL" = c(25.6212, -80.3203),
-  "EAST WINDSOR_NJ" = c(40.2646, -74.5204),
-  "LAKE WORTH_FL" = c(26.6159, -80.0564),
-  "PENN VALLEY_PA" = c(40.0215, -75.2599),
-  "ABINGTON_PA" = c(40.1209, -75.1182),
-  "MILLBURN_NJ" = c(40.7262, -74.3251),
-  "OCEAN_NJ" = c(40.2373, -74.0304),
-  "SOMERS POINT_NJ" = c(39.3134, -74.5988),
-  "BRIDGEWATER_NJ" = c(40.5937, -74.6224),
-  "RED BANK_NJ" = c(40.3471, -74.0643),
-  "WILKES BARRE_PA" = c(41.2459, -75.8812),
-  "RIVER EDGE_NJ" = c(40.9287, -74.0254),
-  "HOWELL_NJ" = c(40.1693, -74.2215),
-  "TOMS RIVER_NJ" = c(39.9537, -74.1979)
-)
-
-get_coords <- function(city, state) {
-  city_clean <- toupper(trimws(city))
-  state_clean <- toupper(trimws(state))
-  key <- paste0(city_clean, "_", state_clean)
-  if (key %in% names(manual_coords)) return(manual_coords[[key]])
-  match_row <- lat_long_ref[lat_long_ref$city_upper == city_clean & lat_long_ref$state_upper == state_clean, ]
-  if (nrow(match_row) > 0) return(c(match_row[["lat"]][1], match_row[["long"]][1]))
-  # No fabricated default. This function previously returned the geographic center of the
-  # US for unresolvable cities, which means a pair whose city was missing got a REAL-looking
-  # distance to Kansas and was included in or excluded from the 5-mile/3-mile caliper
-  # subsets on a fiction. Unresolvable is NA, and the count is reported below.
-  return(c(NA, NA))
-}
-
-# geosphere::distHaversine() with the same spherical radius (3959 miles) the hand-rolled
-# version used -- verified numerically identical to machine precision. geosphere takes
-# (lon, lat) pairs.
-dist_miles <- function(lat1, lon1, lat2, lon2) {
-  if (any(is.na(c(lat1, lon1, lat2, lon2)))) return(NA_real_)
-  geosphere::distHaversine(c(lon1, lat1), c(lon2, lat2), r = 3959)
-}
+# Coordinates: get_coords() in R/pe_helpers.R (mysterycall_geocode_city_state() plus the
+# study's MANUAL_COORDS overrides; one copy instead of a local gazetteer adapter here).
+# Distance: mysterycall::mysterycall_haversine_miles(), radius 3959 miles. A missing
+# coordinate gives NA (not Inf, not 0), which is what a reported distance needs: the pair
+# surfaces in the unresolved count below and drops out of every caliper subset.
+dist_miles <- mysterycall::mysterycall_haversine_miles
 
 # Split into PE and Control
 pe_df <- sheet200 %>% filter(PE_or_Not == "PE")

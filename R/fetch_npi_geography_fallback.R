@@ -14,27 +14,33 @@
 # Addresses with no NPPES street at all (status "no_nppes") are left NA -- there
 # is nothing to geocode. Honest missingness is preserved for any true failure.
 #
+# Vintage: Census2020_Current, the same as the primary pass (this script used
+# Current_Current, a third vintage, before 2026-12). Connecticut tracts from either vintage
+# are converted to ACS 2022 planning-region GEOIDs at the join (R/replace_fake_covariates.R).
+#
 # In/out: data/covariates/npi_geography.csv  (updated in place)
 # =============================================================================
 
 suppressPackageStartupMessages({library(httr); library(jsonlite)})
 options(stringsAsFactors = FALSE, timeout = 120)
+source("R/pe_helpers.R")
+
+# Nominatim's usage policy asks for an identifying User-Agent. Identify the project, never a
+# person: no personal email address belongs in a request header sent to a third party.
+NOMINATIM_UA <- "private-equity-access-study/1.0"
 
 path <- "data/covariates/npi_geography.csv"
 g <- read.csv(path, colClasses = "character")
 
-strip_unit <- function(s) {
-  s <- gsub("(?i)\\b(ste|suite|apt|unit|rm|room|fl|floor|#)\\b.*$", "", s, perl = TRUE)
-  s <- gsub("#.*$", "", s)                      # bare "# LIFTER1"
-  trimws(gsub("\\s+", " ", s))
-}
+# Unit/suite stripping is street_sans_unit() (R/pe_helpers.R, mysterycall's street key).
+strip_unit <- street_sans_unit
 
 # --- Stage A: Census one-line geocoder on the cleaned street -----------------
 census_oneline <- function(street, city, state, zip) {
   addr <- paste0(street, ", ", city, ", ", state, " ", zip)
   r <- tryCatch(GET("https://geocoding.geo.census.gov/geocoder/geographies/onelineaddress",
     query = list(address = addr, benchmark = "Public_AR_Current",
-                 vintage = "Current_Current", format = "json", layers = "Census Tracts")),
+                 vintage = "Census2020_Current", format = "json", layers = "Census Tracts")),
     error = function(e) NULL)
   if (is.null(r) || http_error(r)) return(NULL)
   m <- tryCatch(content(r, "parsed")$result$addressMatches, error = function(e) NULL)
@@ -49,7 +55,7 @@ nominatim_latlon <- function(street, city, state, zip) {
   q <- paste0(strip_unit(street), ", ", city, ", ", state, " ", zip, ", USA")
   r <- tryCatch(GET("https://nominatim.openstreetmap.org/search",
     query = list(q = q, format = "json", limit = 1, countrycodes = "us"),
-    add_headers(`User-Agent` = "grace-ent-research/1.0 (tyler.muffly@dhha.org)")),
+    add_headers(`User-Agent` = NOMINATIM_UA)),
     error = function(e) NULL)
   Sys.sleep(1.1)                                # Nominatim: <=1 req/sec
   if (is.null(r) || http_error(r)) return(NULL)
@@ -60,7 +66,7 @@ nominatim_latlon <- function(street, city, state, zip) {
 census_coords <- function(lat, lon) {
   r <- tryCatch(GET("https://geocoding.geo.census.gov/geocoder/geographies/coordinates",
     query = list(x = lon, y = lat, benchmark = "Public_AR_Current",
-                 vintage = "Current_Current", format = "json", layers = "Census Tracts")),
+                 vintage = "Census2020_Current", format = "json", layers = "Census Tracts")),
     error = function(e) NULL)
   if (is.null(r) || http_error(r)) return(NULL)
   geo <- tryCatch(content(r, "parsed")$result$geographies$`Census Tracts`[[1]],

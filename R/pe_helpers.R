@@ -10,7 +10,10 @@
 # NPI is written as "1003038688.0" in pe_obgyn_study_database.csv but "1003038688" in
 # the calling sheets, because pandas wrote a float column. Joining on the raw value
 # silently matches nothing, which is the failure mode this exists to prevent.
-npi_key <- function(x) sub("\\.0+$", "", trimws(as.character(x)))
+# Delegated to mufflyaccess::canon_npi(), which strips the float suffix the same way and
+# additionally returns NA for anything that cannot be an NPI (11+ digits, letters,
+# scientific notation, a real fractional part), so a malformed value can never join.
+npi_key <- function(x) mufflyaccess::canon_npi(x, verbose = FALSE)
 
 # The dialed number, reduced to its last 10 digits. Anything shorter than 10 digits is
 # not a dialable US number and returns NA rather than a truncated key, so that two
@@ -37,24 +40,30 @@ coalesce_cols <- function(df, cols) {
   out
 }
 
-# Mirrors get_address_key() in build_matched_control_group_psm.R: same source priority
-# and same suite-stripping regex, so office de-duplication agrees with the office_id
-# assigned during matching. Returns NA when any component is missing, so that two
-# unknown addresses never collide.
+# Street line with unit/suite/floor/department designators removed, via mysterycall's
+# canonical street key (which also abbreviates USPS suffixes and directionals, so
+# "100 North Main Street Suite 4" and "100 N Main St" give the same street). This is the
+# one suite stripper for the repo: address_key() below, build_svi_covariate.R and
+# R/fetch_npi_geography_fallback.R all call it. Blank or NA input returns "".
+street_sans_unit <- function(s) {
+  vapply(as.character(s), function(a) {
+    n <- mysterycall::mysterycall_street_address_key(a)$normalized
+    if (is.na(n)) "" else n
+  }, character(1), USE.NAMES = FALSE)
+}
+
+# Office key used by both office_id assignment (build_matched_control_group_psm.R) and
+# office de-duplication, so the two agree by construction. Source priority: scraped, then
+# NPPES, then DAC address. Returns NA when any component is missing, so that two unknown
+# addresses never collide. The street is word-anchored by street_sans_unit(), so FL never
+# swallows FLAGLER and UNIT never swallows UNITY.
 address_key <- function(df) {
   adr  <- coalesce_cols(df, c("Scraped Address", "NPPES Address 1", "DAC Address 1"))
   city <- coalesce_cols(df, c("DAC City", "NPPES City"))
   st   <- coalesce_cols(df, c("DAC State", "NPPES State", "Input State"))
   zip  <- coalesce_cols(df, c("DAC Zip", "NPPES Zip"))
 
-  # Suite designators must be removed BEFORE separators are collapsed. Stripping
-  # punctuation first destroys the word boundaries, after which "FL" matches the start
-  # of FLAGLER and the greedy [0-9A-Z]* consumes the rest of the street name, silently
-  # merging unrelated offices. Anchor on whole words while the gaps still exist.
-  adr_up    <- gsub("[^A-Z0-9]+", " ", toupper(ifelse(is.na(adr), "", adr)))
-  adr_up    <- gsub("\\b(SUITES|SUITE|STES|STE|UNIT|APT|FLOOR|FL|ROOM|RM|NUMBER|NO|DEPT|BLDG|BUILDING)\\b *[0-9A-Z]*",
-                    "", adr_up)
-  adr_clean <- gsub("[^A-Z0-9]", "", adr_up)
+  adr_clean  <- gsub("[^A-Z0-9]", "", street_sans_unit(ifelse(blank(adr), NA, adr)))
   city_clean <- gsub("[^A-Z0-9]", "", toupper(ifelse(is.na(city), "", city)))
   zip_clean  <- substr(gsub("\\D", "", sub("\\..*$", "", ifelse(is.na(zip), "", zip))), 1, 5)
 
@@ -147,91 +156,53 @@ record_output_provenance <- function(output, sources, generated_by, status,
   invisible(rows)
 }
 
-# The REDCap `transfers` field is a dropdown, not a raw count: 1 = "No transfers", 2 = "One
-# transfer", 3 = "Two transfers", 4 = "More than two transfers". Treating the stored value as
-# the count itself is off by one for every row. A raw count of 3 and "more than two" are not
-# distinguishable from this field alone, so 4 is capped at 3 rather than guessed, with an
-# explicit censoring flag so a downstream analysis can tell the two apart if it needs to.
+# The REDCap `transfers` dropdown is decoded by mysterycall::mysterycall_decode_redcap_transfers()
+# (codes 1-4 or their labels -> 0, 1, 2, 3 = "3 or more", plus a censoring flag). The local
+# copy that lived here read labelled exports as NA; it was removed in favour of the package.
+
+
+# ------------------------------------------------------------------ city/state coordinates
 #
-# @return a data.frame with `transfers` (0, 1, 2, or 3 = "3 or more") and `transfers_censored`
-#   (TRUE where the true count could be higher than the reported 3).
-decode_redcap_transfers <- function(x) {
-  v <- suppressWarnings(as.integer(x))
-  if (any(!is.na(v) & !(v %in% 1:4)))
-    stop("transfers has value(s) outside the documented 1-4 dropdown range.", call. = FALSE)
-  data.frame(transfers = pmin(v - 1L, 3L), transfers_censored = !is.na(v) & v == 4L)
-}
-
-
-# ------------------------------------------------------------------ gazetteer
+# Coordinates for a city + two-letter state come from mysterycall_geocode_city_state(), which
+# reads the package's bundled city_state_to_lat_long table, plus this study's manual
+# overrides for places the table misses. One copy of the overrides, here, instead of the
+# three hand-copied get_coords()/manual_coords blocks the matcher and both distance scripts
+# carried. Verified identical to those copies on all 31,909 gazetteer keys.
 #
-# normalize_gazetteer() is the shared, fail-loud version of the schema adapter the matching
-# pipeline documents inline in build_matched_control_group_psm.R. It exists because
-# mysterycall's city_state_to_lat_long dataset has shipped under two schemas (full state
-# names with latitude/longitude columns; state abbreviations with lat/long columns), and
-# `$` partial matching silently rescues the wrong column for months before anyone notices.
-# Everything downstream of this function sees exactly four columns -- city, state, lat,
-# long -- whatever the package happens to ship. It errors rather than guesses.
-#
-# state_map: named character vector mapping full state names to two-letter abbreviations,
-# used only when the gazetteer's state column is not already abbreviated. Base R's
-# state.abb/state.name cover the 50 states; DC/PR/VI must be added by the caller.
+# Two package quirks are handled here rather than at every call site:
+#   * mysterycall 1.7.0 finds its dataset with get(..., envir = asNamespace("mysterycall")),
+#     which only succeeds when the package is attached, so it is attached on first use.
+#   * the table carries one row with a missing city (NJ); a missing or literal "NA" city
+#     would otherwise match it and receive a real-looking coordinate. A blank city is NA.
+MANUAL_COORDS <- data.frame(
+  city  = c("COMMERCE TWP", "VILLAGE OF PALMETTO BAY", "EAST WINDSOR", "LAKE WORTH",
+            "PENN VALLEY", "ABINGTON", "MILLBURN", "OCEAN", "SOMERS POINT", "BRIDGEWATER",
+            "RED BANK", "WILKES BARRE", "RIVER EDGE", "HOWELL", "TOMS RIVER"),
+  state = c("MI", "FL", "NJ", "FL", "PA", "PA", "NJ", "NJ", "NJ", "NJ", "NJ", "PA", "NJ", "NJ", "NJ"),
+  lat   = c(42.5906, 25.6212, 40.2646, 26.6159, 40.0215, 40.1209, 40.7262, 40.2373, 39.3134,
+            40.5937, 40.3471, 41.2459, 40.9287, 40.1693, 39.9537),
+  lon   = c(-83.4913, -80.3203, -74.5204, -80.0564, -75.2599, -75.1182, -74.3251, -74.0304,
+            -74.5988, -74.6224, -74.0643, -75.8812, -74.0254, -74.2215, -74.1979),
+  stringsAsFactors = FALSE
+)
 
-#' Reduce any gazetteer schema to the pipeline contract: city, state, lat, long.
-normalize_gazetteer <- function(g, state_map) {
-  pick <- function(cands, what) {
-    hit <- cands[cands %in% names(g)]
-    if (!length(hit)) {
-      stop(sprintf(paste0("Gazetteer has no %s column. Looked for: %s. Found: %s.\n",
-                          "  The dependency's schema changed; extend normalize_gazetteer() ",
-                          "rather than\n  relying on partial matching."),
-                   what, paste(cands, collapse = ", "), paste(names(g), collapse = ", ")),
-           call. = FALSE)
-    }
-    g[[hit[1]]]
-  }
-
-  raw_state <- pick(c("state", "state_abbrev", "STATE"), "state")
-  out <- data.frame(
-    city  = toupper(trimws(pick(c("city", "CITY"), "city"))),
-    state = ifelse(nchar(trimws(raw_state)) == 2L, toupper(trimws(raw_state)),
-                   unname(state_map[raw_state])),
-    lat   = as.numeric(pick(c("lat", "latitude", "LAT"), "latitude")),
-    long  = as.numeric(pick(c("long", "longitude", "lon", "lng", "LONG"), "longitude")),
-    stringsAsFactors = FALSE
-  )
-  stopifnot(identical(names(out), c("city", "state", "lat", "long")))
-
-  # Rows with a missing city, state or coordinate cannot match anything, but they are not
-  # inert: an NA in the city column makes `df$city == x` evaluate to NA for that row, and
-  # R's `[` then emits a phantom all-NA row at that position for EVERY lookup. The shipped
-  # gazetteer carries exactly one NA-city row (position 17,364 of 31,909); because the
-  # phantom sorted ahead of any real match sitting later in the table, every city past
-  # that row silently resolved to NA coordinates even though its row was present. Drop
-  # them here, once, so no call site has to remember this again.
-  unusable <- is.na(out$city) | !nzchar(out$city) | is.na(out$state) | !nzchar(out$state) |
-              is.na(out$lat) | is.na(out$long)
-  if (any(unusable)) {
-    message(sprintf("normalize_gazetteer: dropping %d row(s) with missing city/state/coordinates",
-                    sum(unusable)))
-    out <- out[!unusable, , drop = FALSE]
-  }
-
-  if (nrow(out) == 0L) {
-    stop("Geocoding gazetteer is empty after normalisation: every row was dropped. ",
-         "Check that the gazetteer's state column and state_map use the same vocabulary.")
-  }
+geocode_city_state <- function(city, state) {
+  if (!"package:mysterycall" %in% search())
+    suppressPackageStartupMessages(attachNamespace("mysterycall"))
+  city <- as.character(city)
+  out <- mysterycall::mysterycall_geocode_city_state(city, as.character(state),
+                                                     overrides = MANUAL_COORDS)
+  no_city <- is.na(city) | !nzchar(trimws(city)) | toupper(trimws(city)) %in% c("NA", "N/A", "NAN")
+  out$lat[no_city] <- NA_real_
+  out$lon[no_city] <- NA_real_
   out
 }
 
-# Base R's state.name/state.abb cover the 50 states; the cohort also draws on DC and the
-# territories, which base R omits. Built once here rather than re-typed in every script
-# that geocodes -- the hand-copied 52-entry tables in calculate_pair_distances.R and
-# build_matched_control_group_psm.R had already drifted into two different orderings.
-STATE_ABB_BY_NAME <- c(setNames(state.abb, state.name),
-                       "District of Columbia" = "DC",
-                       "Puerto Rico" = "PR",
-                       "Virgin Islands" = "VI")
+# Scalar form used by the matching loop and the distance scripts: c(lat, lon), NA if unknown.
+get_coords <- function(city, state) {
+  g <- geocode_city_state(city, state)
+  c(g[["lat"]], g[["lon"]])
+}
 
 
 # ------------------------------------------------------------------ time zones

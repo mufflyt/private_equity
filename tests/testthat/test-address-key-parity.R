@@ -3,15 +3,19 @@
 # every address in the study database, or office_id and the de-dup blocking disagree
 # about what counts as one office.
 
-test_that("semantic: the PSM script's address key agrees with R/pe_helpers.R", {
+test_that("semantic: the PSM script's address key IS R/pe_helpers.R's address_key()", {
+  # The drift this file was written against (two hand-synced suite regexes) is now impossible
+  # by construction: the matcher calls the shared helper and carries no regex of its own.
   src <- readLines(testthat::test_path("..", "..", "build_matched_control_group_psm.R"))
-  rx  <- grep("SUITES\\|SUITE\\|STES\\|STE", src, value = TRUE)
-  expect_true(length(rx) >= 1L,
-              info = "PSM script must still contain a suite-stripping step")
-  expect_true(all(grepl("\\\\\\\\b", rx)),
-              info = "PSM suite regex must be word-anchored, or FL swallows FLAGLER")
-  expect_false(any(grepl("\\[\\^A-Z0-9\\], *\"\", *toupper\\(adr\\)", src)),
-               info = "punctuation must not be stripped before suite designators")
+  code <- src[!grepl("^\\s*#", src)]
+  expect_true(any(grepl("address_key <- address_key(pe_matched_all)", code, fixed = TRUE)),
+              info = "office_id must be keyed by the shared address_key()")
+  expect_false(any(grepl("get_address_key", code, fixed = TRUE)),
+               info = "the private copy of the office key must not come back")
+  expect_false(any(grepl("SUITES|SUITE|STES|STE", code, fixed = TRUE)),
+               info = "no private suite regex: suite stripping lives in mysterycall")
+  helpers <- readLines(testthat::test_path("..", "..", "R", "pe_helpers.R"))
+  expect_true(any(grepl("mysterycall::mysterycall_street_address_key", helpers, fixed = TRUE)))
 })
 
 test_that("adversarial: PSM seeds its office sampling once, not per iteration", {

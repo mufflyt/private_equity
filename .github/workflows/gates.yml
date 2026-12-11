@@ -51,6 +51,8 @@ jobs:
             any::yaml
             Deriv@4.2.0
             github::mufflyt/mysterycall
+            github::mufflyt/mufflyaccess
+            github::mufflyt/mysterynpi
             github::mufflyt/researchpaths
       - name: blocking gates (data-independent subset)
         timeout-minutes: 15

@@ -11,6 +11,11 @@
 #
 # Output columns: NPI, street, city, state, zip5, state_fips, county_fips,
 #                 tract_geoid, status
+#
+# tract_geoid is on Census 2020 boundaries (needed for SVI 2022). For Connecticut that
+# means the old county-based codes (09001-09015); ACS 2022 tables key CT by planning region
+# (09110-09190). Do not convert here: the raw geocoder output is kept, and the conversion
+# (mufflyaccess::ct_tract_to_planning_region) happens where tracts are joined to ACS.
 # =============================================================================
 
 suppressPackageStartupMessages({library(httr); library(jsonlite)})

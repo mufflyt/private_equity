@@ -296,47 +296,25 @@ key_join_index <- function(x, table, min_match = 1.0, label = "join", key_fun = 
 
 # ---------------------------------------------------------------------------- SAP lock
 
-read_sap <- function(path = file.path(GATE_ROOT, "SAP.lock")) {
+# The plan reader, the formula gate and the hash are mysterycall's (mysterycall_read_sap(),
+# mysterycall_gate_sap(), mysterycall_sap_hash()); these wrappers only supply this repo's
+# default path. read_sap() now also VERIFIES the recorded hash, so an edited plan fails at
+# read time rather than only in the blocking runner.
+#
+# mysterycall_sap_hash() hashes the file text (every line except the "# sha256 =" line, each
+# newline-terminated), not a serialized R object as the local sap_hash() did, so the hash
+# recorded before 2026-12 does not verify under it. SAP.lock was re-hashed with the package
+# function when this delegation landed; the plan body is unchanged.
+read_sap <- function(path = file.path(GATE_ROOT, "SAP.lock"), verify = TRUE) {
   if (!file.exists(path)) gate_fail("sap", "No frozen SAP at ", path)
-  ln <- readLines(path, warn = FALSE)
-  ln <- ln[!grepl("^\\s*#", ln) & nzchar(trimws(ln))]
-  k <- trimws(sub("=.*$", "", ln))
-  v <- trimws(sub("^[^=]*=", "", ln))
-  stats::setNames(as.list(v), k)
-}
-
-norm_formula <- function(f) {
-  s <- if (inherits(f, "formula")) paste(deparse(f), collapse = " ") else as.character(f)
-  gsub("\\s+", " ", trimws(s))
+  mysterycall::mysterycall_read_sap(path, verify = verify)
 }
 
 #' Gate 4. The model about to be fitted must be the model the plan names.
-#'
-#' @param formula the formula being fitted
-#' @param key     the SAP key prefix, e.g. "waittime_primary"
-#' @param family  optional family name to check
 gate_sap <- function(formula, key, family = NULL, sap = read_sap()) {
-  fk <- paste0(key, "_formula")
-  if (is.null(sap[[fk]])) gate_fail("sap", "SAP.lock has no entry '", fk, "'")
-  want <- norm_formula(sap[[fk]])
-  got  <- norm_formula(formula)
-  if (!identical(want, got)) {
-    gate_fail("sap",
-              "The model does not match the frozen analysis plan.\n",
-              "    plan: ", want, "\n",
-              "    code: ", got,
-              "\n\n  If the plan should change, amend SAP.lock, record the reason in its ",
-              "amendments block,\n  and regenerate its hash. Do not edit the plan to match ",
-              "an exploratory model.")
-  }
-  if (!is.null(family)) {
-    wf <- sap[[paste0(key, "_family")]]
-    if (!is.null(wf) && !identical(trimws(wf), trimws(as.character(family)))) {
-      gate_fail("sap", key, " family: plan says ", wf, ", code uses ", family)
-    }
-  }
+  term <- mysterycall::mysterycall_gate_sap(formula, key, family = family, sap = sap)
   gate_pass("sap", sprintf("%s matches the frozen plan", key))
-  invisible(sap[[paste0(key, "_estimand")]])
+  invisible(term)
 }
 
 #' Every assumed magnitude must cite a source.
@@ -356,17 +334,7 @@ gate_sourced_constants <- function(sap = read_sap()) {
   gate_pass("constants", sprintf("%d assumed magnitude(s) sourced", length(consts)))
 }
 
-sap_hash <- function(path = file.path(GATE_ROOT, "SAP.lock")) {
-  body <- readLines(path, warn = FALSE)
-  body <- body[!grepl("^# *sha256", body)]
-  if (requireNamespace("digest", quietly = TRUE)) {
-    digest::digest(paste(body, collapse = "\n"), algo = "sha256")
-  } else {
-    tf <- tempfile(); writeLines(body, tf)
-    on.exit(unlink(tf))
-    sub(" .*$", "", system(sprintf("shasum -a 256 %s", shQuote(tf)), intern = TRUE))
-  }
-}
+sap_hash <- function(path = file.path(GATE_ROOT, "SAP.lock")) mysterycall::mysterycall_sap_hash(path)
 
 sap_write_hash <- function(path = file.path(GATE_ROOT, "SAP.lock")) {
   h <- sap_hash(path)
@@ -461,6 +429,13 @@ gate_tract_geoid_vintage <- function(left, right, left_col = "tract_geoid",
               "'Census2020_Current' / the ACS survey year) before\n  treating this as a coverage ",
               "problem to patch over.")
   }
+  # Per state as well: one lost state hides under a healthy overall rate. Connecticut's 2022
+  # relabel (counties -> planning regions) dropped every CT clinician at 97.4% overall
+  # overlap. Convert CT GEOIDs with mufflyaccess::ct_tract_to_planning_region() first.
+  tryCatch(mufflyaccess::assert_tract_geoid_coverage(
+             data.frame(g = l), data.frame(g = r), left_col = "g", right_col = "g",
+             min_overlap = min_overlap, context = label),
+           error = function(e) gate_fail(label, conditionMessage(e)))
   gate_pass(label, sprintf("%.1f%% GEOID overlap (%d distinct)", 100 * overlap, length(unique(l))))
 }
 
@@ -478,46 +453,15 @@ gate_tract_geoid_vintage <- function(left, right, left_col = "tract_geoid",
 #' is scientifically correct for a given scenario -- that is an estimand choice made at the call
 #' site, not something a generic integrity check can decide. It only checks that whatever
 #' denominator a row claims is the one its own other columns imply.
+# Delegated to mysterycall::mysterycall_gate_power_curve() (finite power in [0,1], physicians =
+# 2 x pairs, calls = arms x physicians); this wrapper only supplies this repo's column names.
 gate_power_curve_integrity <- function(df, pairs_col = "Pairs", physicians_col = "Physicians",
                                        calls_col = "Total_Calls", power_col = "Power",
                                        arms = 2L, label = "power curve") {
-  need <- c(pairs_col, physicians_col, calls_col, power_col)
-  miss <- setdiff(need, names(df))
-  if (length(miss)) gate_fail(label, "missing column(s): ", paste(miss, collapse = ", "))
-
-  p <- suppressWarnings(as.numeric(df[[power_col]]))
-  bad_finite <- which(!is.finite(p))
-  if (length(bad_finite)) {
-    gate_fail(label, sprintf("%d row(s) have non-finite %s (NA/NaN/Inf); row(s): %s",
-                             length(bad_finite), power_col, paste(bad_finite, collapse = ", ")),
-              "\n\n  A silently failed model fit looks like a missing value here, not an error. ",
-              "Trace which\n  simulation produced it before trusting any power number in the ",
-              "same table.")
-  }
-  bad_range <- which(p < 0 | p > 1)
-  if (length(bad_range)) {
-    gate_fail(label, sprintf("%d row(s) have %s outside [0,1]: %s",
-                             length(bad_range), power_col,
-                             paste(sprintf("%.4f", p[bad_range]), collapse = ", ")))
-  }
-
-  physicians <- suppressWarnings(as.numeric(df[[physicians_col]]))
-  pairs      <- suppressWarnings(as.numeric(df[[pairs_col]]))
-  calls      <- suppressWarnings(as.numeric(df[[calls_col]]))
-  want_phys  <- 2 * pairs
-  bad_phys   <- which(abs(physicians - want_phys) > 1e-8)
-  if (length(bad_phys)) {
-    gate_fail(label, sprintf("%d row(s): %s != 2 x %s (1 PE + 1 control per pair); row(s): %s",
-                             length(bad_phys), physicians_col, pairs_col,
-                             paste(bad_phys, collapse = ", ")))
-  }
-  want_calls <- arms * physicians
-  bad_calls  <- which(abs(calls - want_calls) > 1e-8)
-  if (length(bad_calls)) {
-    gate_fail(label, sprintf("%d row(s): %s != %d x %s (%d insurance arm(s) per physician); row(s): %s",
-                             length(bad_calls), calls_col, arms, physicians_col, arms,
-                             paste(bad_calls, collapse = ", ")))
-  }
+  mysterycall::mysterycall_gate_power_curve(df, pairs_col = pairs_col,
+                                            physicians_col = physicians_col,
+                                            calls_col = calls_col, power_col = power_col,
+                                            per_unit = 2, arms = arms)
   gate_pass(label, sprintf("%d row(s) finite, in-range, and arithmetic-consistent", nrow(df)))
 }
 

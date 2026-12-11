@@ -67,7 +67,10 @@ acc <- list()
 for (st in states) { acc[[st]] <- pull_state(st); cat("  ", st, "\n") }
 d <- do.call(rbind, acc)
 
-safe_pct <- function(num, den) ifelse(den > 0, round(100 * num / den, 1), NA_real_)
+# mufflyaccess::safe_pct_manu() rounds to 1 decimal and returns NA for a zero or missing
+# denominator. It would return a percentage for a negative denominator, which no ACS count
+# can be (a negative value is a Census sentinel), so non-positive denominators stay NA.
+safe_pct <- function(num, den) mufflyaccess::safe_pct_manu(num, ifelse(den > 0, den, NA_real_))
 out <- data.frame(
   tract_geoid          = d$tract_geoid,
   female_total         = d$female_total,

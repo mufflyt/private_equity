@@ -148,13 +148,13 @@ waittime_by_id <- prepared$waittime_data %>%
 
 # ---------------------------------------------------------------------------- transfers, hold time
 #
-# transfers is decoded by decode_redcap_transfers() (R/pe_helpers.R, tested in
+# transfers is decoded by mysterycall::mysterycall_decode_redcap_transfers() (tested in
 # tests/testthat/test-decode-redcap-transfers.R) -- not reimplemented here.
 #
 # holdtime/calltime are validated as integer *seconds* in the data dictionary (min 0, max
 # 1000). SAP.lock's >5-minute-hold exclusion (code 2) is stated in minutes, so hold_time is
 # converted to minutes here for a consistent unit across the study database.
-tr <- decode_redcap_transfers(merged$transfers)
+tr <- mysterycall::mysterycall_decode_redcap_transfers(merged$transfers)
 
 # ---------------------------------------------------------------------------- assemble
 #

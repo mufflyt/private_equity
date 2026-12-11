@@ -120,3 +120,5 @@ nodata  test-audit-fixes.R
 nodata  test-model-convergence.R
 nodata  test-comparator-adjudication.R
 nodata  test-readme-figures.R
+nodata  test-package-delegation.R
+nodata  test-match-providers.R
