@@ -695,7 +695,7 @@ sap_sensitivity_registry <- function(sap = read_sap()) {
   need <- c("origin", "obtainment_formula", "waittime_formula", "subset")
   miss <- unlist(lapply(ids, function(i) {
     k <- paste0(i, "_", need)
-    k[!k %in% names(sap) | !nzchar(trimws(unlist(sap[k[k %in% names(sap)]])))]
+    k[!vapply(k, function(x) !is.null(sap[[x]]) && nzchar(trimws(sap[[x]])), logical(1))]
   }))
   stray <- setdiff(sub("_(origin|obtainment_formula|waittime_formula|subset)$", "",
                        grep("^sensitivity_[0-9]+_", names(sap), value = TRUE)), ids)
