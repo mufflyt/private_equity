@@ -153,7 +153,10 @@ if (r$ok) {
        if (is.null(res$platform_sensitivity)) "SKIPPED" else "fitted for both primaries")
   skips <- grep("skipped", r$log, value = TRUE)
   if (length(skips)) note("skip messages: ", paste(skips, collapse = " | "))
-  passes <- unique(sub("^\\s*\\[pass\\]\\s*(\\S+).*", "\\1", grep("\\[pass\\]", r$log, value = TRUE)))
+  # The render is quiet, so gate messages are read from the rendered HTML, where knitr prints them.
+  html_lines <- readLines(file.path(tmp, "primary_analysis.html"), warn = FALSE)
+  passes <- unique(trimws(sub(".*\\[pass\\]\\s*([a-z_ ]+?)\\s{2,}.*", "\\1",
+                              grep("\\[pass\\]", html_lines, value = TRUE), perl = TRUE)))
   note("gates passed: ", paste(passes, collapse = ", "))
 
   # ---------------------------------------------------------------- manuscript

@@ -198,7 +198,18 @@ match_cov <- read_csv(MATCH_PATH, show_col_types = FALSE, col_types = cols(NPI =
 ROSTER_PATH <- file.path(root, "pe_obgyn_final_calling_sheet_200_dedup.csv")
 roster <- read_csv(ROSTER_PATH, show_col_types = FALSE, col_types = cols(NPI = "c"))
 pool_states <- dplyr::n_distinct(match_cov$State)  # "matched pool ... across N states" is the pool
-match_cov <- match_cov[match_cov$NPI %in% roster$NPI, , drop = FALSE]
+# Table 1 data: the fielded roster (one row per fielded clinician; Credentials and arm are roster
+# columns) joined by NPI to the matching database for Gender, Years_in_Practice and
+# Open_Payments_Years. checked_left_join() requires character keys, unique right-side keys and an
+# unchanged row count, and reports roster NPIs with no matching record (shown as Unknown).
+source(file.path(root, "R", "import_checks.R"))
+t1_data <- checked_left_join(
+  roster %>% select(NPI, PE_or_Not, Credentials),
+  match_cov %>% select(NPI, Gender, Years_in_Practice, Open_Payments_Years),
+  by = "NPI", label = "Table 1: roster x matching database (NPI)")
+stopifnot("Table 1 must have one row per fielded clinician" =
+            nrow(t1_data) == nrow(roster) && !anyDuplicated(t1_data$NPI))
+T1_UNMATCHED <- JOIN_LOG$unmatched_keys[JOIN_LOG$join == "Table 1: roster x matching database (NPI)"]
 
 ## ---- assemble reported statistics from the precomputed fits (no refitting) -----------------
 S <- list()
@@ -572,9 +583,9 @@ sensitivity and exploratory results were not adjusted for multiplicity.
 
 ```{r}
 #| label: tbl-participants
-#| tbl-cap: "Baseline clinician and practice characteristics of the fielded cohort."
+#| tbl-cap: !expr paste0("Baseline clinician and practice characteristics of the fielded cohort (all ", S$n_total, " fielded clinicians; ", T1_UNMATCHED, " have no matching-database record, so their gender, years in practice and Open Payments years are Unknown).")
 t1 <- mysterycall::mysterycall_table1_gtsummary(
-  data       = match_cov,
+  data       = t1_data,
   vars       = c("Credentials", "Gender", "Years_in_Practice", "Open_Payments_Years"),
   strata_col = "PE_or_Not"
 )

@@ -13,7 +13,8 @@ calls <- function() data.frame(NPI = rep(NPIS, each = 2), payer = rep(c("Medicai
 test_that("the include set is read from mysterycall_prepare_calls(), not a second copy", {
   expect_identical(call_include_codes(), eval(formals(mysterycall::mysterycall_prepare_calls)$logistic_include_codes))
   src <- paste(readLines(file.path(root, "R", "analysis_gates.R")), collapse = "\n")
-  expect_false(grepl("c\\(0L?, 7L?, 9L?, 10L?\\)", src))
+  for (lit in c("c(0L, 7L, 9L, 10L)", "c(0, 7, 9, 10)"))
+    expect_false(grepl(lit, src, fixed = TRUE), info = lit)
 })
 
 test_that("an excluded call with NA passes and is counted; an included NA is refused", {
