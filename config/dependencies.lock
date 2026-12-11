@@ -51,6 +51,7 @@ cran    performance      0.17.1
 cran    readr            2.2.0
 cran    readxl           1.4.5
 cran    remotes          2.5.0
+cran    rmarkdown        2.32
 cran    rsvg             2.7.0
 cran    scales           1.4.0
 cran    simr             1.0.9

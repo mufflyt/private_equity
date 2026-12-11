@@ -6,6 +6,13 @@
 
 root <- normalizePath(testthat::test_path("..", ".."), mustWork = TRUE)
 p <- function(...) file.path(root, ...)
+# Same setup as tests/run_blocking.R, so the file also runs on its own via test_file().
+if (!exists("read_sap", mode = "function")) {
+  source(p("R", "pe_helpers.R"))
+  source(p("R", "analysis_gates.R"))
+}
+testthat::skip_if_not(file.exists(p("pe_obgyn_final_calling_sheet_200_dedup.csv")),
+                      "needs the gitignored cohort CSV pe_obgyn_final_calling_sheet_200_dedup.csv (data test)")
 
 sheet <- utils::read.csv(p("pe_obgyn_final_calling_sheet_200_dedup.csv"), check.names = FALSE)
 sheet$CDC_SVI_real <- suppressWarnings(as.numeric(sheet$CDC_SVI_real))

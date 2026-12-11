@@ -51,7 +51,7 @@ among practices that do schedule Medicaid patients, the wait-time gap between pu
 commercial insurance is wider at private equity-backed clinics.
 
 The manuscript reports a matched-pair design across 26 U.S. states, a pre-specified statistical
-analysis plan frozen before fielding (including seven pre-specified sensitivity analyses, plus three added by SAP amendment before any
+analysis plan frozen before fielding (including seven pre-specified sensitivity analyses, plus three added by statistical analysis plan amendment before any
 outcome data existed), and a
 STROBE-compliant reporting checklist submitted alongside this letter. We believe the findings are
 of direct relevance to *Obstetrics & Gynecology*'s readership and to the intensifying federal and

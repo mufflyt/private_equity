@@ -25,6 +25,11 @@
 
 root <- normalizePath(testthat::test_path("..", ".."), mustWork = TRUE)
 p    <- function(...) file.path(root, ...)
+# Same setup as tests/run_blocking.R, so the file also runs on its own via test_file().
+if (!exists("read_sap", mode = "function")) {
+  source(p("R", "pe_helpers.R"))
+  source(p("R", "analysis_gates.R"))
+}
 
 sap  <- read_sap(p("SAP.lock"))
 ms   <- paste(readLines(p("manuscript", "manuscript_cite.md"), warn = FALSE), collapse = "\n")
@@ -91,19 +96,21 @@ test_that("LAW: cell-level numbers the Abstract reports are computed by the anal
   promises_obtain <- grepl("Medicaid acceptance was substantially lower", ms, fixed = TRUE)
   expect_true(promises_wait && promises_obtain,
               info = "if the Abstract no longer reports cell means, retire this contract with it")
-  expect_true(grepl("mysterycall_marginal_effects", pa, fixed = TRUE),
+  expect_true(grepl("pe_cell_means(", pa, fixed = TRUE),
               info = "the Abstract reports cell means; the analysis computes none")
   # Both outcomes, not just the one that was easier.
   # Check the ASSIGNMENTS, not merely the names. The first version looked for "mm_obtain"
   # anywhere, which the saveRDS() line satisfies on its own -- so renaming the assignment and
   # computing nothing still passed. The mutation that renamed it was not caught until this
   # was tightened, which is the whole reason mutations are run.
-  expect_true(grepl("mm_wait <- mysterycall::mysterycall_marginal_effects(", pa, fixed = TRUE),
+  expect_true(grepl("mm_wait <- pe_cell_means(fit_wt_primary)", pa, fixed = TRUE),
               info = "wait-time cell means must actually be computed")
-  expect_true(grepl("mm_obtain <- mysterycall::mysterycall_marginal_effects(", pa, fixed = TRUE),
+  expect_true(grepl("mm_obtain <- pe_cell_means(fit_ob_secondary)", pa, fixed = TRUE),
               info = "cell means must be produced for obtainment as well as wait time")
   # POSITIVE CONTROL: computed on the response scale, or they are not interpretable numbers.
-  expect_true(grepl('type = "response"', pa, fixed = TRUE),
+  # The emmeans call (and its type = "response") lives in pe_cell_means(), R/pe_review_helpers.R.
+  helpers <- paste(readLines(p("R", "pe_review_helpers.R"), warn = FALSE), collapse = "\n")
+  expect_true(grepl('type = "response"', helpers, fixed = TRUE),
               info = "link-scale means are not the quantity the Abstract reports")
 })
 

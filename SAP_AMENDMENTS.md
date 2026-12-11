@@ -9,6 +9,12 @@ any call outcome existed (pe_obgyn_fielded_call_outcomes.csv is not yet built).
 All entries below were approved by the PI on 2026-12-11 and copied into the amendments block
 of `SAP.lock`, which was then re-hashed.
 
+PI confirmation (2026-12-11), applying to every entry below and to the 2026-08-24 amendments
+recorded in `SAP.lock`: confirmed by PI 2026-12-11: no study-team member had seen any fielded
+call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when
+this amendment was approved. Each amendment carries this as `amendment_<n>_pi_confirmation` in
+`SAP.lock`.
+
 Format: date | section | change | reason | status.
 
 ## 2026-12-10 | covariate handling | median fill of svi_z
@@ -73,3 +79,26 @@ calls; wait time `pe:medicaid`) are Holm-adjusted as a family of two, `p.adjust(
 p_wait), "holm")`, by `holm_primaries()` in `R/pe_review_helpers.R`. Each adjusted p is reported
 next to its raw p and judged at alpha 0.05. Secondary, sensitivity and exploratory results are
 not adjusted.
+
+## 2026-12-11 | shared settings | ci_level = 0.95
+Status: approved by PI 2026-12-11.
+Change: `ci_level = 0.95` in `SAP.lock`. A clarification consistent with alpha 0.05, not a change.
+Reason: no approved document stated the confidence level.
+PI confirmation: confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome
+(obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment
+was approved.
+
+## 2026-12-11 | adjusted cell means | conditional means, computed with emmeans
+Status: approved by PI 2026-12-11.
+Change: the adjusted cell means are conditional estimated marginal means (random effects at
+zero, `svi_z` at its sample mean, response scale), for the four pe-by-medicaid cells of the
+wait-time primary and the secondary obtainment model, and the absolute obtainment difference is
+PE minus independent among Medicaid calls with a delta-method interval at `ci_level`. Computed by
+`pe_cell_means()` and `pe_absolute_difference()` (emmeans) in place of
+`mysterycall_marginal_effects()`. Keys: `cell_means_*`, `absolute_difference_*`.
+Reason: mysterycall 1.7.0's `mysterycall_marginal_effects()` refuses glmmTMB fits, so the
+analysis could not complete; the plan did not define the adjusted means. No model, estimand or
+denominator changes.
+PI confirmation: confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome
+(obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment
+was approved.

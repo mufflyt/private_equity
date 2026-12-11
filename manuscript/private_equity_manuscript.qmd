@@ -160,7 +160,17 @@ if (!file.exists(RESULTS_PATH)) {
     call. = FALSE
   )
 }
+# The outcomes behind the results must exist and pass the mode gate (production refuses
+# synthetic rows and rehearsal or temp locations), and the results must come from a run in the
+# same mode.
+source(file.path(root, "R", "analysis_gates.R"))
+OUTCOMES_PATH <- file.path(root, OUTCOMES_FILE)
+gate_analysis_mode(root, OUTCOMES_PATH,
+                   if (file.exists(OUTCOMES_PATH)) read_csv(OUTCOMES_PATH, show_col_types = FALSE))
 R <- readRDS(RESULTS_PATH)
+if (!identical(R$analysis_mode, analysis_mode()))
+  stop("primary_analysis_results.rds was produced in mode '", format(R$analysis_mode),
+       "', not '", analysis_mode(), "'", call. = FALSE)
 
 ## ---- Table 1's matching covariates (Gender, Years_in_Practice, Open_Payments_Years) live in ----
 ## pe_obgyn_study_database.csv, the MATCHING pipeline's output (build_matched_control_group_
@@ -204,7 +214,17 @@ S$wt_irr <- tw$est; S$wt_lo <- tw$lo; S$wt_hi <- tw$hi; S$wt_p <- tw$p
 # Holm across the two primaries (SAP.lock amendment, PI 2026-12-11). Computed by the same
 # function primary_analysis.Rmd uses, never typed.
 source(file.path(root, "R", "pe_review_helpers.R"))
-S$holm <- holm_primaries(S$ob_p, S$wt_p)
+SAP <- mysterycall::mysterycall_read_sap(file.path(root, "SAP.lock"), verify = TRUE)
+S$holm <- holm_primaries(c(obtainment_primary_estimand = S$ob_p, waittime_primary_estimand = S$wt_p), SAP)
+S$holm_ob <- S$holm[["obtainment_primary_estimand"]]
+S$holm_wt <- S$holm[["waittime_primary_estimand"]]
+# Sensitivity counts come from the registry in SAP.lock, never typed.
+sens_origin <- sap_sensitivity_registry(SAP)$origin
+S$n_sens_pre <- sum(grepl("^prespecified", sens_origin))
+S$n_sens_amend <- sum(grepl("^amendment", sens_origin))
+S$n_sens <- length(sens_origin)
+num_word <- function(n) c("one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+                          "ten", "eleven", "twelve")[n]
 
 # secondary obtainment interaction
 ts <- R$table4[R$table4$Model == "Secondary obtainment", ]
@@ -274,11 +294,11 @@ ownership-by-insurance interaction.
 calls. Medicaid acceptance was `r pct(S$med_indep$n_obtained, S$med_indep$n)`
 (`r S$med_indep$n_obtained`/`r S$med_indep$n`) at independent clinics vs.
 `r pct(S$med_pe$n_obtained, S$med_pe$n)` (`r S$med_pe$n_obtained`/`r S$med_pe$n`) at PE-backed
-clinics (OR `r f2(S$ob_or)`, 95% CI `r f2(S$ob_lo)` to `r f2(S$ob_hi)`; *P* `r pv(S$ob_p)`; Holm-adjusted *P* `r pv(S$holm[["obtainment"]])`). Among
+clinics (OR `r f2(S$ob_or)`, 95% CI `r f2(S$ob_lo)` to `r f2(S$ob_hi)`; *P* `r pv(S$ob_p)`; Holm-adjusted *P* `r pv(S$holm_ob)`). Among
 clinics that scheduled an appointment, the insurance wait-time gap was
 `r d0(S$gap_indep)` days at independent practices vs. `r d0(S$gap_pe)` days at PE-backed practices
 (interaction IRR `r f2(S$wt_irr)`, 95% CI `r f2(S$wt_lo)` to `r f2(S$wt_hi)`; *P* `r pv(S$wt_p)`;
-Holm-adjusted *P* `r pv(S$holm[["wait_time"]])`).
+Holm-adjusted *P* `r pv(S$holm_wt)`).
 
 **Conclusion:** [Conclusion sentence must be written from the results above once they are real —
 not carried over from the prior placeholder draft, which asserted a specific directional finding
@@ -420,12 +440,12 @@ negative-binomial GLMM (SAP.lock: `business_days ~ pe * medicaid + svi_z + (1|pa
 The ownership-by-insurance interaction for obtainment is reported as a secondary analysis
 (SAP.lock: `obtained ~ pe * medicaid + svi_z + (1|pair) + (1|npi)`).
 
-Seven sensitivity analyses were specified before fielding (SAP.lock): excluding pairs sharing a
+`r tools::toTitleCase(num_word(S$n_sens_pre))` sensitivity analyses were specified before fielding (SAP.lock): excluding pairs sharing a
 practice phone line; clustering on phone line rather than clinician; restricting to pairs with
 address-level SVI linkage; refitting without the SVI covariate; complete-case analysis; repeating
 the primary analyses on all 200 pairs rather than the eligibility-restricted analytic population;
-and restricting eligibility to taxonomy alone. Three further sensitivity analyses were added by
-SAP amendment (approved 2026-12-11) before any outcome data existed: excluding pairs whose
+and restricting eligibility to taxonomy alone. `r tools::toTitleCase(num_word(S$n_sens_amend))` further sensitivity analyses were added by
+statistical analysis plan amendment (approved 2026-12-11) before any outcome data existed: excluding pairs whose
 control belongs to a large organisation (more than 10 members); adjusting for practice size and
 rural-urban commuting area; and treating PE platform as a cluster (leave-one-platform-out refits
 and a platform-level cluster bootstrap). All tests were two-sided at α = 0.05. The two
@@ -500,20 +520,20 @@ calls. Medicaid acceptance was `r pct(S$med_indep$n_obtained, S$med_indep$n)`
 (`r S$med_indep$n_obtained`/`r S$med_indep$n`) at independent clinics vs.
 `r pct(S$med_pe$n_obtained, S$med_pe$n)` (`r S$med_pe$n_obtained`/`r S$med_pe$n`) at PE-backed
 clinics (primary obtainment OR `r f2(S$ob_or)`, 95% CI `r f2(S$ob_lo)` to `r f2(S$ob_hi)`;
-*P* `r pv(S$ob_p)`; Holm-adjusted *P* `r pv(S$holm[["obtainment"]])`; @tbl-results).
+*P* `r pv(S$ob_p)`; Holm-adjusted *P* `r pv(S$holm_ob)`; @tbl-results).
 
 ## Scheduling Wait Times (Table 3)
 
 Among clinics that scheduled new-patient gynecology appointments, the insurance wait-time gap was
 `r d0(S$gap_indep)` business days at independent practices vs. `r d0(S$gap_pe)` business days at
 PE-backed practices (interaction IRR `r f2(S$wt_irr)`, 95% CI `r f2(S$wt_lo)` to
-`r f2(S$wt_hi)`; *P* `r pv(S$wt_p)`; Holm-adjusted *P* `r pv(S$holm[["wait_time"]])`;
+`r f2(S$wt_hi)`; *P* `r pv(S$wt_p)`; Holm-adjusted *P* `r pv(S$holm_wt)`;
 @tbl-results).
 
 ## Mixed-Effects Regression (Table 4)
 
 @tbl-results presents odds ratios for obtainment and incidence rate ratios for wait time from the
-SAP.lock-specified models, alongside the seven pre-specified sensitivity analyses and the three added by SAP amendment
+SAP.lock-specified models, alongside the `r num_word(S$n_sens_pre)` pre-specified sensitivity analyses and the `r num_word(S$n_sens_amend)` added by statistical analysis plan amendment
 (approved 2026-12-11) before any outcome data existed.
 
 # Discussion
@@ -553,7 +573,7 @@ t1
 
 ```{r}
 #| label: tbl-results
-#| tbl-cap: "Appointment obtainment, wait time, the seven pre-specified sensitivity analyses, and the three added by SAP amendment (approved 2026-12-11) before any outcome data existed, computed from the fitted models -- not re-derived here."
+#| tbl-cap: !expr paste0("Appointment obtainment, wait time, the ", num_word(S$n_sens_pre), " pre-specified sensitivity analyses, and the ", num_word(S$n_sens_amend), " added by statistical analysis plan amendment (approved 2026-12-11) before any outcome data existed, computed from the fitted models -- not re-derived here.")
 ci <- function(e, lo, hi) sprintf("%.2f (%.2f-%.2f)", e, lo, hi)
 res <- data.frame(
   Outcome = c("Appointment obtainment (Medicaid only, primary)",
@@ -571,7 +591,7 @@ res <- data.frame(
     ifelse(is.na(R$sensitivities$Estimate), "not estimable",
           sprintf("%.2f (%s)", R$sensitivities$Estimate, R$sensitivities$CI))),
   `P value` = c(fp(S$ob_p), fp(S$obs_p), fp(S$wt_p), sapply(R$sensitivities$p, fp)),
-  `Holm-adjusted P` = c(fp(S$holm[["obtainment"]]), "--", fp(S$holm[["wait_time"]]),
+  `Holm-adjusted P` = c(fp(S$holm_ob), "--", fp(S$holm_wt),
                         rep("--", nrow(R$sensitivities))),
   check.names = FALSE, stringsAsFactors = FALSE
 )
@@ -586,8 +606,8 @@ flextable::flextable(res) |>
 
 OR, odds ratio (logistic GLMM); IRR, incidence rate ratio (negative binomial GLMM); CI,
 confidence interval. The primary and secondary models are specified in `SAP.lock` and verified
-against it by `gate_sap()` before fitting (`primary_analysis.Rmd`). All ten sensitivity
-analyses (seven pre-specified, three added by SAP amendment approved 2026-12-11 before any
+against it by `gate_sap()` before fitting (`primary_analysis.Rmd`). All `r num_word(S$n_sens)` sensitivity
+analyses (`r num_word(S$n_sens_pre)` pre-specified, `r num_word(S$n_sens_amend)` added by statistical analysis plan amendment approved 2026-12-11 before any
 outcome data existed) are reported regardless of what the primary result shows.
 
 ```{r}

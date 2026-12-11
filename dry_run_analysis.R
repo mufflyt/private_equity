@@ -28,6 +28,14 @@ args   <- commandArgs(trailingOnly = TRUE)
 N_SIMS <- as.integer(sub("^--sims=", "", grep("^--sims=", args, value = TRUE)[1]))
 if (is.na(N_SIMS)) N_SIMS <- 200L
 
+# --rehearsal: SYNTHETIC end-to-end run of the real primary_analysis.Rmd in a temp copy of the
+# project (rehearsal/run_rehearsal.R). It needs no fielded sheet and never writes the root.
+if ("--rehearsal" %in% args) {
+  Sys.setenv(PE_ANALYSIS_MODE = "rehearsal")  # the only place rehearsal mode is set
+  source("rehearsal/run_rehearsal.R")
+  quit(save = "no")
+}
+
 # ---------------------------------------------------------------- targets
 # Cell means taken verbatim from the manuscript's dummy Tables 2 and 3, so the
 # simulation reproduces the paper's own placeholder story.
