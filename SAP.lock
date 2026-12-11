@@ -124,7 +124,7 @@ ci_level                     = 0.95
 cell_means_type              = conditional estimated marginal means: random effects at zero, svi_z at its sample mean, response scale
 cell_means_cells             = pe in 0:1 by medicaid in 0:1 (wait time from waittime_primary; obtainment from obtainment_secondary)
 cell_means_function          = pe_cell_means (emmeans::emmeans with at = list(pe = 0:1, medicaid = 0:1))
-absolute_difference_estimand = PE minus independent probability of obtainment among Medicaid calls, from obtainment_primary
+absolute_difference_definition = PE minus independent probability of obtainment among Medicaid calls, from obtainment_primary
 absolute_difference_interval = delta method at ci_level
 absolute_difference_function = pe_absolute_difference (emmeans::contrast(regrid(emmeans(fit, ~ pe, at = list(pe = 0:1))), "revpairwise"))
 
@@ -345,4 +345,4 @@ amendment_14_pi_confirmation = confirmed by PI 2026-12-11: no study-team member 
 # 2026-12-11 | adjusted cell means | defined as conditional estimated marginal means (random
 # effects at zero, svi_z at its sample mean); computed with emmeans because mysterycall 1.7.0's
 # mysterycall_marginal_effects() refuses glmmTMB fits. No model, estimand or denominator changes.
-# sha256 = a15ea1350ace81a604820e0d96c8f1bc9d025f6569c3ce9b0c5a95c6f0b04240
+# sha256 = ed85c2e05eb2ac705de53503331c8329f9329c2110ad7deb5d23146a805ec662

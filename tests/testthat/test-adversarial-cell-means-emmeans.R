@@ -61,9 +61,10 @@ test_that("absolute difference equals the plogis difference by hand; PE minus in
 })
 
 test_that("the helpers fix the cells with at = 0:1 (integer coding must not be averaged)", {
-  src <- paste(deparse(pe_cell_means), collapse = " ")
+  flat <- function(f) gsub("\\s+", " ", paste(deparse(f), collapse = " "))
+  src <- flat(pe_cell_means)
   expect_match(src, "at = list(pe = 0:1, medicaid = 0:1)", fixed = TRUE)
-  expect_match(paste(deparse(pe_absolute_difference), collapse = " "), "at = list(pe = 0:1)", fixed = TRUE)
+  expect_match(flat(pe_absolute_difference), "at = list(pe = 0:1)", fixed = TRUE)
 })
 
 test_that("primary_analysis.Rmd uses the helpers and no longer calls mysterycall_marginal_effects", {
