@@ -70,6 +70,11 @@ if (length(miss)) {
 # Fail-closed input checks before any fit: duplicate calls, unapproved payer, NPI checksum,
 # missing outcome. They refuse; they never recode or drop.
 gate_outcome_inputs(db)
+# The ONE explicit step that removes calls excluded under approved codes (outcome NA by design)
+# before every model, sensitivity analysis and denominator table, with counts by code, arm and
+# payer. It removes exactly the rows a model would otherwise drop for obtained = NA.
+db <- apply_call_exclusions(db)
+call_flow <- attr(db, "call_flow")
 cat(sprintf("Loaded %s: %d rows, %d columns. Proceeding with the real primary analysis.\n",
             basename(DB_PATH), nrow(db), ncol(db)))
 ```
@@ -104,7 +109,9 @@ analysis_preflight(db_eligible,
 # Each PE practice must have been acquired before its call; no control may have been acquired
 # on or before its call. Acquisition year lives in the matching pipeline's output, which is not
 # always present; the check skips with a message rather than passing silently.
-check_exposure_timing(db_eligible, file.path(root, "pe_obgyn_study_database.csv"))
+# Source and rule: PI decision 2026-12-11 (SAP.lock exposure_timing_*). Platform-level years are
+# flagged, unknown years are reported and kept, only a documented post-call acquisition refuses.
+exposure_timing <- check_exposure_timing(db_eligible, file.path(root, "pe_obgyn_providers_active.csv"))
 ```
 
 ```{r business-days-gate}
@@ -543,17 +550,26 @@ refit_both <- function(d, id, subset, label) {
   f_ob <- sens_formula(id, "obtainment")
   f_wt <- sens_formula(id, "waittime")
   gate_sensitivity_fit(id, f_ob, f_wt, subset, sap = SAP)
-  m_ob <- tryCatch(glmmTMB(f_ob, family = binomial, data = filter(d, medicaid == 1)),
-                   error = function(e) NULL)
-  m_wt <- tryCatch(glmmTMB(f_wt, family = nbinom2, data = filter(d, obtained == 1)),
-                   error = function(e) NULL)
-  for (r in list(list("obtainment (OR, pe)", m_ob, TERM_OB_PRIMARY),
-                 list("wait time (IRR, pe:medicaid)", m_wt, TERM_WT_PRIMARY))) {
-    g <- if (is.null(r[[2]])) c(est = NA, lo = NA, hi = NA, p = NA) else grab(r[[2]], r[[3]])
+  d_ob <- filter(d, medicaid == 1)
+  d_wt <- filter(d, obtained == 1)
+  m_ob <- tryCatch(glmmTMB(f_ob, family = binomial, data = d_ob), error = function(e) NULL)
+  m_wt <- tryCatch(glmmTMB(f_wt, family = nbinom2, data = d_wt), error = function(e) NULL)
+  for (r in list(list("obtainment (OR, pe)", m_ob, TERM_OB_PRIMARY, d_ob, f_ob),
+                 list("wait time (IRR, pe:medicaid)", m_wt, TERM_WT_PRIMARY, d_wt, f_wt))) {
+    m <- r[[2]]
+    # Convergence is recorded per model (optimizer code, positive-definite Hessian) and the
+    # analysed sample is the complete-case rows of the model's variables, so a sensitivity is
+    # reported with its own n (statistical analysis plan: sensitivity_reporting).
+    used <- r[[4]][stats::complete.cases(as.data.frame(r[[4]])[, intersect(all.vars(r[[5]]), names(r[[4]])), drop = FALSE]), ]
+    code <- if (is.null(m)) NA_integer_ else as.integer(m$fit$convergence)
+    pdh  <- if (is.null(m)) NA else isTRUE(m$sdr$pdHess)
+    g <- if (is.null(m)) c(est = NA, lo = NA, hi = NA, p = NA) else grab(m, r[[3]])
     sens_rows[[length(sens_rows) + 1]] <<- tibble(
       sensitivity_id = id, Sensitivity = label, Outcome = r[[1]], Estimate = g[["est"]],
       CI = if (is.na(g[["est"]])) NA_character_ else sprintf("%.2f-%.2f", g[["lo"]], g[["hi"]]),
-      p = g[["p"]], n_rows = nrow(d))
+      p = g[["p"]], n_rows = nrow(d), n_calls = nrow(used), n_pairs = dplyr::n_distinct(used$pair),
+      n_physicians = dplyr::n_distinct(used$npi), opt_code = code, pdHess = pdh,
+      converged = isTRUE(code == 0L) && isTRUE(pdh))
   }
   invisible(NULL)
 }
@@ -674,6 +690,8 @@ saveRDS(list(fit_ob_primary = fit_ob_primary, fit_wt_primary = fit_wt_primary,
             table4 = t4, sensitivities = sens_table, variance_components = variance_components,
             platform_sensitivity = platform_sens, access_contrast = access_estimand,
             commercial_arm = commercial, analysis_mode = analysis_mode(),
+            call_flow = c(call_flow, list(analysed_pairs = dplyr::n_distinct(db_eligible$`Matched Pair ID`))),
+            exposure_timing = exposure_timing,
             sensitivities_fitted = sensitivity_fitted_ids(sens_table, platform_sens)),
        file.path(root, "primary_analysis_results.rds"))
 cat("Saved primary_analysis_results.rds\n")

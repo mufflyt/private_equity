@@ -33,11 +33,19 @@ suppressMessages({library(readr); library(dplyr); library(tidyr)})
 root <- normalizePath(".", mustWork = TRUE)
 source(file.path(root, "R", "pe_helpers.R"))
 source(file.path(root, "R", "analysis_gates.R"))
+source(file.path(root, "R", "import_checks.R"))
 
-RAW_EXPORT_PATH <- file.path(root, "redcap", "redcap_raw_export_800.csv")
-CROSSWALK_PATH  <- file.path(root, "redcap", "redcap_slot_crosswalk_400.csv")
-SHEET_PATH      <- file.path(root, "pe_obgyn_final_calling_sheet_200_dedup.csv")
-OUT_PATH        <- file.path(root, "pe_obgyn_fielded_call_outcomes.csv")
+# Production defaults. Each path can be overridden by an environment variable so the SYNTHETIC
+# rehearsal (rehearsal/run_rehearsal.R) can run this exact script on a synthetic export in a temp
+# copy; production never sets them.
+env_path <- function(var, default) { v <- Sys.getenv(var, ""); if (nzchar(v)) v else default }
+RAW_EXPORT_PATH <- env_path("PE_REDCAP_EXPORT", file.path(root, "redcap", "redcap_raw_export_800.csv"))
+CROSSWALK_PATH  <- env_path("PE_CROSSWALK",     file.path(root, "redcap", "redcap_slot_crosswalk_400.csv"))
+SHEET_PATH      <- env_path("PE_ROSTER",        file.path(root, "pe_obgyn_final_calling_sheet_200_dedup.csv"))
+ORG_PATH        <- env_path("PE_ORG_SIZE",      file.path(root, "data", "covariates", "control_org_classification.csv"))
+RUCA_PATH       <- env_path("PE_RUCA",          file.path(root, "data", "covariates", "ruca_tract.csv"))
+OUT_PATH        <- env_path("PE_IMPORT_OUT",    file.path(root, "pe_obgyn_fielded_call_outcomes.csv"))
+REPORT_PATH     <- sub("\\.csv$", "_import_report.md", OUT_PATH)
 
 if (!file.exists(RAW_EXPORT_PATH)) {
   stop(
@@ -49,13 +57,15 @@ if (!file.exists(RAW_EXPORT_PATH)) {
     call. = FALSE
   )
 }
-for (p in c(CROSSWALK_PATH, SHEET_PATH)) {
+for (p in c(CROSSWALK_PATH, SHEET_PATH, ORG_PATH, RUCA_PATH)) {
   if (!file.exists(p)) stop("Required input not found: ", p, call. = FALSE)
 }
 
 raw       <- read_csv(RAW_EXPORT_PATH, show_col_types = FALSE, col_types = cols(.default = "c"))
 crosswalk <- read_csv(CROSSWALK_PATH,  show_col_types = FALSE, col_types = cols(.default = "c"))
-sheet     <- read_csv(SHEET_PATH,      show_col_types = FALSE)
+sheet     <- read_csv(SHEET_PATH,      show_col_types = FALSE, col_types = cols(NPI = "c", SVI_tract_fips = "c"))
+org       <- read_csv(ORG_PATH,        show_col_types = FALSE, col_types = cols(npi = "c"))
+ruca      <- read_csv(RUCA_PATH,       show_col_types = FALSE, col_types = cols(tract_geoid = "c"))
 
 cat(sprintf("Raw REDCap export: %d rows. Crosswalk: %d NPIs. Fielded sheet: %d clinicians.\n",
             nrow(raw), nrow(crosswalk), nrow(sheet)))
@@ -99,8 +109,8 @@ raw <- raw %>% rename(redcap_ownership_field = ownership, redcap_pair_id_field =
 
 merged <- raw %>%
   mutate(record_id = as.character(record_id)) %>%
-  left_join(crosswalk_long %>% mutate(record_id = as.character(record_id)),
-            by = "record_id")
+  checked_left_join(crosswalk_long %>% mutate(record_id = as.character(record_id)),
+                    by = "record_id", label = "raw export x crosswalk (record_id)")
 
 # Three-way cross-check: crosswalk vs the raw export's own (caller-hidden) fields vs the
 # fielded sheet's PE_or_Not/Matched Pair ID, all for the same NPI. All three are supposed to
@@ -164,19 +174,39 @@ tr <- mysterycall::mysterycall_decode_redcap_transfers(merged$transfers)
 # analytic rows.
 study_db <- merged %>%
   transmute(record_id, NPI, pair_id, ownership, payer,
+           synthetic        = if ("synthetic" %in% names(merged)) synthetic else NULL,
            call_date       = calldate1,
            appointment_date = appdate,
            hold_time        = suppressWarnings(as.numeric(holdtime)) / 60,
            calltime_seconds = suppressWarnings(as.numeric(calltime)),
            exclusions       = suppressWarnings(as.integer(exclusions))) %>%
   mutate(transfers = tr$transfers, transfers_censored = tr$transfers_censored) %>%
-  left_join(obtained_by_id, by = "record_id") %>%
-  left_join(waittime_by_id, by = "record_id") %>%
-  left_join(sheet %>% mutate(NPI = as.character(NPI)) %>%
+  checked_left_join(obtained_by_id, by = "record_id", label = "obtainment (record_id)") %>%
+  checked_left_join(waittime_by_id, by = "record_id", label = "wait time (record_id)") %>%
+  checked_left_join(sheet %>% mutate(NPI = as.character(NPI)) %>%
             select(NPI, `Matched Pair ID`, PE_or_Not, State, phone_id, same_phone_within_pair,
                    SVI_geocode_via, Eligible, Taxonomy_Is_OBGYN, Platform_Excluded,
-                   CDC_SVI_real, SVI_tract_fips),
-            by = "NPI")
+                   CDC_SVI_real, SVI_tract_fips, Platform, clinicians_per_phone),
+            by = "NPI", label = "roster covariates (NPI)", require_all = TRUE) %>%
+  # Organisation size (sensitivity_8). Controls only by construction; a PE NPI has no row.
+  checked_left_join(org %>% transmute(NPI = npi, org_size_resolved),
+                    by = "NPI", label = "org_size_resolved (NPI)") %>%
+  # RUCA (sensitivity_9): USDA ERS 2020 tract codes, same 2020 vintage as SVI_tract_fips; the
+  # four PI-approved categories go in RUCA, the published code in RUCA_primary.
+  checked_left_join(ruca %>% transmute(SVI_tract_fips = tract_geoid, RUCA_primary = ruca_primary,
+                                       RUCA = ruca_category),
+                    by = "SVI_tract_fips", label = "RUCA (SVI_tract_fips)")
+
+# Every roster clinician must be present with exactly one call per payer; nobody dropped.
+roster_npi <- unique(as.character(sheet$NPI))
+calls_per_npi <- table(study_db$NPI)
+missing_npi <- setdiff(roster_npi, names(calls_per_npi))
+bad_count <- names(calls_per_npi)[calls_per_npi != 2L]
+if (length(missing_npi) || length(bad_count) || nrow(study_db) != 2L * length(roster_npi))
+  gate_fail("redcap merge", length(missing_npi), " roster NPI(s) absent from the output (",
+            paste(head(missing_npi, 5), collapse = ", "), "); ", length(bad_count),
+            " NPI(s) without exactly 2 calls (", paste(head(bad_count, 5), collapse = ", "),
+            "); ", nrow(study_db), " rows for ", length(roster_npi), " roster clinicians.")
 
 # ---------------------------------------------------------------------------- QC gates
 #
@@ -203,6 +233,11 @@ cat(sprintf("\nPopulations: %d source rows | %d eligible (logistic) | %d analyti
            n_source, n_eligible, n_analytic))
 
 write_csv(study_db, OUT_PATH)
+write_import_report(REPORT_PATH, study_db, JOIN_LOG,
+                    include_codes = call_include_codes(),
+                    denominators = c(source = n_source, eligible = n_eligible, analytic = n_analytic,
+                                     analytic_pairs = sum(tapply(study_db$Eligible %in% TRUE,
+                                                                 study_db$`Matched Pair ID`, all))))
 record_output_provenance(
   basename(OUT_PATH),
   c(basename(RAW_EXPORT_PATH), basename(CROSSWALK_PATH), basename(SHEET_PATH)),

@@ -45,7 +45,7 @@ test_that("the registry holds 10 sensitivities: 7 prespecified, 3 by amendment",
 
 test_that("every amendment record is complete and PI-confirmed", {
   ids <- grep("^amendment_[0-9]+_id$", names(SAP), value = TRUE)
-  expect_equal(length(ids), 14)
+  expect_equal(length(ids), 18)
   for (i in sub("_id$", "", ids)) for (k in c("date", "section", "decision", "rationale",
       "outcome_data_absent_evidence", "affected_functions", "pi_confirmation")) {
     v <- SAP[[paste0(i, "_", k)]]
@@ -123,6 +123,17 @@ test_that("tamper: a sensitivity 'attempted' but with no fitted result fails the
   s <- fx_sens()
   s$Estimate[s$sensitivity_id == "sensitivity_9"][1] <- NA  # one primary fitted: still a result
   expect_true(gate_sensitivity_registry(s, fx_plat(), SAP))
+})
+
+test_that("a sensitivity whose model did not converge is not counted as fitted", {
+  s <- fx_sens()
+  s$converged <- TRUE
+  expect_true(gate_sensitivity_registry(s, fx_plat(), SAP))
+  s$converged[s$sensitivity_id == "sensitivity_5"][2] <- FALSE  # wait-time model failed
+  expect_error(gate_sensitivity_registry(s, fx_plat(), SAP), "Missing: sensitivity_5")
+  s$converged <- TRUE
+  s$Estimate[s$sensitivity_id == "sensitivity_9"][1] <- NA  # with convergence recorded, both models must succeed
+  expect_error(gate_sensitivity_registry(s, fx_plat(), SAP), "Missing: sensitivity_9")
 })
 
 # ---------------------------------------------------------------- tamper tests

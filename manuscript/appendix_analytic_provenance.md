@@ -2,7 +2,8 @@
 
 *Private equity ownership and appointment access in obstetrics and gynecology: a simulated-patient audit*
 
-Prepared 2026-08-29. Companion to Supplementary Appendix S1 (statistical power), S2 (covariate
+Prepared 2026-08-29; updated 2026-12-11 to match `primary_analysis.Rmd` after the statistical
+analysis plan amendments approved by the PI on 2026-12-11. Companion to Supplementary Appendix S1 (statistical power), S2 (covariate
 provenance and independence), and S3 (comparator validation). No outcome data exist; nothing
 described here was fitted to observed results.
 
@@ -28,9 +29,9 @@ times for the four ownership-by-payer combinations; effect estimates as an odds 
 incidence rate ratio with 95% confidence intervals; and an absolute difference in percentage
 points.
 
-The frozen analysis plan prespecifies three models—primary obtainment among Medicaid calls,
+The frozen analysis plan prespecifies three models - primary obtainment among Medicaid calls,
 primary wait time as an ownership-by-insurance interaction, and secondary obtainment across
-both payers—and names a reporting scale for each estimand. At the time of the audit the
+both payers - and names a reporting scale for each estimand. At the time of the audit the
 analysis document fitted all three models correctly and then applied only `summary()` to each.
 
 That is a printed coefficient table on the **link** scale. Nothing in the analysis produced an
@@ -44,12 +45,19 @@ done. An odds ratio reported as its log-odds is not an imprecise number but a di
 
 The primary wait-time estimand is an interaction. An interaction coefficient describes how the
 payer gap differs by ownership; it does not describe how long anyone waits. Both quantities are
-needed—the interaction to test the hypothesis, the cell means to interpret it.
+needed - the interaction to test the hypothesis, the cell means to interpret it.
 
-Adjusted marginal means for the four ownership-by-payer cells are now computed for both
-outcomes on the response scale, using the marginal-effects function exported by the study's
-analysis package rather than a locally written predictor, and are written to a serialized
-artifact that the manuscript formats.
+Adjusted means for the four ownership-by-payer cells are computed for both outcomes on the
+response scale and written to a serialized artifact that the manuscript formats. By statistical
+analysis plan amendment (PI, 2026-12-11) they are conditional estimated marginal means: random
+effects at zero and the SVI covariate at its sample mean. They are computed with `emmeans`
+through two small functions (`pe_cell_means()`, `pe_absolute_difference()`), each tested against
+a hand calculation from the fixed effects. The function originally used, the study package's
+marginal-effects function, does not accept the mixed models this study fits, so the analysis
+could not have completed with it. The absolute Medicaid obtainment difference is PE minus
+independent on the probability scale, with a delta-method interval at the plan's confidence
+level; it is declared as a derived quantity of the primary obtainment estimand, not a separate
+analysis.
 
 The approach was adopted from prior simulated-patient analyses conducted by this group in
 orthopaedic sports medicine and otolaryngology, which interpret models of this shape through
@@ -63,14 +71,15 @@ Each prespecified estimand is now extracted from its fitted model in code. The e
 from the frozen plan rather than named in the analysis document, so a mismatch between the plan
 and the analysis is an error rather than a silent substitution. Wald intervals are formed on
 the link scale and then transformed; forming them on the ratio scale can place the lower bound
-of an odds ratio at or below zero. Results are written to a serialized artifact and a
+of an odds ratio at or below zero. The confidence level is 95% (`ci_level = 0.95`, a
+PI-confirmed clarification consistent with alpha = 0.05). Results are written to a serialized artifact and a
 comma-separated file.
 
 ## S4.5 The commercial-arm comparison
 
 The Abstract reports a comparison of commercial-payer acceptance by ownership. The frozen plan
-names no commercial-arm analysis, and the natural way to populate that sentence—fitting a model
-to the commercial subset—would introduce an unplanned comparison into an abstract.
+names no commercial-arm analysis, and the natural way to populate that sentence - fitting a model
+to the commercial subset - would introduce an unplanned comparison into an abstract.
 
 It is not necessary. The prespecified secondary obtainment model is fitted across both payers
 as an ownership-by-insurance interaction, so the ownership main effect in that model is exactly
@@ -98,24 +107,47 @@ checked separately so that a failure identifies itself:
 1. the optimizer reported successful convergence;
 2. the Hessian is positive-definite, without which the printed standard errors are not
    trustworthy even though they are printed;
-3. no random-effect standard deviation has collapsed to the boundary — the singular fit in
+3. no random-effect standard deviation has collapsed to the boundary  -  the singular fit in
    which a grouping term estimates nothing while the model still reports convergence, so that
    the matched-pair clustering on which the design depends is silently absent from the model.
 
-The gate stops the analysis rather than issuing a warning.
+The gate stops the analysis rather than issuing a warning. Every sensitivity model also records
+its optimizer code, whether its Hessian is positive-definite, and its analysed calls, pairs and
+physicians; a sensitivity whose models did not converge is not counted as fitted.
 
-## S4.7 A prespecification gap, reported and not corrected
+## S4.7 Multiplicity across the two primary outcomes
 
-The Abstract declares **co-primary** outcomes—appointment obtainment and wait time—and the
-frozen plan sets a single alpha of 0.05 with no provision for multiplicity across two primary
-endpoints.
+The two primary outcomes, appointment obtainment among Medicaid calls and the
+ownership-by-insurance interaction for wait time, were each tested at alpha 0.05 in the frozen
+plan with no provision for multiplicity. This was recorded as a gap in the first version of this
+appendix and resolved before any outcome existed, by statistical analysis plan amendment (PI,
+2026-12-11): the two primary p-values are Holm-adjusted together. The method and the family are
+read from the plan by `holm_primaries()`, which refuses a family that differs from the plan's and
+refuses to adjust a single primary when the other is unavailable. Each adjusted p-value is
+reported beside its unadjusted value. Secondary, sensitivity and exploratory results are not
+adjusted.
 
-This is recorded here rather than corrected. Introducing a multiplicity adjustment would change
-the decision rule of a frozen analysis plan. Outcomes are not yet observed, which is the only
-circumstance in which such a change could be made legitimately, and equally the reason it must
-be a deliberate, documented amendment rather than an incidental repair. The available options
-are a recorded amendment to the plan, or an explicit decision to report both endpoints without
-adjustment and to state that in the manuscript.
+## S4.7a Sensitivity analyses
+
+Ten sensitivity analyses are registered in the plan: seven prespecified and three added by
+amendment before any outcome existed (excluding pairs whose control belongs to an organisation of
+more than 10 members; adjusting for practice size and rurality, coded as four USDA ERS 2020 RUCA
+categories; and treating the PE platform as a cluster). Each is fitted from its registered
+formulas and subset for both primary outcomes. After fitting, the analysis compares the
+sensitivities that stored a converged, finite result with the registry and stops if one is
+missing, unregistered or duplicated; a registered sensitivity whose data are absent stops the
+analysis rather than being skipped. Each is reported with its own sample size.
+
+## S4.7b Input checks and excluded calls
+
+Before any model is fitted, the outcomes file is refused if a call row is duplicated, a payer is
+outside the two the study presents, an NPI fails its checksum, or an included call lacks an
+outcome. Calls excluded under the instrument's approved exclusion codes have no outcome by design;
+one explicit step removes them before every model and denominator and reports them by exclusion
+code, arm and payer, which leaves the analysed rows identical to the plan's definition (eligible
+calls are the non-excluded calls). Exposure timing is checked against the acquisition year of each
+PE clinician; a clinician without a year takes its platform's year where the platform has a
+single year (flagged), and any clinician whose timing remains unknown is reported and kept.
 
 ## S4.8 Verification
 
@@ -125,11 +157,13 @@ both outcomes; every prespecified estimand must be extracted on the scale the pl
 the plan's own term, with the interval formed on the link scale; results must be persisted
 rather than left in a rendered console; the commercial-arm claim must derive from the
 prespecified secondary model, and no model may be fitted to the commercial subset alone; and
-every fitted model must pass the convergence gate before any quantity is read from it.
+every fitted model must pass the convergence gate before any quantity is read from it; the
+multiplicity adjustment must use the plan's method and family; and every registered sensitivity
+must have a stored, converged result.
 
 Each contract was verified by deliberate defect injection rather than by inspection. Two
-contracts failed that verification when first written—each tested for the presence of a name
-anywhere in the analysis document, a condition satisfied by an unrelated line—and were
+contracts failed that verification when first written - each tested for the presence of a name
+anywhere in the analysis document, a condition satisfied by an unrelated line - and were
 rewritten to inspect the call sites themselves. Neither was found by reading.
 
 ## S4.9 Artifact availability

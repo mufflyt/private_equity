@@ -736,7 +736,12 @@ sensitivity_fitted_ids <- function(sens_table, platform_sens = NULL) {
   if (!is.null(sens_table) && nrow(sens_table)) {
     if (!"sensitivity_id" %in% names(sens_table))
       gate_fail("sensitivity registry", "sens_table has no sensitivity_id column")
-    ok <- tapply(is.finite(sens_table$Estimate), sens_table$sensitivity_id, any)
+    # A model that did not converge is not a fitted result: when the table records convergence,
+    # every model of the sensitivity must have converged with a finite estimate.
+    good <- is.finite(sens_table$Estimate)
+    if ("converged" %in% names(sens_table)) good <- good & sens_table$converged %in% TRUE
+    ok <- if ("converged" %in% names(sens_table)) tapply(good, sens_table$sensitivity_id, all)
+          else tapply(good, sens_table$sensitivity_id, any)
     ids <- names(ok)[ok]
   }
   plat_ok <- function(x) !is.null(x) && is.finite(x$estimate) && NROW(x$leave_one_out) > 0 &&
@@ -853,6 +858,11 @@ gate_analysis_mode <- function(root, path, df = NULL, mode = analysis_mode()) {
 
 APPROVED_PAYERS <- c("Medicaid", "BCBS")
 
+#' Exclusion codes mysterycall_prepare_calls() keeps in the logistic (eligible) set, read from that
+#' function's own default: the same source build_study_database_from_redcap.R uses (it calls
+#' mysterycall_prepare_calls() with the default). Not a second copy of the codes.
+call_include_codes <- function() eval(formals(mysterycall::mysterycall_prepare_calls)$logistic_include_codes)
+
 gate_outcome_inputs <- function(df) {
   need <- c("NPI", "payer", "obtained")
   miss <- setdiff(need, names(df))
@@ -873,10 +883,29 @@ gate_outcome_inputs <- function(df) {
   if (!all(ok %in% TRUE))
     gate_fail("outcome inputs", sum(!ok %in% TRUE), " NPI(s) fail the Luhn checksum: ",
               paste(utils::head(npi[!ok %in% TRUE], 5), collapse = ", "))
+  # Option (a), PI-approved 2026-12-11: a call excluded under an approved code (outside the
+  # include set mysterycall_prepare_calls() uses, read from that function) may carry obtained = NA;
+  # an included call may not. An excluded call that carries an outcome is contradictory.
   ob <- suppressWarnings(as.integer(as.character(df$obtained)))
-  if (anyNA(ob) || !all(ob %in% 0:1))
-    gate_fail("outcome inputs", sum(is.na(ob) | !ob %in% 0:1), " call row(s) with a missing or ",
+  code <- if ("exclusions" %in% names(df)) suppressWarnings(as.integer(as.character(df$exclusions))) else rep(0L, nrow(df))
+  inc <- call_include_codes()
+  excluded <- !is.na(code) & !code %in% inc
+  bad <- !excluded & (is.na(ob) | !ob %in% 0:1)
+  if (any(bad))
+    gate_fail("outcome inputs", sum(bad), " included call row(s) with a missing or ",
               "non-binary outcome (obtained). Refused before fitting: a model would drop them silently.")
-  gate_pass("outcome inputs", sprintf("%d call rows: unique, approved payers, valid NPIs, outcomes present",
-                                      nrow(df)))
+  contra <- excluded & !is.na(df$obtained) & nzchar(as.character(df$obtained))
+  if (any(contra))
+    gate_fail("outcome inputs", sum(contra), " excluded call row(s) (code outside ",
+              paste(inc, collapse = "/"), ") carry an outcome; an excluded call has none.")
+  by <- if (any(excluded)) as.data.frame(table(code = code[excluded],
+                                              arm = if ("PE_or_Not" %in% names(df)) df$PE_or_Not[excluded] else "unknown",
+                                              payer = df$payer[excluded]), stringsAsFactors = FALSE)
+  if (!is.null(by)) by <- by[by$Freq > 0, ]
+  message(sprintf("Outcome inputs: %d call rows, %d excluded by approved code (outcome NA allowed), %d included.",
+                  nrow(df), sum(excluded), sum(!excluded)))
+  if (!is.null(by) && nrow(by)) print(by, row.names = FALSE)
+  gate_pass("outcome inputs", sprintf("%d call rows: unique, approved payers, valid NPIs, outcomes present on %d included calls",
+                                      nrow(df), sum(!excluded)))
+  invisible(list(excluded = sum(excluded), included = sum(!excluded), excluded_by = by))
 }

@@ -118,3 +118,22 @@ result artifacts and to format them only: `cohort_flow.csv`, `table1.csv`,
 `primary_outcomes.csv`, `secondary_outcomes.csv`, `figure_data/*.csv`. A manuscript that
 formats artifacts cannot invent a result; a manuscript that computes them can. That work is not
 done here.
+
+## 2026-12-11: figure3.png source digest refreshed (figure not regenerated)
+
+`manuscript/PROVENANCE.csv` recorded, for `figure3.png`, the digest of
+`pe_obgyn_final_calling_sheet_200_dedup.csv` at commit 43b04ec (2026-08-24). The roster changed
+since in two commits: e400ced (2026-11-25, `Time Zone` in 10 rows) and ca4b520 (2026-12-09,
+tract and county covariates `Tract_Female_Total`, `Tract_Pct_Female_*`,
+`County_Medicare_Enrollment`, `County_Medicaid_Enrollment` in 6 rows). The file has the same 400
+rows, the same NPI set and the same 59 columns. None of the edited columns enters the figure:
+`manuscript/strobe_diagram.R` hard-codes its stage counts and takes only the fielded cohort size
+(400 clinicians, 200 pairs), which is unchanged. The other two sources
+(`pe_obgyn_providers_active.csv`, `pe_obgyn_matched_calling_list.csv`) match their recorded
+digests. Only the roster digest in that row was refreshed, to
+652bdf428125a452f7a8427dd6881d0ebe77f3a373dd7365223509b58e82a5d3, after verifying content and
+vintage. figure3.png was NOT regenerated and its counts are unchanged.
+
+Open publication-readiness item (not resolved here): `manuscript/strobe_diagram.R` still stops on
+the unresolved "De-clustered (1/Office)" stage, so figure3 cannot be regenerated until the count
+that step actually produced is supplied.

@@ -192,13 +192,34 @@ if (!file.exists(MATCH_PATH)) {
     call. = FALSE
   )
 }
-match_cov <- read_csv(MATCH_PATH, show_col_types = FALSE)
+match_cov <- read_csv(MATCH_PATH, show_col_types = FALSE, col_types = cols(NPI = "c"))
+# The fielded roster defines who was called. The matching database holds the whole candidate pool
+# (1397 rows), so counts come from the roster and Table 1 is restricted to roster NPIs.
+ROSTER_PATH <- file.path(root, "pe_obgyn_final_calling_sheet_200_dedup.csv")
+roster <- read_csv(ROSTER_PATH, show_col_types = FALSE, col_types = cols(NPI = "c"))
+pool_states <- dplyr::n_distinct(match_cov$State)  # "matched pool ... across N states" is the pool
+# Table 1 data: the fielded roster (one row per fielded clinician; Credentials and arm are roster
+# columns) joined by NPI to the matching database for Gender, Years_in_Practice and
+# Open_Payments_Years. checked_left_join() requires character keys, unique right-side keys and an
+# unchanged row count, and reports roster NPIs with no matching record (shown as Unknown).
+source(file.path(root, "R", "import_checks.R"))
+t1_data <- checked_left_join(
+  roster %>% select(NPI, PE_or_Not, Credentials),
+  match_cov %>% select(NPI, Gender, Years_in_Practice, Open_Payments_Years),
+  by = "NPI", label = "Table 1: roster x matching database (NPI)")
+stopifnot("Table 1 must have one row per fielded clinician" =
+            nrow(t1_data) == nrow(roster) && !anyDuplicated(t1_data$NPI))
+T1_UNMATCHED <- JOIN_LOG$unmatched_keys[JOIN_LOG$join == "Table 1: roster x matching database (NPI)"]
 
 ## ---- assemble reported statistics from the precomputed fits (no refitting) -----------------
 S <- list()
-S$n_total <- nrow(match_cov); S$n_pe <- sum(match_cov$PE_or_Not == "PE")
-S$n_indep <- sum(match_cov$PE_or_Not == "Non-PE")
-S$n_states <- dplyr::n_distinct(match_cov$State)
+# ROSTER quantities (R/roster_counts.R): fielded physicians and pairs, never the analysed counts.
+source(file.path(root, "R", "roster_counts.R"))
+RC <- roster_counts(root)
+S$n_total <- RC$roster_fielded_physicians; S$n_pairs <- RC$roster_fielded_pairs
+S$n_pe <- sum(roster$PE_or_Not == "PE")
+S$n_indep <- sum(roster$PE_or_Not == "Non-PE")
+S$n_states <- pool_states
 
 # primary obtainment (Medicaid-only, PE vs. independent)
 co <- summary(R$fit_ob_primary)$coefficients$cond["pe", ]
@@ -280,7 +301,7 @@ commercially insured patients at private equity (PE)-backed and independent obst
 gynecology (OB-GYN) practices.
 
 **Methods:** We conducted a simulated-patient (mystery caller) crossover audit of
-`r S$n_total / 2` matched clinician pairs (`r S$n_total` clinicians). Trained callers requested
+`r S$n_pairs` matched clinician pairs (`r S$n_total` clinicians). Trained callers requested
 new-patient gynecology appointments, presenting either Medicaid or commercial preferred-provider-
 organization (PPO) insurance. Co-primary outcomes were the appointment obtainment rate and the
 wait time in business days. The primary obtainment comparison was PE vs. independent ownership
@@ -374,7 +395,7 @@ Propensity scores came from a logistic model of PE status on credential (MD vs. 
 in practice, and Open Payments activity as a proxy for industry engagement; state, gender, and the
 10-mile radius were enforced as hard constraints on the candidate pool. To limit within-office
 clustering, exactly one clinician was randomly selected per physical office location. From a
-matched pool of candidate pairs across `r S$n_states` U.S. states, we fielded `r S$n_total / 2`
+matched pool of candidate pairs across `r S$n_states` U.S. states, we fielded `r S$n_pairs`
 pairs (`r S$n_total` clinicians).
 
 ## Cohort-Compliant Backup Protocol
@@ -562,9 +583,9 @@ sensitivity and exploratory results were not adjusted for multiplicity.
 
 ```{r}
 #| label: tbl-participants
-#| tbl-cap: "Baseline clinician and practice characteristics of the fielded cohort."
+#| tbl-cap: !expr paste0("Baseline clinician and practice characteristics of the fielded cohort (all ", S$n_total, " fielded clinicians; ", T1_UNMATCHED, " have no matching-database record, so their gender, years in practice and Open Payments years are Unknown).")
 t1 <- mysterycall::mysterycall_table1_gtsummary(
-  data       = match_cov,
+  data       = t1_data,
   vars       = c("Credentials", "Gender", "Years_in_Practice", "Open_Payments_Years"),
   strata_col = "PE_or_Not"
 )

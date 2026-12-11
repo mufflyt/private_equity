@@ -102,23 +102,22 @@ test_that("the Rmd computes the unconditional access contrast", {
   expect_match(rmd, "access_estimand <- access_contrast(d_medicaid, horizon = HORIZON", fixed = TRUE)
 })
 
-test_that("exposure timing flags PE not yet acquired and controls already acquired", {
+test_that("exposure timing refuses only a documented post-call PE acquisition or an acquired control", {
   calls <- data.frame(NPI = c("1", "2", "3"), PE_or_Not = c("PE", "Control", "PE"),
                       call_date = c("2026-09-01", "2026-09-01", "2026-09-01"))
-  ok <- data.frame(NPI = c("1", "3"), acquisition_year = c("2021", "2025"))
-  expect_true(exposure_timing_violations(calls, ok))
-  late <- data.frame(NPI = c("1", "3"), acquisition_year = c("2021", "2026"))
-  expect_error(exposure_timing_violations(calls, late), "1 PE")
-  ctrl <- data.frame(NPI = c("1", "2", "3"), acquisition_year = c("2021", "2024", "2020"))
-  expect_error(exposure_timing_violations(calls, ctrl), "1 controls")
-  missing_pe <- data.frame(NPI = "1", acquisition_year = "2021")
-  expect_error(exposure_timing_violations(calls, missing_pe), "1 PE")
+  yrs <- function(npi, y) data.frame(NPI = npi, acquisition_year = as.integer(y),
+                                     year_source = "clinician", stringsAsFactors = FALSE)
+  expect_message(exposure_timing_violations(calls, yrs(c("1", "3"), c(2021, 2025))), "0 exposure timing unknown")
+  expect_message(exposure_timing_violations(calls, yrs(c("1", "3"), c(2021, 2026))), "Exposure timing")  # same year: not shown to be after
+  expect_error(exposure_timing_violations(calls, yrs(c("1", "3"), c(2021, 2027))), "1 PE acquired after the call")
+  expect_error(exposure_timing_violations(calls, yrs(c("1", "2", "3"), c(2021, 2024, 2020))), "1 controls")
+  expect_message(exposure_timing_violations(calls, yrs("1", 2021)), "1 exposure timing unknown \\(3\\)")
 })
 
 test_that("exposure timing skips with a message when the acquisition file is absent", {
   expect_message(r <- check_exposure_timing(data.frame(), tempfile(fileext = ".csv")), "skipped")
   expect_null(r)
-  expect_match(rmd, "check_exposure_timing(db_eligible", fixed = TRUE)
+  expect_match(rmd, "check_exposure_timing(db_eligible, file.path(root, \"pe_obgyn_providers_active.csv\"))", fixed = TRUE)
 })
 
 test_that("preflight clustering unit comes from the SAP, not a literal", {
@@ -135,7 +134,7 @@ test_that("every sensitivity is fitted for both primaries", {
   expect_false(grepl("refit_wt(", rmd, fixed = TRUE))
   n_calls <- lengths(regmatches(rmd, gregexpr("refit_both\\((d_s[0-9]|design|filter)", rmd)))
   expect_gte(n_calls, 9)
-  expect_match(rmd, "list(\"obtainment (OR, pe)\", m_ob, TERM_OB_PRIMARY)", fixed = TRUE)
+  expect_match(rmd, "list(\"obtainment (OR, pe)\", m_ob, TERM_OB_PRIMARY, d_ob, f_ob)", fixed = TRUE)
 })
 
 test_that("commercial arm is computed from the model and labelled exploratory", {

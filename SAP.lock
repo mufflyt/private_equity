@@ -127,6 +127,15 @@ cell_means_function          = pe_cell_means (emmeans::emmeans with at = list(pe
 absolute_difference_definition = PE minus independent probability of obtainment among Medicaid calls, from obtainment_primary
 absolute_difference_interval = delta method at ci_level
 absolute_difference_function = pe_absolute_difference (emmeans::contrast(regrid(emmeans(fit, ~ pe, at = list(pe = 0:1))), "revpairwise"))
+ruca_source                  = USDA ERS 2020 Rural-Urban Commuting Area codes, census tracts (TractFIPS20), joined on SVI_tract_fips; data/covariates/ruca_tract.csv
+ruca_coding                  = PrimaryRUCA collapsed to metropolitan (1-3), micropolitan (4-6), small town (7-9), rural (10); factor(ruca) in sensitivity_9 is on these categories
+ruca_missing_rule            = code 99 or an unmatched tract is missing; the registered sensitivity_9 subset drops missing
+sensitivity_reporting        = every sensitivity is reported with its analysed sample size (calls and pairs per model); sensitivity_8 keeps the approved threshold of 10 members
+exposure_timing_source       = pe_obgyn_providers_active.csv, column Acquisition Year, by NPI
+exposure_timing_platform_fill = a PE clinician with no year takes its Platform/Practice year when that platform has exactly one distinct year in the file; flagged year_source = platform; multi-year platforms are not filled; the source file is not modified
+exposure_timing_rule         = PE refused only for a documented acquisition after the call (acquisition year later than call year); unknown year is reported by NPI and kept; controls refused if documented as acquired on or before the call
+call_exclusion_rule          = calls with an approved exclusion code outside the mysterycall_prepare_calls() include set may have a missing outcome and are removed by one explicit step (apply_call_exclusions) before every model and denominator, reported by code, arm and payer; a missing outcome on an included call is refused; eligible = non-excluded rows (unchanged)
+chronology_2026_12_11_raw_export_observation = on 2026-12-11 a file named redcap/redcap_raw_export_800.csv was observed to exist in the private_equity checkout on another study computer; it was not opened, copied, summarised or analysed by the certification process; its contents and creation circumstances are unknown
 
 # Sensitivity registry. Formulas are compared after whitespace normalisation by
 # gate_sensitivity_fit(); 'primary' means the primary formula above. subset is the identifier
@@ -289,6 +298,38 @@ amendment_14_rationale = mysterycall 1.7.0 mysterycall_marginal_effects() refuse
 amendment_14_outcome_data_absent_evidence = git log --all -- pe_obgyn_fielded_call_outcomes.csv returns no commit on any branch as of 2026-12-11 and the file is absent from the working tree; *.csv is gitignored, so git alone cannot prove absence (see pi_confirmation).
 amendment_14_affected_functions = pe_cell_means; pe_absolute_difference; primary_analysis.Rmd cell-means and absolute-difference chunks
 amendment_14_pi_confirmation = confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment was approved.
+amendment_15_id = 2026-12-11-ruca-coding
+amendment_15_date = 2026-12-11
+amendment_15_section = sensitivity analyses
+amendment_15_decision = sensitivity_9 RUCA is the USDA ERS 2020 tract primary RUCA code collapsed to metropolitan (1-3), micropolitan (4-6), small town (7-9), rural (10); 99 or unmatched is missing
+amendment_15_rationale = the plan named factor(ruca) without a source, vintage or coding
+amendment_15_outcome_data_absent_evidence = git log --all -- pe_obgyn_fielded_call_outcomes.csv returns no commit on any branch as of 2026-12-11 and the file is absent from the working tree; *.csv is gitignored, so git alone cannot prove absence (see pi_confirmation).
+amendment_15_affected_functions = build_study_database_from_redcap.R RUCA join; sensitivity_9
+amendment_15_pi_confirmation = confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment was approved.
+amendment_16_id = 2026-12-11-sensitivity-8-sample-size
+amendment_16_date = 2026-12-11
+amendment_16_section = sensitivity analyses
+amendment_16_decision = sensitivity_8 unchanged (threshold 10); its analysed sample size (36 of 156 pairs on the roster) is reported with the result
+amendment_16_rationale = the threshold leaves a small sample that must not be hidden
+amendment_16_outcome_data_absent_evidence = git log --all -- pe_obgyn_fielded_call_outcomes.csv returns no commit on any branch as of 2026-12-11 and the file is absent from the working tree; *.csv is gitignored, so git alone cannot prove absence (see pi_confirmation).
+amendment_16_affected_functions = refit_both; sensitivity_8
+amendment_16_pi_confirmation = confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment was approved.
+amendment_17_id = 2026-12-11-exposure-timing
+amendment_17_date = 2026-12-11
+amendment_17_section = exposure timing
+amendment_17_decision = exposure timing reads Acquisition Year from pe_obgyn_providers_active.csv, fills a missing year from a single-year platform (flagged), reports unknown years and keeps them, and refuses only a documented post-call acquisition
+amendment_17_rationale = the matching database lacked the column and 30 PE roster clinicians
+amendment_17_outcome_data_absent_evidence = git log --all -- pe_obgyn_fielded_call_outcomes.csv returns no commit on any branch as of 2026-12-11 and the file is absent from the working tree; *.csv is gitignored, so git alone cannot prove absence (see pi_confirmation). See also chronology_2026_12_11_raw_export_observation.
+amendment_17_affected_functions = check_exposure_timing; pe_acquisition_years; exposure_timing_violations
+amendment_17_pi_confirmation = confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment was approved.
+amendment_18_id = 2026-12-11-excluded-calls
+amendment_18_date = 2026-12-11
+amendment_18_section = analytic population
+amendment_18_decision = calls with valid approved exclusion codes may have a missing outcome; one explicit step removes them before every model and denominator and reports them by code, arm and payer; a missing outcome on an included call is refused
+amendment_18_rationale = make the existing eligible = non-excluded definition explicit instead of relying on a model dropping NA rows
+amendment_18_outcome_data_absent_evidence = git log --all -- pe_obgyn_fielded_call_outcomes.csv returns no commit on any branch as of 2026-12-11 and the file is absent from the working tree; *.csv is gitignored, so git alone cannot prove absence (see pi_confirmation). See also chronology_2026_12_11_raw_export_observation.
+amendment_18_affected_functions = gate_outcome_inputs; apply_call_exclusions; build_study_database_from_redcap.R import report
+amendment_18_pi_confirmation = confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment was approved.
 
 # ---------------------------------------------------------------- amendments
 # date | section | change | reason
@@ -345,4 +386,12 @@ amendment_14_pi_confirmation = confirmed by PI 2026-12-11: no study-team member 
 # 2026-12-11 | adjusted cell means | defined as conditional estimated marginal means (random
 # effects at zero, svi_z at its sample mean); computed with emmeans because mysterycall 1.7.0's
 # mysterycall_marginal_effects() refuses glmmTMB fits. No model, estimand or denominator changes.
-# sha256 = ed85c2e05eb2ac705de53503331c8329f9329c2110ad7deb5d23146a805ec662
+# 2026-12-11 | sensitivity analyses | sensitivity_9 RUCA coding fixed (USDA ERS 2020 tract RUCA,
+# four categories); sensitivity_8 unchanged with its sample size reported. PI decisions.
+# 2026-12-11 | exposure timing | source pe_obgyn_providers_active.csv, platform-level fill, only a
+# documented post-call acquisition refuses. PI decision.
+# 2026-12-11 | analytic population | excluded calls removed by one explicit, reported step; the
+# eligible definition is unchanged. PI decision.
+# 2026-12-11 | chronology | redcap/redcap_raw_export_800.csv observed on another study computer;
+# not opened, copied, summarised or analysed by certification; contents and origin unknown.
+# sha256 = ec3b0b53aab17a7b92fc10f349d6b24ca6bc4d7378736f70b2ec6f8e6f618007
