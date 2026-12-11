@@ -131,4 +131,33 @@ sensitivity_7 = restrict to pairs where both members are OB/GYN by taxonomy, ign
 # practitioner (363LW0102X, Women's Health) into the analytic population of a physician
 # study, because a secondary taxonomy mentioned obstetrics. analytic_population_n_pairs
 # falls from 157 to 156. Still before any call and any outcome.
-# sha256 = c38e15d5a8949bc30b1fdb6a2b963876533cefc3c917c6c0e180f7bd621abb8b
+# 2026-12-11 | approvals | the eight entries of SAP_AMENDMENTS.md dated 2026-12-10, approved by
+# the PI on 2026-12-11. All were written before any call outcome existed. Copied here:
+# 2026-12-10 | covariate handling | missing CDC_SVI_real is filled with the sample median before
+# standardising to svi_z; sensitivity_5 (complete case) filters on the raw SVI, so it drops the
+# five clinicians without it. Reason: the fill was undeclared and made sensitivity_5 a no-op.
+# 2026-12-10 | sensitivity analyses | sensitivities 1 to 7 are fitted for both primaries, the
+# obtainment primary (pe, Medicaid calls) and the wait-time primary (pe:medicaid). Reason:
+# sensitivity_6 already says "the primary analyses"; the code fitted only the wait-time model.
+# 2026-12-10 | sensitivity analyses | added sensitivity_8: refit both primaries excluding pairs
+# whose control has a resolved organisation size above 10 members; skipped with a message when
+# org_size_resolved is absent. Reason: the control arm is non-PE, not independent.
+# 2026-12-10 | sensitivity analyses | added sensitivity_9: refit both primaries adding
+# log(practice_size) and factor(ruca); skipped with a message until a RUCA column exists.
+# 2026-12-10 | sensitivity analyses | added sensitivity_10: for both primaries, leave-one-
+# platform-out refits and a platform-level cluster bootstrap (200 resamples, percentile
+# interval); each pair takes its PE member's platform. Reason: 12 platforms, two of which hold
+# 102 of 200 PE clinicians, and no model treated platform as a cluster.
+# 2026-12-10 | unconditional access | access_unconditional_* is computed as PE minus non-PE
+# cumulative access at the horizon among Medicaid calls, with a 95% percentile interval from
+# 2000 resamples of matched pairs. access_unconditional_horizon = 90 is 90 BUSINESS days (PI
+# decision 2026-12-11), applied to business_days_until_appointment; nothing is recomputed.
+# 2026-12-10 | secondary results | the commercial-arm ownership contrast (pe main effect of the
+# secondary obtainment model, medicaid = 0) is a secondary, exploratory result read off the
+# model object, never a pre-specified test.
+# 2026-12-10 | multiplicity | the two primary outcomes (obtainment pe among Medicaid calls;
+# wait time pe:medicaid) are Holm-adjusted as a family of two, p.adjust(c(p_obtain, p_wait),
+# "holm"), via holm_primaries() in R/pe_review_helpers.R. Each adjusted p is reported next to
+# its raw p and judged at alpha. PI decision 2026-12-11 (option 2 of three). Secondary,
+# sensitivity and exploratory results are not adjusted. No formula, family or estimand changes.
+# sha256 = f76dcb9fb64f15a52684be23cead8c470cb7153e6a8cd3aeb66e5b6a9c3f9d30

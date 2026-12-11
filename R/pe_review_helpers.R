@@ -112,3 +112,18 @@ exposure_timing_violations <- function(calls, acq, npi_col = "NPI", arm_col = "P
                             nrow(v), sum(bad_pe), sum(bad_ctrl)), call. = FALSE)
   invisible(TRUE)
 }
+
+#' Holm adjustment across the two primary outcomes (SAP.lock amendment, PI 2026-12-11).
+#'
+#' The family is exactly the two primaries: obtainment (`pe`, Medicaid calls) and wait time
+#' (`pe:medicaid`). Secondary, sensitivity and exploratory p-values are not in it.
+#' @return Named numeric: Holm-adjusted p for `obtainment` and `wait_time`, judged at alpha.
+holm_primaries <- function(p_obtain, p_wait) {
+  one_num <- function(x) is.numeric(x) && !is.factor(x) && length(x) == 1L
+  if (!one_num(p_obtain) || !one_num(p_wait))
+    stop("holm_primaries() needs exactly one numeric p-value per primary", call. = FALSE)
+  p <- c(obtainment = p_obtain, wait_time = p_wait)
+  if (anyNA(p) || any(p < 0 | p > 1))
+    stop("primary p-values must be non-missing and in [0, 1]", call. = FALSE)
+  stats::p.adjust(p, method = "holm")
+}

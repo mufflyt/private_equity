@@ -143,15 +143,15 @@ test_that("commercial arm is computed from the model and labelled exploratory", 
   expect_match(rmd, "secondary, exploratory", fixed = TRUE)
 })
 
-test_that("SAP.lock still verifies and every amendment is pending PI approval", {
+test_that("SAP.lock still verifies and every amendment is approved by the PI", {
   skip_if_not_installed("mysterycall")
   expect_silent(mysterycall::mysterycall_read_sap(file.path(root, "SAP.lock"), verify = TRUE))
   am <- readLines(file.path(root, "SAP_AMENDMENTS.md"), warn = FALSE)
   entries <- grep("^## 20", am)
-  status <- grep("^Status: proposed, pending PI approval", am)
-  expect_gte(length(entries), 7)
+  status <- grep("^Status: approved by PI 2026-12-11", am)
+  expect_gte(length(entries), 8)
   expect_equal(length(status), length(entries))
-  expect_true(any(grepl("Multiplicity across the two primary outcomes: DECISION NEEDED", am, fixed = TRUE)))
+  expect_false(any(grepl("pending PI approval|DECISION NEEDED", am)))
 })
 
 test_that("no em dash in files touched by the review", {

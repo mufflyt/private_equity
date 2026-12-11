@@ -201,6 +201,11 @@ S$ob_p  <- co[["Pr(>|z|)"]]
 tw <- R$table4[R$table4$Model == "Primary wait time", ]
 S$wt_irr <- tw$est; S$wt_lo <- tw$lo; S$wt_hi <- tw$hi; S$wt_p <- tw$p
 
+# Holm across the two primaries (SAP.lock amendment, PI 2026-12-11). Computed by the same
+# function primary_analysis.Rmd uses, never typed.
+source(file.path(root, "R", "pe_review_helpers.R"))
+S$holm <- holm_primaries(S$ob_p, S$wt_p)
+
 # secondary obtainment interaction
 ts <- R$table4[R$table4$Model == "Secondary obtainment", ]
 S$obs_or <- ts$est; S$obs_lo <- ts$lo; S$obs_hi <- ts$hi; S$obs_p <- ts$p
@@ -269,10 +274,11 @@ ownership-by-insurance interaction.
 calls. Medicaid acceptance was `r pct(S$med_indep$n_obtained, S$med_indep$n)`
 (`r S$med_indep$n_obtained`/`r S$med_indep$n`) at independent clinics vs.
 `r pct(S$med_pe$n_obtained, S$med_pe$n)` (`r S$med_pe$n_obtained`/`r S$med_pe$n`) at PE-backed
-clinics (OR `r f2(S$ob_or)`, 95% CI `r f2(S$ob_lo)` to `r f2(S$ob_hi)`; *P* `r pv(S$ob_p)`). Among
+clinics (OR `r f2(S$ob_or)`, 95% CI `r f2(S$ob_lo)` to `r f2(S$ob_hi)`; *P* `r pv(S$ob_p)`; Holm-adjusted *P* `r pv(S$holm[["obtainment"]])`). Among
 clinics that scheduled an appointment, the insurance wait-time gap was
 `r d0(S$gap_indep)` days at independent practices vs. `r d0(S$gap_pe)` days at PE-backed practices
-(interaction IRR `r f2(S$wt_irr)`, 95% CI `r f2(S$wt_lo)` to `r f2(S$wt_hi)`; *P* `r pv(S$wt_p)`).
+(interaction IRR `r f2(S$wt_irr)`, 95% CI `r f2(S$wt_lo)` to `r f2(S$wt_hi)`; *P* `r pv(S$wt_p)`;
+Holm-adjusted *P* `r pv(S$holm[["wait_time"]])`).
 
 **Conclusion:** [Conclusion sentence must be written from the results above once they are real —
 not carried over from the prior placeholder draft, which asserted a specific directional finding
@@ -418,7 +424,13 @@ Seven sensitivity analyses were specified before fielding (SAP.lock): excluding 
 practice phone line; clustering on phone line rather than clinician; restricting to pairs with
 address-level SVI linkage; refitting without the SVI covariate; complete-case analysis; repeating
 the primary analyses on all 200 pairs rather than the eligibility-restricted analytic population;
-and restricting eligibility to taxonomy alone. All tests were two-sided at α = 0.05.
+and restricting eligibility to taxonomy alone. Three further sensitivity analyses were added by
+SAP amendment (approved 2026-12-11) before any outcome data existed: excluding pairs whose
+control belongs to a large organisation (more than 10 members); adjusting for practice size and
+rural-urban commuting area; and treating PE platform as a cluster (leave-one-platform-out refits
+and a platform-level cluster bootstrap). All tests were two-sided at α = 0.05. The two
+primary outcomes were adjusted for multiplicity together by the Holm method; secondary,
+sensitivity and exploratory results were not adjusted.
 
 ## Sample Size and Power
 
@@ -488,19 +500,21 @@ calls. Medicaid acceptance was `r pct(S$med_indep$n_obtained, S$med_indep$n)`
 (`r S$med_indep$n_obtained`/`r S$med_indep$n`) at independent clinics vs.
 `r pct(S$med_pe$n_obtained, S$med_pe$n)` (`r S$med_pe$n_obtained`/`r S$med_pe$n`) at PE-backed
 clinics (primary obtainment OR `r f2(S$ob_or)`, 95% CI `r f2(S$ob_lo)` to `r f2(S$ob_hi)`;
-*P* `r pv(S$ob_p)`; @tbl-results).
+*P* `r pv(S$ob_p)`; Holm-adjusted *P* `r pv(S$holm[["obtainment"]])`; @tbl-results).
 
 ## Scheduling Wait Times (Table 3)
 
 Among clinics that scheduled new-patient gynecology appointments, the insurance wait-time gap was
 `r d0(S$gap_indep)` business days at independent practices vs. `r d0(S$gap_pe)` business days at
 PE-backed practices (interaction IRR `r f2(S$wt_irr)`, 95% CI `r f2(S$wt_lo)` to
-`r f2(S$wt_hi)`; *P* `r pv(S$wt_p)`; @tbl-results).
+`r f2(S$wt_hi)`; *P* `r pv(S$wt_p)`; Holm-adjusted *P* `r pv(S$holm[["wait_time"]])`;
+@tbl-results).
 
 ## Mixed-Effects Regression (Table 4)
 
 @tbl-results presents odds ratios for obtainment and incidence rate ratios for wait time from the
-SAP.lock-specified models, alongside all seven pre-specified sensitivity analyses.
+SAP.lock-specified models, alongside the seven pre-specified sensitivity analyses and the three added by SAP amendment
+(approved 2026-12-11) before any outcome data existed.
 
 # Discussion
 
@@ -514,9 +528,10 @@ wait-time selection, clustering on shared practice lines, non-uniform SVI geocod
 power at the anchored effect size as computed in the Power paragraph above) describes real, already-established design properties of
 this study and does not depend on the results.]
 
-[Limitations placeholder, multiplicity: the two primary outcomes are each tested at alpha 0.05.
-The handling of multiplicity across them is pending a PI decision (SAP_AMENDMENTS.md); this
-sentence must state the chosen approach before submission.]
+The study has two primary outcomes, appointment obtainment among Medicaid calls and the
+ownership-by-insurance interaction for wait time; their P values were adjusted together by the
+Holm method, which controls the family-wise error rate across the two at 0.05, and secondary,
+sensitivity and exploratory results were not adjusted for multiplicity.
 
 # References
 
@@ -538,7 +553,7 @@ t1
 
 ```{r}
 #| label: tbl-results
-#| tbl-cap: "Appointment obtainment, wait time, and all seven pre-specified sensitivity analyses (SAP.lock), computed from the fitted models -- not re-derived here."
+#| tbl-cap: "Appointment obtainment, wait time, the seven pre-specified sensitivity analyses, and the three added by SAP amendment (approved 2026-12-11) before any outcome data existed, computed from the fitted models -- not re-derived here."
 ci <- function(e, lo, hi) sprintf("%.2f (%.2f-%.2f)", e, lo, hi)
 res <- data.frame(
   Outcome = c("Appointment obtainment (Medicaid only, primary)",
@@ -556,6 +571,8 @@ res <- data.frame(
     ifelse(is.na(R$sensitivities$Estimate), "not estimable",
           sprintf("%.2f (%s)", R$sensitivities$Estimate, R$sensitivities$CI))),
   `P value` = c(fp(S$ob_p), fp(S$obs_p), fp(S$wt_p), sapply(R$sensitivities$p, fp)),
+  `Holm-adjusted P` = c(fp(S$holm[["obtainment"]]), "--", fp(S$holm[["wait_time"]]),
+                        rep("--", nrow(R$sensitivities))),
   check.names = FALSE, stringsAsFactors = FALSE
 )
 flextable::flextable(res) |>
@@ -569,8 +586,9 @@ flextable::flextable(res) |>
 
 OR, odds ratio (logistic GLMM); IRR, incidence rate ratio (negative binomial GLMM); CI,
 confidence interval. The primary and secondary models are specified in `SAP.lock` and verified
-against it by `gate_sap()` before fitting (`primary_analysis.Rmd`). All seven sensitivity
-analyses are reported regardless of what the primary result shows.
+against it by `gate_sap()` before fitting (`primary_analysis.Rmd`). All ten sensitivity
+analyses (seven pre-specified, three added by SAP amendment approved 2026-12-11 before any
+outcome data existed) are reported regardless of what the primary result shows.
 
 ```{r}
 #| label: tbl-variance-components
