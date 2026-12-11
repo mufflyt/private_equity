@@ -107,9 +107,8 @@ archives from the separate isochrones disaster-recovery effort. Its source,
 study already lost once and partially reconstructed from REDCap's dropdown encoding (see
 `recovery/recovered_fielded_400_from_redcap.csv`), so it cannot be re-derived here either.
 
-`.gitignore` now force-tracks this path so a future copy cannot be lost the same way again, but
-that does not restore the missing file — do not read the force-track exception as evidence the
-file exists.
+(Superseded 2026-12-11: `.gitignore` no longer excepts this path. See the 2026-12-11 addendum at
+the end of this document.)
 
 The environment that authored the 18 PRs merged into `main` on 2026-08-23/24 (record-blinding
 fix, `redcap/` artifacts, SVI reconstruction, control-org classification) clearly held
@@ -125,3 +124,27 @@ recovered candidate against the SHA-256 above before trusting it.
 `tests/testthat/test-frozen-geo-reference.R` is failing on this machine for exactly this reason
 and must keep failing until the real file is restored — do not weaken or skip it to make CI
 green.
+
+## 2026-12-11 addendum: the artifact is recovered, confidential, and held outside git
+
+The file exists again and matches the SHA-256 recorded above
+(`4e825fc798c034944a00a7d11fd15f71f830ff528b8f024cc00493d0d1bb01bc`; 46,726 bytes; 918 data
+rows; columns `npi`, `city`, `state`, `lat`, `long`).
+
+It lists clinician identifiers with coordinates, so it is confidential study information and
+must not be committed. The `.gitignore` exception that would have allowed it to be staged was
+removed on this date; the blanket `*.csv` rule now ignores it. It has never been committed to
+any branch.
+
+Custody and retrieval:
+
+1. The file is held in the study's private research storage, with verified identical copies on
+   the study team's machines. The storage locations are recorded in the study team's private
+   custody note, not in this repository.
+2. To run the tests that need it, obtain a copy from the principal investigator or the private
+   storage and place it at `inst/frozen/geo_reference_fielded_cohort.csv` in your checkout.
+3. Verify it before use: `shasum -a 256 inst/frozen/geo_reference_fielded_cohort.csv` must print
+   the SHA-256 above. Do not use a file that does not match, and do not re-extract a substitute
+   (see the 2026-08-24 addendum).
+4. Confirm git ignores it: `git check-ignore -v inst/frozen/geo_reference_fielded_cohort.csv`
+   must name the `*.csv` rule, and `git status` must not list the file.
