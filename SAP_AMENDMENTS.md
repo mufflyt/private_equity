@@ -165,3 +165,16 @@ the private_equity checkout on another study computer. It was not opened, copied
 analysed by the certification process; its contents and creation circumstances are unknown. The
 PI's statement about outcome access is the dated confirmation sentence recorded with each
 amendment, and nothing further is asserted here. Key: `chronology_2026_12_11_raw_export_observation`.
+
+PI confirmations, 2026-12-11, given separately and in this order: (1) the pre-outcome
+confirmation for amendments 1 to 11 (`amendment_1` to `amendment_11` in `SAP.lock`); (2) after
+the raw-export file above had been observed, an explicit confirmation that the same pre-outcome
+statement also holds for amendments 12 to 18 (`amendment_12` to `amendment_18`, the seven
+decisions made after the first confirmation). The `pi_confirmation` sentences in `SAP.lock` for
+those amendments stand as written.
+
+PI statement, 2026-12-11: to the PI's knowledge the file is empty or a pre-fielding export and
+contains no real call outcomes. This has not been verified by inspection; the file was not
+opened, copied, summarised or analysed, and remains unopened until the statistical analysis plan
+is frozen. (Recorded for the freeze record; the `SAP.lock` key
+`chronology_2026_12_11_raw_export_observation` is unchanged.)
