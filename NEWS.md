@@ -3,6 +3,22 @@
 Highlights of recent work on the PE OB/GYN mystery-caller study. See `CHANGELOG.md`
 for the detailed log.
 
+## 2026-12-11
+
+- **The statistical analysis plan is frozen** (tag `sap-freeze-2026-12-11`). Its December
+  additions were specified after data collection was complete and before any outcome analysis by
+  exposure was performed; an erratum the same day corrected an earlier, inaccurate description of
+  that timing. No outcome model has been run.
+- **The two primary outcomes are Holm-adjusted together**, every one of ten registered sensitivity
+  analyses must produce a converged, stored result, and the analysis refuses invalid input
+  (duplicates, unknown payer, bad NPI, missing outcomes) before fitting anything.
+- **A call that could never have run was found and replaced.** The cell-means step used a function
+  that does not accept the study's mixed models; it now uses `emmeans`, checked against a hand
+  calculation.
+- **The whole pipeline was rehearsed on SYNTHETIC data**: synthetic REDCap export, the real
+  import, the unmodified analysis file and the manuscript. Results from it are labelled
+  SYNTHETIC - NOT RESEARCH FINDINGS.
+
 ## 2026-12-07
 
 - **The database no longer reads like two studies.** Eleven of the thirteen fields the migration

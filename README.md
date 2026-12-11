@@ -31,6 +31,8 @@ flowchart LR
 | Propensity-score matched pool | 459 pairs (918 clinicians), 1:1, same state, 10-mile caliper |
 | **Fielded sample** | **200 pairs · 400 clinicians · 26 states · 398 distinct practice lines** |
 | **Planned calls** | **800** (each clinician called once as Medicaid, once as Blue Cross/Blue Shield) |
+| Eligible (analytic population) | 355 eligible clinicians; **156 pairs** with both members eligible (`SAP.lock` `analytic_population_n_pairs`) |
+| sensitivity_8 sample | 36 of the 156 analysed pairs remain after excluding large-organisation controls |
 | Expected analytic n | ~622 completed calls; the identifying interaction cell falls to ~82 |
 | **In REDCap** (2026-12-03) | **all 800 encounters**, 804 records (4 slots pre-dating the migration are held twice) |
 
@@ -129,9 +131,17 @@ Callers must remain blinded to ownership. Record numbering previously leaked it 
 
 ## The frozen analysis plan
 
-[`SAP.lock`](SAP.lock) records the models before the data exists. The analysis reads it and
-**refuses to run if the model it is about to fit does not match**. Locked 2026-08-10 and
-hashed.
+[`SAP.lock`](SAP.lock) records the models, and the analysis reads it and **refuses to run if the
+model it is about to fit does not match**. It was first locked on 2026-08-10, before any call,
+and amended on 2026-08-24, also before any call was placed; those elements are prespecified.
+Further amendments were specified on 2026-12-10 and approved by the PI on 2026-12-11, after data
+collection was complete and before any outcome analysis by exposure was performed. The plan was
+frozen on 2026-12-11 (tag [`sap-freeze-2026-12-11`](https://github.com/mufflyt/private_equity/releases/tag/sap-freeze-2026-12-11)
+on f23ba94), and an erratum the same day (amendment 19, `SAP.lock` version 2026-12-11-e1)
+corrected the record of when the December amendments were made relative to data collection; it
+changed no method. `SAP.lock` holds 19 amendment records; the history, with dates, is in
+[`SAP_AMENDMENTS.md`](SAP_AMENDMENTS.md) and
+[`docs/APPENDIX_STATISTICAL_ANALYSIS_PLAN_CERTIFICATION.md`](docs/APPENDIX_STATISTICAL_ANALYSIS_PLAN_CERTIFICATION.md).
 
 | | Model | Family | Estimand |
 |---|---|---|---|
@@ -139,15 +149,26 @@ hashed.
 | Primary wait time | `business_days ~ pe * medicaid + svi_z + (1｜pair) + (1｜npi)` | nbinom2 | `pe:medicaid` (IRR) |
 | Secondary obtainment | `obtained ~ pe * medicaid + svi_z + (1｜pair) + (1｜npi)` | binomial | `pe:medicaid` (OR) |
 
-α = 0.05, two-sided. Clustering on `npi`, with `phone_id` as the pre-specified sensitivity.
+α = 0.05, two-sided, with a Holm adjustment across the two primary outcomes; 95% confidence
+intervals. Clustering on `npi`, with `phone_id` as a sensitivity analysis. Adjusted cell means are
+conditional estimated marginal means (random effects at zero, `svi_z` at its sample mean)
+computed with `emmeans`. The unconditional access horizon is 90 business days.
 
 Every assumed magnitude must carry a source; an unsourced constant is a gate failure. The
-primary effect size — IRR 1.22 — comes from Nie J et al. *Urology* 2022;164:112–117, and the
+primary effect size, IRR 1.22, comes from Nie J et al. *Urology* 2022;164:112-117, and the
 plan states explicitly that this is the published PE-associated wait-time difference and
 **not** a previously observed PE-by-insurance interaction.
 
-Five sensitivity analyses are pre-specified, including dropping pairs that share a phone line
-and refitting without `svi_z`.
+Ten sensitivity analyses are registered in `SAP.lock`: seven prespecified (sensitivity_1 to
+sensitivity_7) and three added by amendment (sensitivity_8 large-organisation controls,
+sensitivity_9 practice size and RUCA, coded as four USDA ERS 2020 categories, sensitivity_10 PE
+platform clustering). Each is fitted from its registered formulas and subset for both primaries.
+
+**What the freeze certifies, and what it does not.** The tag certifies the plan: the models,
+estimands, multiplicity rule, sensitivity registry and gates, rehearsed end to end on SYNTHETIC
+data through the real import and the unmodified analysis file. It does not certify the
+production data: the real outcomes file has not been built or analysed here, and the open items
+in the certification appendix remain open.
 
 ## Gates, not just tests
 
@@ -163,10 +184,22 @@ corresponds to a defect that actually occurred here:
 | `gate_sap` | A power analysis reported a 2-df joint test as though it were the 1-df interaction the plan names |
 | `gate_clustering` | 400 clinicians were once reached through 385 practice lines, with two pairs putting both arms on one line — the dedup step fixed this, and the gate keeps it fixed |
 | `gate_analytic_n` | The power calculation gave all 800 calls a wait time; ~622 will be observed |
+| `gate_population` | `SAP.lock` named a restricted analytic population and nothing applied it |
+| `gate_business_days_correct` | The primary outcome was once computed in calendar days |
+| `gate_convergence` | A model that failed to converge prints a table indistinguishable from one that converged |
+| `gate_analysis_mode` | Refuses synthetic rows, a rehearsal or temporary location, or a non-checkout root in production; refuses the production checkout and unmarked rows in rehearsal |
+| `gate_outcome_inputs` | Refuses duplicate call rows, a payer outside Medicaid/BCBS, an NPI failing the checksum, a missing outcome on an included call, and an outcome on an excluded call |
+| `gate_sensitivity_fit` / `gate_sensitivity_registry` | A sensitivity could be skipped while being counted as attempted; each fit must match its registered formulas and subset, and every registered sensitivity must store a converged result |
+| `sap_freeze_ready` | Refuses to certify the plan while a primary-methodology key is UNRESOLVED or an amendment lacks the PI's confirmation |
+
+Calls excluded under the instrument's approved exclusion codes are removed by one explicit,
+reported step (`apply_call_exclusions()`), and exposure timing reads acquisition years from
+`pe_obgyn_providers_active.csv` with a flagged platform-level fill.
 
 The blocking subset is listed in [`tests/BLOCKING`](tests/BLOCKING) with promotion as a one-line
-edit. CI runs the data-independent subset — 545 expectations across 22 files — because most
-cohort CSVs are gitignored; the full set runs locally through `hooks/pre-commit`.
+edit. CI runs the data-independent subset (1147 expectations passed across 28 files on
+2026-12-11) because most cohort CSVs are gitignored; the full set runs locally through
+`hooks/pre-commit` (1823 passed, 0 failed, 32 skipped across 45 files on 2026-12-11).
 
 ### Six frozen contracts
 
@@ -636,7 +669,18 @@ SAP.lock              the frozen analysis plan; changing it changes the study
 pip install -r requirements.txt        # pandas, requests, beautifulsoup4, websocket-client, duckdb
 python make_readme_figures.py          # rebuild the three figures above (matplotlib)
 Rscript tests/run_blocking.R           # blocking gates, needs the local data
+Rscript tests/run_blocking.R --no-data # the data-independent subset CI runs
+Rscript dry_run_analysis.R --rehearsal # SYNTHETIC end-to-end rehearsal in a temp copy
 ```
+
+The rehearsal writes a SYNTHETIC REDCap export through the real slot crosswalk, runs the real
+import (`build_study_database_from_redcap.R`, whose input paths can be overridden by
+`PE_REDCAP_EXPORT` and related environment variables), renders the unmodified
+`primary_analysis.Rmd` (md5-checked) and the manuscript, and copies outputs, all prefixed
+`SYNTHETIC_`, to `rehearsal/output/` (gitignored). It needs the gitignored
+`control_org_classification.csv`, `pe_obgyn_providers_active.csv` and
+`pe_obgyn_study_database.csv`. The production import is `Rscript build_study_database_from_redcap.R`
+with the raw REDCap export at its default path; it writes an import report beside its output.
 
 R scripts depend on `mysterycall`, `readr`, `dplyr`, `tidyr`, `stringr`, `readxl`, `ggplot2`,
 `MASS`, `simr`, `testthat`, `httr` and `digest`. The CMS NPI Registry API is public and needs no key.
@@ -661,6 +705,7 @@ gender inference. Paths are hardcoded — adjust for your machine.
 | [S2](manuscript/appendix_data_provenance.md) | Covariate provenance, reconstruction, and observational independence |
 | [S3](manuscript/appendix_comparator_validation.md) | Comparator validation against Medicare enrollment records |
 | [S4](manuscript/appendix_analytic_provenance.md) | Analytic output provenance and model diagnostics |
+| [Certification](docs/APPENDIX_STATISTICAL_ANALYSIS_PLAN_CERTIFICATION.md) | Certification of the statistical analysis plan: amendments, chronology, SYNTHETIC rehearsal evidence, roster quantities, open items |
 
 ## Changelog
 

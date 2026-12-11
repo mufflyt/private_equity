@@ -121,3 +121,4 @@ outputs/
 # SYNTHETIC rehearsal outputs (rehearsal/run_rehearsal.R); the generator is committed
 rehearsal/output/
 !data/covariates/ruca_tract.csv
+!docs/evidence/SYNTHETIC_sensitivity_evidence.csv
