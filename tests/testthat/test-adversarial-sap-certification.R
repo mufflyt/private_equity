@@ -167,9 +167,11 @@ mk_root <- function(where = tempfile("pe_mode_"), git = FALSE, synthetic = TRUE,
 }
 
 test_that("default mode is production; an unknown mode is refused", {
-  withr::local_envvar(PE_ANALYSIS_MODE = NA)
+  old <- Sys.getenv("PE_ANALYSIS_MODE", NA)
+  on.exit(if (is.na(old)) Sys.unsetenv("PE_ANALYSIS_MODE") else Sys.setenv(PE_ANALYSIS_MODE = old))
+  Sys.unsetenv("PE_ANALYSIS_MODE")
   expect_identical(analysis_mode(), "production")
-  withr::local_envvar(PE_ANALYSIS_MODE = "demo")
+  Sys.setenv(PE_ANALYSIS_MODE = "demo")
   expect_error(analysis_mode(), "production or rehearsal")
 })
 
