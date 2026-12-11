@@ -35,7 +35,7 @@ checked_left_join <- function(x, y, by, label, require_all = FALSE) {
 }
 
 #' Import report: joins, unmatched keys, missingness by arm, duplicates, types, denominators.
-write_import_report <- function(path, db, join_log, denominators,
+write_import_report <- function(path, db, join_log, denominators, include_codes = NULL,
                                 covariates = c("Platform", "clinicians_per_phone",
                                                "org_size_resolved", "RUCA", "CDC_SVI_real")) {
   arm <- db$PE_or_Not
@@ -62,6 +62,17 @@ write_import_report <- function(path, db, join_log, denominators,
          "", "## Duplicate identifiers", "",
          sprintf("- duplicated record_id: %d", dup_rec),
          sprintf("- duplicated NPI x payer: %d", dup_call),
+         "", "## Calls excluded under approved codes (outcome NA by design)", "",
+         if (!is.null(include_codes)) {
+           code <- suppressWarnings(as.integer(as.character(db$exclusions)))
+           ex <- !is.na(code) & !code %in% include_codes
+           tb <- as.data.frame(table(code = code[ex], arm = db$PE_or_Not[ex], payer = db$payer[ex]))
+           tb <- tb[tb$Freq > 0, , drop = FALSE]
+           c(sprintf("Include set (mysterycall_prepare_calls default): %s. Excluded rows: %d.",
+                     paste(include_codes, collapse = ", "), sum(ex)),
+             if (nrow(tb)) c("", "| Code | Arm | Payer | Calls |", "|---|---|---|---|",
+                             sprintf("| %s | %s | %s | %d |", tb$code, tb$arm, tb$payer, tb$Freq)))
+         } else "Not computed.",
          "", "## Denominators", "",
          sprintf("- %s: %s", names(denominators), denominators),
          "", "## Variable types", "",

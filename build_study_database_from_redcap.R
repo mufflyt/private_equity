@@ -234,6 +234,7 @@ cat(sprintf("\nPopulations: %d source rows | %d eligible (logistic) | %d analyti
 
 write_csv(study_db, OUT_PATH)
 write_import_report(REPORT_PATH, study_db, JOIN_LOG,
+                    include_codes = call_include_codes(),
                     denominators = c(source = n_source, eligible = n_eligible, analytic = n_analytic,
                                      analytic_pairs = sum(tapply(study_db$Eligible %in% TRUE,
                                                                  study_db$`Matched Pair ID`, all))))

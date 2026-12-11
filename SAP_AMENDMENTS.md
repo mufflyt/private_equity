@@ -124,3 +124,44 @@ Reason: the small remaining sample must be visible, not hidden.
 PI confirmation: confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome
 (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment
 was approved.
+
+## 2026-12-11 | exposure timing | source, platform-level fill, refusal rule
+Status: approved by PI 2026-12-11.
+Change: `check_exposure_timing()` reads `Acquisition Year` from `pe_obgyn_providers_active.csv`
+(all 200 PE roster clinicians are in it). A clinician with no year takes the year of its
+`Platform/Practice` when that platform has exactly one distinct year in the file; the fill is a
+flagged derived value (`year_source = platform`) and the source file is not modified. A
+multi-year platform is not filled. A clinician still without a year is listed by NPI as exposure
+timing unknown, reported, and kept. Only a documented acquisition after the call is refused;
+controls are unaffected. Keys: `exposure_timing_*`.
+Reason: the matching database the check read lacked the column and 30 PE roster clinicians.
+PI confirmation: confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome
+(obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment
+was approved.
+
+## 2026-12-11 | analytic population | excluded calls handled by one explicit step
+Status: approved by PI 2026-12-11.
+Change: calls with valid, previously approved exclusion codes (outside the include set of
+`mysterycall_prepare_calls()`) may have a missing outcome; `gate_outcome_inputs()` allows them and
+refuses a missing outcome on an included call, and refuses an excluded call that carries an
+outcome. `apply_call_exclusions()` removes the excluded calls once, before every model,
+sensitivity analysis and denominator table, and reports them by code, arm and payer; the import
+report carries the same table. The definition eligible = non-excluded rows is unchanged; this
+makes it explicit. Key: `call_exclusion_rule`.
+PI confirmation: confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome
+(obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment
+was approved.
+
+## Chronology
+Amendments in the order made, as recorded above and in `SAP.lock`: 2026-08-10 first lock;
+2026-08-24 analytic population, unconditional access, taxonomy correction; 2026-12-10 entries
+(SVI median fill, both primaries, sensitivity_8, sensitivity_9, sensitivity_10, access horizon,
+commercial arm, multiplicity), approved by the PI 2026-12-11; 2026-12-11 ci_level, conditional
+cell means and the emmeans tool, RUCA coding, sensitivity_8 sample-size reporting, exposure
+timing, excluded calls.
+
+2026-12-11 observation: a file named `redcap/redcap_raw_export_800.csv` was observed to exist in
+the private_equity checkout on another study computer. It was not opened, copied, summarised or
+analysed by the certification process; its contents and creation circumstances are unknown. The
+PI's statement about outcome access is the dated confirmation sentence recorded with each
+amendment, and nothing further is asserted here. Key: `chronology_2026_12_11_raw_export_observation`.

@@ -82,35 +82,103 @@ access_contrast <- function(data, horizon, time_col = "business_days", offered_c
              ci_upper = unname(stats::quantile(boot, 0.975)), n_pairs = length(rows_by_pair))
 }
 
-#' Exposure timing: every PE practice acquired before its call, no control acquired on or
-#' before its call. Returns NULL with a message when the acquisition data are absent.
+#' Acquisition year per clinician (PI decision 2026-12-11). Source: pe_obgyn_providers_active.csv,
+#' column "Acquisition Year". A clinician with no year takes its platform's year when the platform
+#' ("Platform/Practice") has exactly one distinct year among its clinicians in the file
+#' (year_source = "platform"); a multi-year platform is not filled. Anyone still without a year is
+#' "unknown". The source file is never modified; the fill is a flagged derived column.
+#' @return data.frame NPI, acquisition_year (integer), year_source, platform, platform_years.
+pe_acquisition_years <- function(acq, npi_col = "NPI", platform_col = "Platform/Practice",
+                                 year_col = "Acquisition Year") {
+  miss <- setdiff(c(npi_col, platform_col, year_col), names(acq))
+  if (length(miss)) stop("acquisition file lacks: ", paste(miss, collapse = ", "), call. = FALSE)
+  npi <- trimws(as.character(acq[[npi_col]]))
+  yr <- suppressWarnings(as.integer(as.numeric(as.character(acq[[year_col]]))))
+  plat <- trimws(as.character(acq[[platform_col]]))
+  keep <- nzchar(npi) & !is.na(npi)
+  npi <- npi[keep]; yr <- yr[keep]; plat <- plat[keep]
+  plat_years <- tapply(yr, plat, function(v) sort(unique(v[!is.na(v)])), simplify = FALSE)
+  ids <- unique(npi)
+  out <- do.call(rbind, lapply(ids, function(id) {
+    y <- unique(yr[npi == id & !is.na(yr)])
+    p <- plat[npi == id][1]
+    py <- plat_years[[p]]
+    if (length(y) == 1L) return(data.frame(NPI = id, acquisition_year = y, year_source = "clinician",
+                                           platform = p, platform_years = paste(py, collapse = "/")))
+    if (length(y) > 1L) return(data.frame(NPI = id, acquisition_year = NA_integer_,
+                                          year_source = "unknown (conflicting clinician years)",
+                                          platform = p, platform_years = paste(py, collapse = "/")))
+    if (length(py) == 1L) return(data.frame(NPI = id, acquisition_year = py, year_source = "platform",
+                                            platform = p, platform_years = paste(py, collapse = "/")))
+    data.frame(NPI = id, acquisition_year = NA_integer_,
+               year_source = if (length(py) > 1L) "unknown (multi-year platform, not filled)" else "unknown",
+               platform = p, platform_years = paste(py, collapse = "/"))
+  }))
+  out$NPI <- as.character(out$NPI)
+  out
+}
+
+#' Exposure timing (PI decision 2026-12-11). PE: refused only for a documented acquisition AFTER
+#' the call (acquisition year later than the call year; year precision cannot order a same-year
+#' acquisition). A PE clinician with no year is listed as "exposure timing unknown", reported, and
+#' stays in the analysis. Controls: refused if documented as acquired on or before the call.
+#' Returns NULL with a message when the acquisition file is absent.
 check_exposure_timing <- function(calls, acq_path, npi_col = "NPI", arm_col = "PE_or_Not",
-                                  call_col = "call_date", acq_col = "acquisition_year") {
+                                  call_col = "call_date") {
   if (!file.exists(acq_path)) {
     message("Exposure timing check skipped: ", basename(acq_path),
             " is not present, so acquisition dates cannot be compared with call dates.")
     return(invisible(NULL))
   }
   acq <- utils::read.csv(acq_path, colClasses = "character", check.names = FALSE)
-  if (!acq_col %in% names(acq) || !npi_col %in% names(acq))
-    stop(basename(acq_path), " lacks ", acq_col, " or ", npi_col, call. = FALSE)
-  exposure_timing_violations(calls, acq[, c(npi_col, acq_col)], npi_col, arm_col, call_col, acq_col)
+  exposure_timing_violations(calls, pe_acquisition_years(acq), npi_col, arm_col, call_col)
 }
 
-exposure_timing_violations <- function(calls, acq, npi_col = "NPI", arm_col = "PE_or_Not",
-                                       call_col = "call_date", acq_col = "acquisition_year") {
-  acq <- acq[!duplicated(as.character(acq[[npi_col]])), , drop = FALSE]
-  k <- match(as.character(calls[[npi_col]]), as.character(acq[[npi_col]]))
-  yr <- suppressWarnings(as.integer(substr(as.character(acq[[acq_col]][k]), 1, 4)))
+exposure_timing_violations <- function(calls, years, npi_col = "NPI", arm_col = "PE_or_Not",
+                                       call_col = "call_date") {
+  k <- match(as.character(calls[[npi_col]]), as.character(years$NPI))
+  yr <- years$acquisition_year[k]
   call_yr <- as.integer(format(as.Date(calls[[call_col]]), "%Y"))
   pe <- calls[[arm_col]] == "PE"
-  # Year precision only: a PE acquisition in the call year cannot be shown to precede the call.
-  bad_pe   <- pe & (is.na(yr) | is.na(call_yr) | yr >= call_yr)
+  bad_pe   <- pe & !is.na(yr) & !is.na(call_yr) & yr > call_yr
   bad_ctrl <- !pe & !is.na(yr) & (is.na(call_yr) | yr <= call_yr)
-  v <- calls[bad_pe | bad_ctrl, c(npi_col, arm_col, call_col), drop = FALSE]
-  if (nrow(v)) stop(sprintf("Exposure timing violated for %d call(s): %d PE not acquired before the call, %d controls acquired on or before it",
-                            nrow(v), sum(bad_pe), sum(bad_ctrl)), call. = FALSE)
-  invisible(TRUE)
+  if (any(bad_pe | bad_ctrl))
+    stop(sprintf("Exposure timing violated for %d call(s): %d PE acquired after the call, %d controls acquired on or before it",
+                 sum(bad_pe | bad_ctrl), sum(bad_pe), sum(bad_ctrl)), call. = FALSE)
+  pe_npi <- unique(as.character(calls[[npi_col]][pe]))
+  info <- years[match(pe_npi, years$NPI), ]
+  info$NPI <- pe_npi
+  info$year_source[is.na(info$year_source)] <- "unknown (not in acquisition file)"
+  filled <- info$NPI[info$year_source == "platform"]
+  unknown <- info$NPI[is.na(info$acquisition_year)]
+  message(sprintf("Exposure timing: %d PE clinician(s); %d with a platform-level year (%s); %d exposure timing unknown (%s), kept and reported.",
+                  length(pe_npi), length(filled), paste(filled, collapse = ", "),
+                  length(unknown), paste(unknown, collapse = ", ")))
+  invisible(info)
+}
+
+#' The ONE explicit step that removes excluded calls (exclusion code outside call_include_codes())
+#' before any model, sensitivity analysis or denominator table, and reports them by code, arm and
+#' payer (include set from call_include_codes() in R/analysis_gates.R). It removes exactly the rows a model would have dropped for obtained = NA after
+#' gate_outcome_inputs(), so the analysed rows are unchanged (eligible = non-excluded).
+#' @return `db` without excluded rows, with attribute "call_flow".
+apply_call_exclusions <- function(db, arm_col = "PE_or_Not", pair_col = "Matched Pair ID") {
+  inc <- call_include_codes()
+  code <- if ("exclusions" %in% names(db)) suppressWarnings(as.integer(as.character(db$exclusions))) else rep(0L, nrow(db))
+  excluded <- !is.na(code) & !code %in% inc
+  by <- if (any(excluded))
+    as.data.frame(table(code = code[excluded], arm = db[[arm_col]][excluded],
+                        payer = db$payer[excluded]), stringsAsFactors = FALSE)
+  else data.frame(code = integer(0), arm = character(0), payer = character(0), Freq = integer(0))
+  by <- by[by$Freq > 0, , drop = FALSE]
+  kept <- db[!excluded, , drop = FALSE]
+  flow <- list(source = nrow(db), excluded = sum(excluded), excluded_by = by, eligible = nrow(kept),
+               include_codes = inc)
+  message(sprintf("Call exclusions: %d source call rows, %d excluded (codes outside %s), %d eligible.",
+                  flow$source, flow$excluded, paste(inc, collapse = "/"), flow$eligible))
+  if (nrow(by)) print(by, row.names = FALSE)
+  attr(kept, "call_flow") <- flow
+  kept
 }
 
 #' Multiplicity adjustment across the primary family named in the statistical analysis plan.

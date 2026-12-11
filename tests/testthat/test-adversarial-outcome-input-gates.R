@@ -11,7 +11,7 @@ good <- function() data.frame(NPI = rep(NPIS, each = 2), payer = rep(c("Medicaid
 test_that("fixture NPIs are checksum-valid and valid input passes unchanged", {
   expect_true(all(mysterynpi::npi_luhn_ok(NPIS)))
   d <- good()
-  expect_true(gate_outcome_inputs(d))
+  expect_type(gate_outcome_inputs(d), "list")
   expect_identical(d, good())
 })
 
@@ -42,7 +42,7 @@ test_that("an NPI failing the Luhn checksum, short, or missing is refused", {
   }
   d <- good()
   d$NPI <- as.numeric(d$NPI)  # numeric NPIs that are valid still pass
-  expect_true(gate_outcome_inputs(d))
+  expect_type(gate_outcome_inputs(d), "list")
 })
 
 test_that("a missing or non-binary outcome is refused before fitting", {

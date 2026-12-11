@@ -45,7 +45,7 @@ test_that("the registry holds 10 sensitivities: 7 prespecified, 3 by amendment",
 
 test_that("every amendment record is complete and PI-confirmed", {
   ids <- grep("^amendment_[0-9]+_id$", names(SAP), value = TRUE)
-  expect_equal(length(ids), 16)
+  expect_equal(length(ids), 18)
   for (i in sub("_id$", "", ids)) for (k in c("date", "section", "decision", "rationale",
       "outcome_data_absent_evidence", "affected_functions", "pi_confirmation")) {
     v <- SAP[[paste0(i, "_", k)]]
