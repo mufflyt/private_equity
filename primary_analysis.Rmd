@@ -18,6 +18,7 @@ suppressMessages({
 root <- normalizePath(".", mustWork = TRUE)
 source(file.path(root, "R", "pe_helpers.R"))
 source(file.path(root, "R", "analysis_gates.R"))
+source(file.path(root, "R", "pe_review_helpers.R"))
 ```
 
 # Status
@@ -82,11 +83,22 @@ SVI_COL <- SAP[["svi_column"]]
 db_all      <- db                       # sensitivity_6 needs the unrestricted 200 pairs
 db_eligible <- sap_restrict(db, SAP)    # primary analyses: 156 of 200 pairs
 
+# The clustering unit is read from the plan (SAP.lock: clustering_unit = npi), matched to the
+# database column case-insensitively because the fielded file spells it NPI.
+CLUSTER_COL <- names(db_eligible)[match(tolower(SAP[["clustering_unit"]]), tolower(names(db_eligible)))]
+if (is.na(CLUSTER_COL)) stop("SAP clustering_unit '", SAP[["clustering_unit"]], "' is not a column")
 analysis_preflight(db_eligible,
                    analytic        = SVI_COL,
                    arm_col         = "PE_or_Not",
-                   clustering_unit = "phone_id",
+                   clustering_unit = CLUSTER_COL,
                    sap             = SAP)
+```
+
+```{r exposure-timing}
+# Each PE practice must have been acquired before its call; no control may have been acquired
+# on or before its call. Acquisition year lives in the matching pipeline's output, which is not
+# always present; the check skips with a message rather than passing silently.
+check_exposure_timing(db_eligible, file.path(root, "pe_obgyn_study_database.csv"))
 ```
 
 ```{r business-days-gate}
@@ -100,6 +112,7 @@ gate_business_days_correct(db_eligible)
 # Design
 
 ```{r design}
+col_or_na <- function(df, nm) if (nm %in% names(df)) df[[nm]] else rep(NA, nrow(df))
 design <- db_eligible %>%
   transmute(
     npi   = as.character(NPI),
@@ -114,8 +127,14 @@ design <- db_eligible %>%
     transfers      = as.integer(transfers),
     phone_id                = phone_id,
     same_phone_within_pair  = same_phone_within_pair,
-    SVI_geocode_via         = SVI_geocode_via
+    SVI_geocode_via         = SVI_geocode_via,
+    platform      = col_or_na(db_eligible, "Platform"),
+    practice_size = suppressWarnings(as.numeric(col_or_na(db_eligible, "clinicians_per_phone"))),
+    ruca          = col_or_na(db_eligible, "RUCA"),
+    org_size      = suppressWarnings(as.numeric(col_or_na(db_eligible, "org_size_resolved")))
   ) %>%
+  # Median fill of svi is not in SAP.lock; recorded in SAP_AMENDMENTS.md. `svi` stays raw so
+  # sensitivity_5 can drop the clinicians the fill imputes.
   mutate(svi_z = as.numeric(scale(ifelse(is.na(svi), median(svi, na.rm = TRUE), svi)))) %>%
   mutate(cell = paste0(ifelse(pe == 1, "pe", "ctrl"), "_",
                        ifelse(medicaid == 1, "medicaid", "bcbs")))
@@ -135,8 +154,10 @@ hypothesis -- SVI and hold time are baseline/measurement characteristics, not ou
 
 ```{r table1}
 t1 <- mysterycall::mysterycall_table1_gtsummary(
-  data       = db_eligible,
-  vars       = c("State", SVI_COL, "hold_time"),
+  # One row per clinician: the database has a Medicaid and a BCBS row for every NPI.
+  # hold_time is per call, so it is left to Table 2/3 rather than counted once per clinician.
+  data       = one_row_per_npi(db_eligible),
+  vars       = c("State", SVI_COL),
   strata_col = "PE_or_Not"
 )
 t1
@@ -320,22 +341,18 @@ mysterycall::mysterycall_irr_table(
   subtitle = "Negative-binomial GLMM among calls that obtained an appointment")
 ```
 
-### The commercial-arm comparison is read off a prespecified model, not tested separately
+### The commercial-arm comparison (secondary, exploratory)
 
-The Abstract also reports `[98.5]% independent vs. [99.0]% PE, [p = 0.68]` for commercial
-calls. `SAP.lock` names no commercial-arm analysis, and the temptation is to run a fresh test
-to fill that bracket -- which would be an unplanned comparison entering an abstract.
-
-It does not need one. The secondary obtainment model is `obtained ~ pe * medicaid + ...` over
-both payers, so with `medicaid` at 0 the `pe` main effect **is** the ownership contrast among
-commercial calls. The two percentages come from the cell means already computed above. Both
-quantities are therefore products of a prespecified model, and this chunk only names which
-part of it they are.
+`SAP.lock` names no commercial-arm analysis. The `pe` main effect of the secondary obtainment
+model (`obtained ~ pe * medicaid + ...`, both payers) is the ownership contrast among commercial
+calls (`medicaid = 0`). It is reported as a secondary, exploratory result (SAP_AMENDMENTS.md,
+proposed), never as a pre-specified test, and every number is read off the fitted model object
+rather than typed.
 
 ```{r commercial-arm}
 co_sec <- summary(fit_ob_secondary)$coefficients$cond
 commercial <- data.frame(
-  analysis = "commercial-arm ownership contrast (pe main effect, medicaid = 0)",
+  analysis = "commercial-arm ownership contrast (pe main effect, medicaid = 0); secondary, exploratory",
   term     = "pe",
   scale    = SAP[["obtainment_secondary_scale"]],
   estimate = exp(co_sec["pe", "Estimate"]),
@@ -405,9 +422,13 @@ access_curve
 
 ```{r unconditional-access-contrast}
 # The estimand the plan names: the PE minus non-PE difference in cumulative access at the
-# horizon, among Medicaid calls. Reported beside the conditional wait-time result so the
-# selection the conditional analysis carries is visible rather than implicit.
-saveRDS(access_curve, "primary_analysis_access_curve.rds")
+# horizon, among Medicaid calls, with a 95% CI from resampling matched pairs. The horizon is in
+# BUSINESS days because the outcome it is applied to is business_days_until_appointment; the
+# SAP states 90 without a unit (flagged in SAP_AMENDMENTS.md).
+access_estimand <- access_contrast(d_medicaid, horizon = HORIZON, time_col = "business_days",
+                                   offered_col = "obtained", group_col = "pe", pair_col = "pair")
+print(access_estimand)
+saveRDS(list(curve = access_curve, contrast = access_estimand), "primary_analysis_access_curve.rds")
 ```
 
 # Table 4. Model estimates
@@ -481,26 +502,40 @@ variance_components <- rbind(
 # Pre-specified sensitivities
 
 All seven are declared in `SAP.lock`. None is optional, and none is run only if the primary
-result needs support -- report all seven regardless of what the primary analysis shows.
+result needs support -- report all seven regardless of what the primary analysis shows. SAP
+sensitivity_6 says "repeat the primary analyses", so every sensitivity is fitted for BOTH
+primaries: obtainment (Medicaid calls, `pe`) and wait time (scheduled calls, `pe:medicaid`).
+Sensitivities 8 to 10 are proposed amendments (SAP_AMENDMENTS.md), labelled as such.
 
 ```{r sensitivities}
-sens_results <- list()
+sens_rows <- list()
 
-refit_wt <- function(d, formula = F_WT_PRIMARY, label) {
-  m <- tryCatch(glmmTMB(formula, family = nbinom2, data = filter(d, obtained == 1)),
-               error = function(e) NULL)
-  sens_results[[label]] <<- if (is.null(m)) NA else grab(m, "pe:medicaid")
-  m
+# Fit both primaries on `d` with optional replacement formulas and store one row per primary.
+refit_both <- function(d, label, f_ob = F_OB_PRIMARY, f_wt = F_WT_PRIMARY) {
+  m_ob <- tryCatch(glmmTMB(f_ob, family = binomial, data = filter(d, medicaid == 1)),
+                   error = function(e) NULL)
+  m_wt <- tryCatch(glmmTMB(f_wt, family = nbinom2, data = filter(d, obtained == 1)),
+                   error = function(e) NULL)
+  for (r in list(list("obtainment (OR, pe)", m_ob, TERM_OB_PRIMARY),
+                 list("wait time (IRR, pe:medicaid)", m_wt, TERM_WT_PRIMARY))) {
+    g <- if (is.null(r[[2]])) c(est = NA, lo = NA, hi = NA, p = NA) else grab(r[[2]], r[[3]])
+    sens_rows[[length(sens_rows) + 1]] <<- tibble(
+      Sensitivity = label, Outcome = r[[1]], Estimate = g[["est"]],
+      CI = if (is.na(g[["est"]])) NA_character_ else sprintf("%.2f-%.2f", g[["lo"]], g[["hi"]]),
+      p = g[["p"]], n_rows = nrow(d))
+  }
+  invisible(NULL)
 }
 
 # sensitivity_1: exclude pairs where same_phone_within_pair is TRUE
 d_s1 <- design %>% group_by(pair) %>%
   filter(!any(same_phone_within_pair, na.rm = TRUE)) %>% ungroup()
-refit_wt(d_s1, label = "sensitivity_1: exclude same-phone pairs")
+refit_both(d_s1, "sensitivity_1: exclude same-phone pairs")
 
 # sensitivity_2: cluster on phone_id rather than npi
-F_WT_S2 <- business_days ~ pe * medicaid + svi_z + (1 | pair) + (1 | phone_id)
-refit_wt(design, formula = F_WT_S2, label = "sensitivity_2: cluster on phone_id")
+refit_both(design, "sensitivity_2: cluster on phone_id",
+           f_ob = obtained ~ pe + svi_z + (1 | pair) + (1 | phone_id),
+           f_wt = business_days ~ pe * medicaid + svi_z + (1 | pair) + (1 | phone_id))
 
 # sensitivity_3: restrict to pairs where both members have address-level SVI linkage
 # (SVI_geocode_via distinguishes true tract-level geocoding from the ZCTA area-weighted
@@ -509,15 +544,18 @@ refit_wt(design, formula = F_WT_S2, label = "sensitivity_2: cluster on phone_id"
 d_s3 <- design %>% group_by(pair) %>%
   filter(all(!is.na(SVI_geocode_via) &
             SVI_geocode_via != "ZCTA area-weighted (address unplaceable)")) %>% ungroup()
-refit_wt(d_s3, label = "sensitivity_3: address-level SVI only")
+refit_both(d_s3, "sensitivity_3: address-level SVI only")
 
 # sensitivity_4: refit without svi_z
-F_WT_S4 <- business_days ~ pe * medicaid + (1 | pair) + (1 | npi)
-refit_wt(design, formula = F_WT_S4, label = "sensitivity_4: without svi_z")
+refit_both(design, "sensitivity_4: without svi_z",
+           f_ob = obtained ~ pe + (1 | pair),
+           f_wt = business_days ~ pe * medicaid + (1 | pair) + (1 | npi))
 
-# sensitivity_5: complete-case on all analytic covariates
-d_s5 <- design %>% filter(!is.na(svi_z), !is.na(pe), !is.na(medicaid))
-refit_wt(d_s5, label = "sensitivity_5: complete-case")
+# sensitivity_5: complete-case on all analytic covariates. Filters the RAW svi: svi_z is
+# median-filled, so filtering on it would drop nothing.
+d_s5 <- design %>% filter(!is.na(svi), !is.na(pe), !is.na(medicaid))
+cat(sprintf("sensitivity_5 drops %d call rows with missing %s\n", nrow(design) - nrow(d_s5), SVI_COL))
+refit_both(d_s5, "sensitivity_5: complete-case")
 
 # sensitivity_6: repeat on all 200 pairs, ignoring analytic_population
 design_all <- db_all %>%
@@ -528,20 +566,67 @@ design_all <- db_all %>%
            business_days = as.integer(business_days_until_appointment),
            svi = suppressWarnings(as.numeric(.data[[SVI_COL]]))) %>%
   mutate(svi_z = as.numeric(scale(ifelse(is.na(svi), median(svi, na.rm = TRUE), svi))))
-refit_wt(design_all, label = "sensitivity_6: all 200 pairs (unrestricted)")
+refit_both(design_all, "sensitivity_6: all 200 pairs (unrestricted)")
 
 # sensitivity_7: restrict to pairs where both members are OB/GYN by taxonomy, ignoring platform
 d_s7_ids <- db_all %>% filter(Taxonomy_Is_OBGYN) %>% pull(`Matched Pair ID`)
 d_s7_pairs <- names(which(table(d_s7_ids) == 2))
 d_s7 <- design_all %>% filter(pair %in% d_s7_pairs)
-refit_wt(d_s7, label = "sensitivity_7: taxonomy-only eligibility")
+refit_both(d_s7, "sensitivity_7: taxonomy-only eligibility")
 
-sens_table <- bind_rows(lapply(names(sens_results), function(nm) {
-  r <- sens_results[[nm]]
-  if (length(r) == 1 && is.na(r)) return(tibble(Sensitivity = nm, IRR = NA, CI = NA, p = NA))
-  tibble(Sensitivity = nm, IRR = r["est"], CI = sprintf("%.2f-%.2f", r["lo"], r["hi"]), p = r["p"])
-}))
+# sensitivity_8 (proposed amendment): exclude pairs whose control belongs to a large
+# organisation (resolved organisation size above the 10-member flag used by
+# build_control_org_classification.R), the closest proxy for a hospital-system setting.
+if (all(is.na(design$org_size))) {
+  message("sensitivity_8 skipped: no org_size_resolved column (data/covariates/control_org_classification.csv) in the fielded file")
+} else {
+  large_ctrl_pairs <- design %>% filter(pe == 0, !is.na(org_size), org_size > 10) %>% pull(pair)
+  refit_both(filter(design, !pair %in% large_ctrl_pairs),
+             "sensitivity_8 (proposed): exclude large-organisation controls")
+}
+
+# sensitivity_9 (proposed amendment): adjust for practice size and RUCA.
+if (all(is.na(design$practice_size)) || all(is.na(design$ruca))) {
+  message("sensitivity_9 skipped: practice size (clinicians_per_phone) or RUCA is absent from the fielded file")
+} else {
+  refit_both(filter(design, !is.na(practice_size), !is.na(ruca)),
+             "sensitivity_9 (proposed): adjust for practice size and RUCA",
+             f_ob = obtained ~ pe + svi_z + log(practice_size) + factor(ruca) + (1 | pair),
+             f_wt = business_days ~ pe * medicaid + svi_z + log(practice_size) + factor(ruca) +
+               (1 | pair) + (1 | npi))
+}
+
+sens_table <- bind_rows(sens_rows)
 sens_table
+```
+
+## Platform sensitivity (proposed amendment, sensitivity_10)
+
+PE clinicians are nested in a small number of platforms, and two platforms hold about half of
+them, so neither primary model treats the platform as a cluster. Each pair is assigned the
+platform of its PE member; every platform is dropped in turn and the estimate refitted, and a
+platform-level cluster bootstrap gives a percentile interval.
+
+```{r platform-sensitivity}
+pair_platform <- design %>% filter(pe == 1) %>% distinct(pair, platform)
+if (all(is.na(pair_platform$platform))) {
+  message("Platform sensitivity skipped: no Platform column in the fielded file")
+  platform_sens <- NULL
+} else {
+  d_plat <- design %>% select(-platform) %>% left_join(pair_platform, by = "pair")
+  est_of <- function(f, fam, sub, term) function(d) {
+    m <- glmmTMB(f, family = fam, data = sub(d))
+    gate_convergence(m)  # a failed gate becomes NA inside platform_sensitivity()
+    summary(m)$coefficients$cond[term, "Estimate"]
+  }
+  platform_sens <- list(
+    obtainment = platform_sensitivity(d_plat, est_of(F_OB_PRIMARY, binomial,
+                   function(d) filter(d, medicaid == 1), TERM_OB_PRIMARY)),
+    wait_time  = platform_sensitivity(d_plat, est_of(F_WT_PRIMARY, nbinom2,
+                   function(d) filter(d, obtained == 1), TERM_WT_PRIMARY)))
+  print(lapply(platform_sens, function(x) list(ratio = exp(x$estimate), boot_ci = exp(x$boot_ci),
+                                               leave_one_out = transform(x$leave_one_out, ratio = exp(estimate)))))
+}
 ```
 
 # Provenance
@@ -558,7 +643,9 @@ record_output_provenance(
 ```{r save-results}
 saveRDS(list(fit_ob_primary = fit_ob_primary, fit_wt_primary = fit_wt_primary,
             fit_ob_secondary = fit_ob_secondary, table1 = t1, table2 = t2, table3 = t3,
-            table4 = t4, sensitivities = sens_table, variance_components = variance_components),
+            table4 = t4, sensitivities = sens_table, variance_components = variance_components,
+            platform_sensitivity = platform_sens, access_contrast = access_estimand,
+            commercial_arm = commercial),
        file.path(root, "primary_analysis_results.rds"))
 cat("Saved primary_analysis_results.rds\n")
 ```
