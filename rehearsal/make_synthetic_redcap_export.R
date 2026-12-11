@@ -33,8 +33,11 @@ make_synthetic_redcap_export <- function(crosswalk_path, out_path, seed = 202612
   obtained <- stats::rbinom(k, 1, stats::plogis(lp)) == 1L
   # Calls on weekdays of 2027-01-11 to 2027-01-15; waits in business days.
   call_day <- as.Date("2027-01-11") + sample(0:4, k, replace = TRUE)
-  wait_bd <- stats::rnbinom(k, size = 2, mu = exp(2.3 + 0.1 * pe_r + 0.2 * rec$medicaid +
-                                                     0.4 * pe_r * rec$medicaid))
+  # Wait times share the pair and clinician random effects (scaled), so the clustering the
+  # wait-time model estimates exists in the synthetic data and its convergence gate can pass.
+  wait_bd <- stats::rnbinom(k, size = 4, mu = exp(2.3 + 0.1 * pe_r + 0.2 * rec$medicaid +
+                                                     0.4 * pe_r * rec$medicaid +
+                                                     0.8 * pair_re[rec$i] + 0.8 * npi_re[rec$i]))
   add_bd <- function(d, b) { while (b > 0) { d <- d + 1; if (!format(d, "%u") %in% c("6", "7")) b <- b - 1 }; d }
   appdate <- ifelse(obtained, vapply(seq_len(k), function(j) format(add_bd(call_day[j], wait_bd[j])), ""), "")
   exclusions <- rep("0", k)
