@@ -681,3 +681,202 @@ gate_convergence <- function(model, label = deparse(substitute(model)), sd_floor
   gate_pass("convergence", label, " converged (code 0, positive-definite Hessian, no boundary SD)")
   invisible(TRUE)
 }
+
+# ---------------------------------------------------------------------------- registry and freeze
+# The statistical analysis plan's sensitivity registry (sensitivity_<k>_* keys in SAP.lock) and
+# the pre-outcome freeze check. Added 2026-12-11; encodes approved decisions only.
+
+norm_formula <- function(x) gsub("\\s+", "", paste(deparse(x), collapse = ""))
+
+#' Registered sensitivities: one row per sensitivity_<k> with origin, formulas and subset.
+sap_sensitivity_registry <- function(sap = read_sap()) {
+  ids <- grep("^sensitivity_[0-9]+$", names(sap), value = TRUE)
+  ids <- ids[order(as.integer(sub("sensitivity_", "", ids)))]
+  need <- c("origin", "obtainment_formula", "waittime_formula", "subset")
+  miss <- unlist(lapply(ids, function(i) {
+    k <- paste0(i, "_", need)
+    k[!vapply(k, function(x) !is.null(sap[[x]]) && nzchar(trimws(sap[[x]])), logical(1))]
+  }))
+  stray <- setdiff(sub("_(origin|obtainment_formula|waittime_formula|subset)$", "",
+                       grep("^sensitivity_[0-9]+_", names(sap), value = TRUE)), ids)
+  if (length(miss) || length(stray))
+    gate_fail("sensitivity registry", "Incomplete registry in SAP.lock. Missing: ",
+              paste(miss, collapse = ", "), "; spec without a sensitivity: ",
+              paste(unique(stray), collapse = ", "))
+  data.frame(id = ids,
+             origin = vapply(ids, function(i) sap[[paste0(i, "_origin")]], ""),
+             obtainment_formula = vapply(ids, function(i) sap[[paste0(i, "_obtainment_formula")]], ""),
+             waittime_formula = vapply(ids, function(i) sap[[paste0(i, "_waittime_formula")]], ""),
+             subset = vapply(ids, function(i) sap[[paste0(i, "_subset")]], ""),
+             row.names = NULL, stringsAsFactors = FALSE)
+}
+
+#' A sensitivity about to be fitted must be registered and match its registered spec.
+gate_sensitivity_fit <- function(id, f_ob, f_wt, subset, sap = read_sap()) {
+  reg <- sap_sensitivity_registry(sap)
+  if (!id %in% reg$id) gate_fail("sensitivity registry", id, " is not registered in SAP.lock")
+  r <- reg[reg$id == id, ]
+  want <- function(v, key) if (identical(trimws(v), "primary")) sap[[key]] else v
+  chk <- c(
+    obtainment = norm_formula(f_ob) == gsub("\\s+", "", want(r$obtainment_formula, "obtainment_primary_formula")),
+    wait_time  = norm_formula(f_wt) == gsub("\\s+", "", want(r$waittime_formula, "waittime_primary_formula")),
+    subset     = identical(subset, r$subset))
+  if (!all(chk))
+    gate_fail("sensitivity registry", id, " differs from its registered spec in: ",
+              paste(names(chk)[!chk], collapse = ", "))
+  invisible(TRUE)
+}
+
+#' Ids whose fitted results exist: a sensitivity counts as executed only if it stored rows with
+#' a finite estimate (sensitivities 1-9, one row per primary in `sens_table$sensitivity_id`), or,
+#' for sensitivity_10, leave-one-platform-out and bootstrap output with finite estimates for both
+#' primaries. A name pushed onto a list proves nothing; stored results do.
+sensitivity_fitted_ids <- function(sens_table, platform_sens = NULL) {
+  ids <- character(0)
+  if (!is.null(sens_table) && nrow(sens_table)) {
+    if (!"sensitivity_id" %in% names(sens_table))
+      gate_fail("sensitivity registry", "sens_table has no sensitivity_id column")
+    ok <- tapply(is.finite(sens_table$Estimate), sens_table$sensitivity_id, any)
+    ids <- names(ok)[ok]
+  }
+  plat_ok <- function(x) !is.null(x) && is.finite(x$estimate) && NROW(x$leave_one_out) > 0 &&
+    any(is.finite(x$leave_one_out$estimate)) && isTRUE(x$boot_ok > 0)
+  if (!is.null(platform_sens) && plat_ok(platform_sens$obtainment) && plat_ok(platform_sens$wait_time))
+    ids <- c(ids, "sensitivity_10")
+  ids
+}
+
+#' After fitting: the sensitivities that stored fitted results must equal the registry exactly.
+#' Refuses a registered sensitivity with no fitted result (omitted, skipped, or attempted but
+#' failed), an unregistered one, and one fitted more than once (more than one row per primary).
+gate_sensitivity_registry <- function(sens_table, platform_sens = NULL, sap = read_sap()) {
+  reg <- sap_sensitivity_registry(sap)$id
+  stored <- if (!is.null(sens_table) && nrow(sens_table)) sens_table$sensitivity_id else character(0)
+  n <- table(stored)
+  dup <- names(n)[n > 2]
+  fitted <- sensitivity_fitted_ids(sens_table, platform_sens)
+  no_result <- setdiff(unique(stored), fitted)
+  miss <- setdiff(reg, fitted)
+  extra <- setdiff(c(unique(stored), fitted), reg)
+  if (length(dup) || length(miss) || length(extra))
+    gate_fail("sensitivity registry",
+              "Fitted sensitivities do not match SAP.lock. Missing: ", paste(miss, collapse = ", "),
+              if (length(no_result)) paste0(" (stored rows but no fitted result: ",
+                                            paste(no_result, collapse = ", "), ")"),
+              "; unregistered: ", paste(extra, collapse = ", "),
+              "; duplicated: ", paste(dup, collapse = ", "))
+  gate_pass("sensitivity registry", sprintf("%d registered sensitivities fitted with stored results",
+                                            length(reg)))
+}
+
+#' Freeze check: the plan is not certifiable while any primary-methodology key is UNRESOLVED
+#' or any amendment lacks the PI's explicit no-outcome-access confirmation. Passing tests do
+#' not substitute for either.
+sap_freeze_ready <- function(sap = read_sap()) {
+  core <- grep(paste0("^(obtainment_primary|waittime_primary|obtainment_secondary|access_unconditional|",
+                      "analytic_population|multiplicity|alpha$|sided$|svi|ci_level$|sensitivity_|cell_means_|absolute_difference_)"),
+               names(sap), value = TRUE)
+  unres <- core[grepl("^\\s*UNRESOLVED", unlist(sap[core]))]
+  am <- grep("^amendment_[0-9]+_id$", names(sap), value = TRUE)
+  pic <- sub("_id$", "_pi_confirmation", am)
+  bad_pic <- pic[!pic %in% names(sap) |
+                 !vapply(pic, function(k) isTRUE(grepl("^confirmed by PI", sap[[k]])), logical(1))]
+  if (length(unres) || length(bad_pic) || !length(am))
+    gate_fail("freeze", "The statistical analysis plan is not ready to freeze.",
+              if (length(unres)) paste0("\n  UNRESOLVED: ", paste(unres, collapse = ", ")),
+              if (length(bad_pic)) paste0("\n  PI confirmation missing or PENDING: ", paste(bad_pic, collapse = ", ")),
+              if (!length(am)) "\n  No amendment records.")
+  gate_pass("freeze", sprintf("%d amendment(s) confirmed; no UNRESOLVED key", length(am)))
+}
+
+# ---------------------------------------------------------------------------- analysis mode
+# Synthetic isolation by explicit mode. Production (the default) reads the outcomes CSV only from
+# <root>/pe_obgyn_fielded_call_outcomes.csv in a real checkout (one with .git), never from a
+# rehearsal/ or temporary directory, and refuses synthetic rows. Rehearsal mode (set only by
+# dry_run_analysis.R --rehearsal) runs only in a copy without .git, under rehearsal/ or the temp
+# directory, and requires every row to carry the SYNTHETIC marker. Outputs go to `root`, so each
+# mode writes only where it is allowed to read.
+
+SYNTHETIC_MARKER <- "SYNTHETIC - NOT RESEARCH FINDINGS"
+OUTCOMES_FILE    <- "pe_obgyn_fielded_call_outcomes.csv"
+
+analysis_mode <- function() {
+  m <- Sys.getenv("PE_ANALYSIS_MODE", "production")
+  if (!m %in% c("production", "rehearsal"))
+    gate_fail("mode", "PE_ANALYSIS_MODE must be production or rehearsal, not '", m, "'")
+  m
+}
+
+in_rehearsal_area <- function(path) {
+  p <- normalizePath(path, mustWork = FALSE)
+  tmp <- normalizePath(tempdir(), mustWork = FALSE)
+  grepl("/rehearsal(/|$)", p) || startsWith(p, dirname(tmp)) || startsWith(p, "/tmp") ||
+    startsWith(p, "/private/tmp") || startsWith(p, "/var/folders") || startsWith(p, "/private/var/folders")
+}
+
+#' Gate the outcomes input (and, by implication, the output root) for the current mode.
+#' Call with the data already read; `path` must be the file that was read.
+gate_analysis_mode <- function(root, path, df = NULL, mode = analysis_mode()) {
+  root <- normalizePath(root, mustWork = FALSE)
+  expected <- file.path(root, OUTCOMES_FILE)
+  if (!file.exists(path)) gate_fail("mode", "Outcomes file absent: ", path)
+  if (!identical(normalizePath(path), normalizePath(expected, mustWork = FALSE)))
+    gate_fail("mode", "Outcomes must be read from ", expected, ", not ", path)
+  has_syn <- !is.null(df) && ("synthetic" %in% names(df) ||
+    !is.null(attr(df, "synthetic")) ||
+    any(vapply(df, function(x) !is.null(attr(x, "synthetic")) ||
+                 (is.character(x) && any(grepl("SYNTHETIC", x, fixed = TRUE), na.rm = TRUE)), logical(1))))
+  if (mode == "production") {
+    if (in_rehearsal_area(root))
+      gate_fail("mode", "Production run from a rehearsal or temporary directory: ", root)
+    if (!file.exists(file.path(root, ".git")))
+      gate_fail("mode", "Production run outside the project checkout (no .git at ", root, ")")
+    if (grepl("synthetic", basename(path), ignore.case = TRUE) || has_syn)
+      gate_fail("mode", "The outcomes file carries a synthetic column, attribute, path or the SYNTHETIC marker. ",
+                "Synthetic data never enters a production analysis.")
+  } else {
+    if (file.exists(file.path(root, ".git")))
+      gate_fail("mode", "Rehearsal refuses the production checkout (", root, "); it runs in a copy")
+    if (!in_rehearsal_area(root))
+      gate_fail("mode", "Rehearsal must run under rehearsal/ or the temporary directory, not ", root)
+    if (is.null(df) || !"synthetic" %in% names(df) || !all(df$synthetic == SYNTHETIC_MARKER))
+      gate_fail("mode", "Rehearsal accepts only rows marked synthetic = '", SYNTHETIC_MARKER, "'")
+  }
+  gate_pass("mode", sprintf("%s: outcomes from %s", mode, path))
+}
+
+# ---------------------------------------------------------------------------- outcome inputs
+# Fail-closed checks on the outcomes file, run before any model is fitted. They refuse input; they
+# never recode, drop or impute, so no model, estimand or denominator changes. On the fielded frame
+# every clinician has exactly one Medicaid and one BCBS call (build_study_database_from_redcap.R)
+# and all 400 NPIs pass the checksum, so valid data passes unchanged.
+
+APPROVED_PAYERS <- c("Medicaid", "BCBS")
+
+gate_outcome_inputs <- function(df) {
+  need <- c("NPI", "payer", "obtained")
+  miss <- setdiff(need, names(df))
+  if (length(miss)) gate_fail("outcome inputs", "Missing column(s): ", paste(miss, collapse = ", "))
+  npi <- trimws(as.character(df$NPI))
+  key <- paste(npi, df$payer, sep = "|")
+  dup <- unique(key[duplicated(key)])
+  if (length(dup))
+    gate_fail("outcome inputs", length(dup), " duplicated call row(s) (same NPI and payer): ",
+              paste(utils::head(dup, 5), collapse = ", "),
+              "\n  Each clinician has one call per payer. Fix the merge; do not de-duplicate here.")
+  bad_pay <- unique(df$payer[is.na(df$payer) | !df$payer %in% APPROVED_PAYERS])
+  if (length(bad_pay))
+    gate_fail("outcome inputs", "payer outside the approved set (",
+              paste(APPROVED_PAYERS, collapse = ", "), "): ", paste(bad_pay, collapse = ", "),
+              "\n  It is refused, not recoded.")
+  ok <- mysterynpi::npi_luhn_ok(npi)
+  if (!all(ok %in% TRUE))
+    gate_fail("outcome inputs", sum(!ok %in% TRUE), " NPI(s) fail the Luhn checksum: ",
+              paste(utils::head(npi[!ok %in% TRUE], 5), collapse = ", "))
+  ob <- suppressWarnings(as.integer(as.character(df$obtained)))
+  if (anyNA(ob) || !all(ob %in% 0:1))
+    gate_fail("outcome inputs", sum(is.na(ob) | !ob %in% 0:1), " call row(s) with a missing or ",
+              "non-binary outcome (obtained). Refused before fitting: a model would drop them silently.")
+  gate_pass("outcome inputs", sprintf("%d call rows: unique, approved payers, valid NPIs, outcomes present",
+                                      nrow(df)))
+}

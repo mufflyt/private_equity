@@ -117,3 +117,6 @@ redcap_exports/
 # directory is excluded for the same reason recovery/ is: the next artifact written here will
 # have some other extension nobody remembers to cover.
 outputs/
+
+# SYNTHETIC rehearsal outputs (rehearsal/run_rehearsal.R); the generator is committed
+rehearsal/output/
