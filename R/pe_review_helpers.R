@@ -113,17 +113,33 @@ exposure_timing_violations <- function(calls, acq, npi_col = "NPI", arm_col = "P
   invisible(TRUE)
 }
 
-#' Holm adjustment across the two primary outcomes (SAP.lock amendment, PI 2026-12-11).
+#' Multiplicity adjustment across the primary family named in the statistical analysis plan.
 #'
-#' The family is exactly the two primaries: obtainment (`pe`, Medicaid calls) and wait time
-#' (`pe:medicaid`). Secondary, sensitivity and exploratory p-values are not in it.
-#' @return Named numeric: Holm-adjusted p for `obtainment` and `wait_time`, judged at alpha.
-holm_primaries <- function(p_obtain, p_wait) {
-  one_num <- function(x) is.numeric(x) && !is.factor(x) && length(x) == 1L
-  if (!one_num(p_obtain) || !one_num(p_wait))
-    stop("holm_primaries() needs exactly one numeric p-value per primary", call. = FALSE)
-  p <- c(obtainment = p_obtain, wait_time = p_wait)
-  if (anyNA(p) || any(p < 0 | p > 1))
-    stop("primary p-values must be non-missing and in [0, 1]", call. = FALSE)
-  stats::p.adjust(p, method = "holm")
+#' Method and family are read from SAP.lock (`multiplicity_method`,
+#' `multiplicity_family_primary`), never chosen here. `p` is a numeric vector named by the
+#' family's estimand keys (e.g. `obtainment_primary_estimand`); its names must equal the
+#' family exactly. A missing primary stops: no silent single-test correction.
+#' @param p Named numeric p-values, one per primary.
+#' @param sap The parsed plan (a named list, as read_sap() returns).
+#' @return `p` adjusted, names preserved.
+holm_primaries <- function(p, sap) {
+  if (!is.list(sap) || is.null(sap[["multiplicity_method"]]) ||
+      is.null(sap[["multiplicity_family_primary"]]))
+    stop("holm_primaries() needs the statistical analysis plan (SAP.lock) with multiplicity_method ",
+         "and multiplicity_family_primary", call. = FALSE)
+  method <- trimws(sap[["multiplicity_method"]])
+  if (!identical(method, "holm"))
+    stop("SAP.lock multiplicity_method is '", method, "'; the approved method is holm", call. = FALSE)
+  fam <- trimws(strsplit(sap[["multiplicity_family_primary"]], ",")[[1]])
+  if (!is.numeric(p) || is.factor(p) || is.null(names(p)) ||
+      !identical(sort(names(p)), sort(fam)) || anyDuplicated(names(p)))
+    stop("holm_primaries() needs one numeric p-value for each primary in SAP.lock ",
+         "multiplicity_family_primary (", paste(fam, collapse = ", "), "); got: ",
+         paste(names(p), collapse = ", "), call. = FALSE)
+  if (anyNA(p))
+    stop("primary p-value unavailable for ", paste(names(p)[is.na(p)], collapse = ", "),
+         ": SAP.lock multiplicity_family_primary adjusts both primaries together; ",
+         "a single-test correction is not the approved analysis", call. = FALSE)
+  if (any(p < 0 | p > 1)) stop("primary p-values must be in [0, 1]", call. = FALSE)
+  stats::p.adjust(p, method = method)
 }

@@ -9,6 +9,12 @@ any call outcome existed (pe_obgyn_fielded_call_outcomes.csv is not yet built).
 All entries below were approved by the PI on 2026-12-11 and copied into the amendments block
 of `SAP.lock`, which was then re-hashed.
 
+PI confirmation (2026-12-11), applying to every entry below and to the 2026-08-24 amendments
+recorded in `SAP.lock`: confirmed by PI 2026-12-11: no study-team member had seen any fielded
+call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when
+this amendment was approved. Each amendment carries this as `amendment_<n>_pi_confirmation` in
+`SAP.lock`.
+
 Format: date | section | change | reason | status.
 
 ## 2026-12-10 | covariate handling | median fill of svi_z

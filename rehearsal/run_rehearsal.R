@@ -12,6 +12,9 @@
 # 4. Runs each validation variant through the same Rmd and records which gate refuses it.
 # Every copied-back file is prefixed SYNTHETIC_ and every HTML title says SYNTHETIC.
 
+if (!identical(Sys.getenv("PE_ANALYSIS_MODE"), "rehearsal"))
+  stop("run_rehearsal.R runs only with PE_ANALYSIS_MODE=rehearsal (set by dry_run_analysis.R --rehearsal)", call. = FALSE)
+
 root <- normalizePath(".")
 stopifnot("run from the project root" = file.exists(file.path(root, "primary_analysis.Rmd")))
 source(file.path(root, "rehearsal", "make_synthetic_outcomes.R"))
@@ -52,7 +55,7 @@ stage <- function(outcomes_csv) {
 render_rmd <- function(tmp, log_file) {
   status <- system2("Rscript", c("-e", shQuote(sprintf(
     "setwd('%s'); rmarkdown::render('primary_analysis.Rmd', quiet = TRUE)", tmp))),
-    stdout = log_file, stderr = log_file, env = "PE_REHEARSAL=SYNTHETIC")
+    stdout = log_file, stderr = log_file, env = c("PE_REHEARSAL=SYNTHETIC", "PE_ANALYSIS_MODE=rehearsal"))
   list(ok = identical(status, 0L), log = readLines(log_file, warn = FALSE))
 }
 
@@ -102,7 +105,7 @@ if (r$ok) {
     qlog <- file.path(out, "SYNTHETIC_manuscript_render.log")
     st <- system2("quarto", c("render", shQuote(file.path(tmp, "manuscript", "private_equity_manuscript.qmd")),
                               "--to", "html"), stdout = qlog, stderr = qlog,
-                  env = "PE_REHEARSAL=SYNTHETIC")
+                  env = c("PE_REHEARSAL=SYNTHETIC", "PE_ANALYSIS_MODE=rehearsal"))
     note("manuscript render: ", if (identical(st, 0L)) "OK" else "FAILED")
     if (!identical(st, 0L)) note(paste(tail(readLines(qlog, warn = FALSE), 25), collapse = "\n"))
     html <- file.path("manuscript", "private_equity_manuscript.html")

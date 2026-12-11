@@ -31,6 +31,7 @@ if (is.na(N_SIMS)) N_SIMS <- 200L
 # --rehearsal: SYNTHETIC end-to-end run of the real primary_analysis.Rmd in a temp copy of the
 # project (rehearsal/run_rehearsal.R). It needs no fielded sheet and never writes the root.
 if ("--rehearsal" %in% args) {
+  Sys.setenv(PE_ANALYSIS_MODE = "rehearsal")  # the only place rehearsal mode is set
   source("rehearsal/run_rehearsal.R")
   quit(save = "no")
 }
