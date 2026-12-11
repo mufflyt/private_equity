@@ -178,3 +178,13 @@ contains no real call outcomes. This has not been verified by inspection; the fi
 opened, copied, summarised or analysed, and remains unopened until the statistical analysis plan
 is frozen. (Recorded for the freeze record; the `SAP.lock` key
 `chronology_2026_12_11_raw_export_observation` is unchanged.)
+
+File metadata, 2026-12-11 (from filesystem metadata only; no file was opened):
+1. `redcap/redcap_raw_export_800.csv` on the other study computer is 95,899 bytes, created and
+   last modified 2026-12-06 13:34:50 local time, gitignored and never committed. Its size is
+   consistent with 800 records but says nothing about whether outcome fields are filled. The PI's
+   statement that it is empty or pre-fielding remains unverified by inspection.
+2. In the main local checkout, `data/redcap/` holds an API pull dated 2026-09-04 16:59:
+   `redcap_records_raw_2026-09-04_1659.csv` and `redcap_records_labels_2026-09-04_1659.csv` are
+   2 bytes each (no records returned at that time), alongside a metadata file and a project-info
+   file. These were not opened, and the directory was not linked into the certification worktree.
