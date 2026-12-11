@@ -108,7 +108,7 @@ test_that("adversarial: the phone cross-reference cannot silently pick a row or 
   src <- readLines(p("cross_reference_phones.R"))
   expect_true(any(grepl("npi_key", src)),
               info = "join keys are normalised, so dtype/float-suffix drift cannot empty the join")
-  expect_true(any(grepl("duplicated", src)),
+  expect_true(any(grepl("duplicated", src, fixed = TRUE)),
               info = "duplicated NPIs are detected and reported, not silently collapsed")
   expect_true(any(grepl("phone_verification\\(", src)),
               info = "the counting rule is the shared helper, not a reimplementation")

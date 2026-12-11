@@ -103,5 +103,6 @@ test_that("primary_analysis.Rmd and the manuscript call holm_primaries() with th
 test_that("no em dash in files touched by this change", {
   for (f in c("R/pe_review_helpers.R", "SAP_AMENDMENTS.md", "SAP.lock",
               "tests/testthat/test-adversarial-holm-primaries.R"))
-    expect_false(any(grepl(intToUtf8(8212L), readLines(file.path(root, f), warn = FALSE))), info = f)
+    expect_false(any(grepl(intToUtf8(8212L), readLines(file.path(root, f), warn = FALSE),
+                         fixed = TRUE)), info = f)
 })

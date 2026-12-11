@@ -151,10 +151,12 @@ test_that("SAP.lock still verifies and every amendment is approved by the PI", {
   status <- grep("^Status: approved by PI 2026-12-11", am)
   expect_gte(length(entries), 8)
   expect_equal(length(status), length(entries))
-  expect_false(any(grepl("pending PI approval|DECISION NEEDED", am)))
+  expect_false(any(grepl("pending PI approval", am, fixed = TRUE) |
+                   grepl("DECISION NEEDED", am, fixed = TRUE)))
 })
 
 test_that("no em dash in files touched by the review", {
   for (f in c("R/pe_review_helpers.R", "SAP_AMENDMENTS.md"))
-    expect_false(any(grepl("\u2014", readLines(file.path(root, f), warn = FALSE))), info = f)
+    expect_false(any(grepl("\u2014", readLines(file.path(root, f), warn = FALSE), fixed = TRUE)),
+                 info = f)
 })

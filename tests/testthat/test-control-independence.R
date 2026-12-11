@@ -231,7 +231,9 @@ test_that("blinded record numbers are assigned downstream of pairing, by constru
   # numbers do and cannot have been formed from them.
   expect_true(any(grepl("assign_blinded_slots <- function(pair, group", 
                         readLines(p("R", "pe_helpers.R"), warn = FALSE), fixed = TRUE)))
-  expect_false(any(grepl("assign_blinded_slots", psm_src, fixed = TRUE)),
+  # Comment lines are prose: the matcher's header mentions the helper by name while explaining
+  # that it does not use it.
+  expect_false(any(grepl("assign_blinded_slots", psm_src[!grepl("^\\s*#", psm_src)], fixed = TRUE)),
                info = "the matcher must not know about record numbering at all")
 })
 

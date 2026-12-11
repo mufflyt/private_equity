@@ -117,7 +117,7 @@ test_that("adversarial: cross_reference_phones.R normalises keys and surfaces du
   src <- readLines(p("cross_reference_phones.R"))
   expect_true(any(grepl("npi_key", src)),
               info = "the dtype-fragile pandas index lookup must not be reimplemented")
-  expect_true(any(grepl("duplicated", src)),
+  expect_true(any(grepl("duplicated", src, fixed = TRUE)),
               info = "duplicated NPIs must be detected, not collapsed by accident of row order")
 })
 

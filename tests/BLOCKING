@@ -41,10 +41,9 @@
 #     test-frozen-geo-reference.R      BLOCKING. The coordinate set the fielded cohort's
 #                                      10-mile caliper actually used is immutable, hashed, and
 #                                      covers every fielded clinician.
-#     test-gazetteer-compatibility.R   NON-BLOCKING. Can the CURRENT mysterycall gazetteer be
-#                                      normalised to the four-column pipeline contract? A pass
-#                                      does NOT license substituting it into the primary
-#                                      analysis.
+#     test-gazetteer-compatibility.R   REMOVED 2026-12-11. It tested normalize_gazetteer(), which
+#                                      no longer exists: geocoding is delegated to
+#                                      mysterycall::mysterycall_geocode_city_state().
 #
 #   The mysterycall build used to construct the cohort could not be reconstructed and no longer
 #   exists. Re-resolving through the current build reproduces 82.2% of the persisted
