@@ -212,6 +212,24 @@ The single account of the plan's history, in date order.
 10. 2026-12-11: this erratum (amendment 19, `SAP.lock` version 2026-12-11-e1) with the corrected
     PI attestation quoted above.
 
+Tracked outcome tabulations that predate the December amendments:
+
+- `CHANGELOG.md` lines 96-100 (commit 7493946, 2026-12-02): 456 appointment dates decoded from
+  the call sheet's Notes column; agreement with REDCap `appdate` in 112 of 117 overlapping cases.
+- `CHANGELOG.md` lines 114-116 (commit 7493946, 2026-12-02): "176 complete matched pairs"
+  versus a strict count of 137 pairs with both clinicians contributing.
+- `CHANGELOG.md` lines 164-166 (commit 5d6ca00, 2026-12-02): business and calendar days agreed
+  on 48 of 578 encounters; calendar days exceeded business days by 13.3 days on average (median
+  35 versus 24).
+- `CHANGELOG.md` lines 11-17 (commit 9dd518f, 2026-12-07): record counts of 279 hand-entered
+  and 525 imported records, 804 in total.
+- `R/redcap_reconcile.R` lines 101-125 (commit 1008125, 2026-12-02): code-concordance counts in
+  comments, pooled (appointment made 120/125, refused 71/74, excluded 66/71) and partial counts by
+  insurance type from a subset of rows (BCBS 86/88; Medicaid with appointment 55/60; Medicaid
+  excluded 42/48); none by practice ownership.
+
+No tracked file summarises any outcome by practice ownership.
+
 The file's existence on 2026-12-06, before the 2026-12-11 amendments, does not by itself establish that any investigator had access to or knowledge of call outcomes. The PI's dated confirmations are recorded separately above as the PI's own statements.
 
 ## 10. Open publication-readiness items
