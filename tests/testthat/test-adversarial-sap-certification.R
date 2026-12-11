@@ -28,7 +28,10 @@ test_that("version bumped, original kept, hash verifies", {
 test_that("approved decisions are machine-readable keys", {
   expect_identical(trimws(SAP[["access_unconditional_horizon_unit"]]), "business days")
   expect_match(SAP[["svi_missing_rule"]], "^median fill")
-  expect_match(SAP[["ci_level"]], "^UNRESOLVED: ")
+  expect_identical(trimws(SAP[["ci_level"]]), "0.95")
+  expect_match(SAP[["cell_means_type"]], "^conditional estimated marginal means: random effects at zero, svi_z at its sample mean")
+  expect_match(SAP[["cell_means_function"]], "pe_cell_means", fixed = TRUE)
+  expect_match(SAP[["absolute_difference_function"]], "pe_absolute_difference", fixed = TRUE)
 })
 
 test_that("the registry holds 10 sensitivities: 7 prespecified, 3 by amendment", {
@@ -42,7 +45,7 @@ test_that("the registry holds 10 sensitivities: 7 prespecified, 3 by amendment",
 
 test_that("every amendment record is complete and PI-confirmed", {
   ids <- grep("^amendment_[0-9]+_id$", names(SAP), value = TRUE)
-  expect_equal(length(ids), 11)
+  expect_equal(length(ids), 14)
   for (i in sub("_id$", "", ids)) for (k in c("date", "section", "decision", "rationale",
       "outcome_data_absent_evidence", "affected_functions", "pi_confirmation")) {
     v <- SAP[[paste0(i, "_", k)]]
@@ -133,16 +136,18 @@ test_that("tamper: dropping, adding, duplicating or re-subsetting a sensitivity 
 })
 
 # ---------------------------------------------------------------- freeze check
-test_that("freeze check refuses UNRESOLVED keys even when every test passes", {
-  expect_error(sap_freeze_ready(SAP), "UNRESOLVED: ci_level")
-  ok <- SAP
-  ok$ci_level <- "95% Wald"  # fixture only: the real value is a PI decision
-  expect_true(sap_freeze_ready(ok))
+test_that("freeze check passes on the real plan and refuses UNRESOLVED keys (fixture)", {
+  expect_true(sap_freeze_ready(SAP))
+  fx <- SAP
+  fx$ci_level <- "UNRESOLVED: which level"
+  expect_error(sap_freeze_ready(fx), "UNRESOLVED: ci_level")
+  fx <- SAP
+  fx$cell_means_type <- "UNRESOLVED: conditional or marginal"
+  expect_error(sap_freeze_ready(fx), "cell_means_type")
 })
 
 test_that("freeze check refuses a PENDING or missing PI confirmation (fixture)", {
   fx <- SAP
-  fx$ci_level <- "95% Wald"
   fx$amendment_4_pi_confirmation <- "PENDING"
   expect_error(sap_freeze_ready(fx), "amendment_4_pi_confirmation")
   fx$amendment_4_pi_confirmation <- NULL
@@ -151,7 +156,6 @@ test_that("freeze check refuses a PENDING or missing PI confirmation (fixture)",
   expect_error(sap_freeze_ready(fx), "No amendment records")
   fx <- SAP
   fx$multiplicity_method <- "UNRESOLVED: which correction"
-  fx$ci_level <- "95% Wald"
   expect_error(sap_freeze_ready(fx), "multiplicity_method")
 })
 

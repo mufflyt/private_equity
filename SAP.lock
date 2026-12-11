@@ -120,7 +120,13 @@ multiplicity_alpha           = 0.05
 access_unconditional_horizon_unit = business days
 access_unconditional_interval = 95% percentile interval, 2000 resamples of matched pairs
 svi_missing_rule             = median fill of CDC_SVI_real before standardising to svi_z; sensitivity_5 is complete case on the raw value
-ci_level                     = UNRESOLVED: what confidence level and interval method apply to the model estimates (the code uses 95% Wald); no approved document states it
+ci_level                     = 0.95
+cell_means_type              = conditional estimated marginal means: random effects at zero, svi_z at its sample mean, response scale
+cell_means_cells             = pe in 0:1 by medicaid in 0:1 (wait time from waittime_primary; obtainment from obtainment_secondary)
+cell_means_function          = pe_cell_means (emmeans::emmeans with at = list(pe = 0:1, medicaid = 0:1))
+absolute_difference_estimand = PE minus independent probability of obtainment among Medicaid calls, from obtainment_primary
+absolute_difference_interval = delta method at ci_level
+absolute_difference_function = pe_absolute_difference (emmeans::contrast(regrid(emmeans(fit, ~ pe, at = list(pe = 0:1))), "revpairwise"))
 
 # Sensitivity registry. Formulas are compared after whitespace normalisation by
 # gate_sensitivity_fit(); 'primary' means the primary formula above. subset is the identifier
@@ -259,6 +265,30 @@ amendment_11_rationale = two primaries each at alpha 0.05 with no family-wise co
 amendment_11_outcome_data_absent_evidence = git log --all -- pe_obgyn_fielded_call_outcomes.csv returns no commit on any branch as of 2026-12-11 and the file is absent from the working tree; *.csv is gitignored, so git alone cannot prove absence (see pi_confirmation).
 amendment_11_affected_functions = holm_primaries
 amendment_11_pi_confirmation = confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment was approved.
+amendment_12_id = 2026-12-11-ci-level
+amendment_12_date = 2026-12-11
+amendment_12_section = shared settings
+amendment_12_decision = ci_level = 0.95, a PI-confirmed clarification consistent with alpha = 0.05, not a change
+amendment_12_rationale = no approved document stated the confidence level
+amendment_12_outcome_data_absent_evidence = git log --all -- pe_obgyn_fielded_call_outcomes.csv returns no commit on any branch as of 2026-12-11 and the file is absent from the working tree; *.csv is gitignored, so git alone cannot prove absence (see pi_confirmation).
+amendment_12_affected_functions = sap_effect; grab; pe_absolute_difference
+amendment_12_pi_confirmation = confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment was approved.
+amendment_13_id = 2026-12-11-cell-means-definition
+amendment_13_date = 2026-12-11
+amendment_13_section = adjusted cell means
+amendment_13_decision = adjusted cell means are conditional estimated marginal means: random effects at zero, svi_z at its sample mean, response scale
+amendment_13_rationale = the plan did not define the adjusted means the Abstract reports
+amendment_13_outcome_data_absent_evidence = git log --all -- pe_obgyn_fielded_call_outcomes.csv returns no commit on any branch as of 2026-12-11 and the file is absent from the working tree; *.csv is gitignored, so git alone cannot prove absence (see pi_confirmation).
+amendment_13_affected_functions = pe_cell_means; pe_absolute_difference
+amendment_13_pi_confirmation = confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment was approved.
+amendment_14_id = 2026-12-11-cell-means-tool
+amendment_14_date = 2026-12-11
+amendment_14_section = adjusted cell means
+amendment_14_decision = cell means and the absolute obtainment difference are computed with emmeans (pe_cell_means, pe_absolute_difference) in place of mysterycall_marginal_effects; no model, estimand or denominator changes
+amendment_14_rationale = mysterycall 1.7.0 mysterycall_marginal_effects() refuses glmmTMB fits, so the analysis could not complete
+amendment_14_outcome_data_absent_evidence = git log --all -- pe_obgyn_fielded_call_outcomes.csv returns no commit on any branch as of 2026-12-11 and the file is absent from the working tree; *.csv is gitignored, so git alone cannot prove absence (see pi_confirmation).
+amendment_14_affected_functions = pe_cell_means; pe_absolute_difference; primary_analysis.Rmd cell-means and absolute-difference chunks
+amendment_14_pi_confirmation = confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment was approved.
 
 # ---------------------------------------------------------------- amendments
 # date | section | change | reason
@@ -311,4 +341,8 @@ amendment_11_pi_confirmation = confirmed by PI 2026-12-11: no study-team member 
 # "holm"), via holm_primaries() in R/pe_review_helpers.R. Each adjusted p is reported next to
 # its raw p and judged at alpha. PI decision 2026-12-11 (option 2 of three). Secondary,
 # sensitivity and exploratory results are not adjusted. No formula, family or estimand changes.
-# sha256 = 62755906861edd114d128990b44302db24719d64d03e89a28c6da8be0c9cc943
+# 2026-12-11 | shared settings | ci_level = 0.95 (PI clarification, consistent with alpha 0.05).
+# 2026-12-11 | adjusted cell means | defined as conditional estimated marginal means (random
+# effects at zero, svi_z at its sample mean); computed with emmeans because mysterycall 1.7.0's
+# mysterycall_marginal_effects() refuses glmmTMB fits. No model, estimand or denominator changes.
+# sha256 = a15ea1350ace81a604820e0d96c8f1bc9d025f6569c3ce9b0c5a95c6f0b04240

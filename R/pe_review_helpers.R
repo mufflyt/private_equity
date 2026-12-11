@@ -143,3 +143,23 @@ holm_primaries <- function(p, sap) {
   if (any(p < 0 | p > 1)) stop("primary p-values must be in [0, 1]", call. = FALSE)
   stats::p.adjust(p, method = method)
 }
+
+#' Adjusted cell means for the four ownership-by-payer cells (statistical analysis plan
+#' amendment, PI 2026-12-11): CONDITIONAL estimated marginal means, random effects at zero and
+#' svi_z at its sample mean, on the response scale, via emmeans. pe and medicaid are integer 0/1
+#' in the design, so `at` is required: without it emmeans averages them into one row.
+#' @return Data frame, one row per cell (pe, medicaid), with the emmeans response-scale columns.
+pe_cell_means <- function(fit) {
+  as.data.frame(emmeans::emmeans(fit, ~ pe * medicaid, at = list(pe = 0:1, medicaid = 0:1),
+                                 type = "response"))
+}
+
+#' Absolute obtainment difference, PE minus independent, on the probability scale with a
+#' delta-method confidence interval (conditional: random effects at zero, svi_z at its mean).
+#' @param level Confidence level; the analysis passes SAP.lock ci_level.
+#' @return One-row data frame from confint(): contrast, estimate, SE, df, lower and upper limits.
+pe_absolute_difference <- function(fit, level) {
+  ad <- emmeans::contrast(emmeans::regrid(emmeans::emmeans(fit, ~ pe, at = list(pe = 0:1))),
+                          "revpairwise")
+  as.data.frame(stats::confint(ad, level = level))
+}

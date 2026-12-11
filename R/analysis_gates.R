@@ -746,7 +746,7 @@ gate_sensitivity_registry <- function(attempted, sap = read_sap()) {
 #' not substitute for either.
 sap_freeze_ready <- function(sap = read_sap()) {
   core <- grep(paste0("^(obtainment_primary|waittime_primary|obtainment_secondary|access_unconditional|",
-                      "analytic_population|multiplicity|alpha$|sided$|svi|ci_level$|sensitivity_)"),
+                      "analytic_population|multiplicity|alpha$|sided$|svi|ci_level$|sensitivity_|cell_means_|absolute_difference_)"),
                names(sap), value = TRUE)
   unres <- core[grepl("^\\s*UNRESOLVED", unlist(sap[core]))]
   am <- grep("^amendment_[0-9]+_id$", names(sap), value = TRUE)

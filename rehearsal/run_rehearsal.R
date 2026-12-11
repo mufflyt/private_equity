@@ -34,18 +34,10 @@ stage <- function(outcomes_csv) {
     dir.create(file.path(tmp, dirname(f)), recursive = TRUE, showWarnings = FALSE)
     file.copy(file.path(root, f), file.path(tmp, f))
   }
-  # TEMP-COPY-ONLY SHIM, logged in every run. mysterycall 1.7.0's mysterycall_marginal_effects()
-  # refuses glmmTMB fits ("must be a glm, glmerMod, or mysterycall_poisson_model"), so the real
-  # Rmd stops at [cell-means] on any data. To exercise everything downstream, the staged copy
-  # computes those cell means with emmeans instead. The production Rmd is not edited.
-  rmd <- readLines(file.path(tmp, "primary_analysis.Rmd"), warn = FALSE)
-  rmd <- gsub("mysterycall::mysterycall_marginal_effects(", "rehearsal_marginal_effects(", rmd, fixed = TRUE)
-  shim <- c("", "```{r rehearsal-shim}",
-            "rehearsal_marginal_effects <- function(model, term, data, type = 'response')",
-            "  as.data.frame(emmeans::emmeans(model, specs = term, type = type))",
-            "```", "")
-  at <- grep("^# Status", rmd)[1]
-  writeLines(c(rmd[seq_len(at - 1)], shim, rmd[at:length(rmd)]), file.path(tmp, "primary_analysis.Rmd"))
+  # The staged primary_analysis.Rmd is the production file, unmodified (no shim).
+  if (!identical(unname(tools::md5sum(file.path(tmp, "primary_analysis.Rmd"))),
+                 unname(tools::md5sum(file.path(root, "primary_analysis.Rmd")))))
+    stop("staged primary_analysis.Rmd differs from production", call. = FALSE)
   file.copy(outcomes_csv, file.path(tmp, "pe_obgyn_fielded_call_outcomes.csv"))
   file.copy(file.path(out, "SYNTHETIC_pe_obgyn_study_database.csv"),
             file.path(tmp, "pe_obgyn_study_database.csv"))
@@ -76,8 +68,7 @@ copy_back <- function(tmp, rel, prefix = "SYNTHETIC_") {
 # ---------------------------------------------------------------- main rehearsal
 tmp <- stage(file.path(out, "SYNTHETIC_pe_obgyn_fielded_call_outcomes.csv"))
 note("Staged tracked files in ", tmp)
-note("SHIM (temp copy only): mysterycall_marginal_effects() replaced by emmeans in [cell-means] ",
-     "and [absolute-difference]; mysterycall 1.7.0 refuses glmmTMB fits there.")
+note("primary_analysis.Rmd staged unmodified (md5 matches production; no shim)")
 r <- render_rmd(tmp, file.path(out, "SYNTHETIC_primary_analysis_render.log"))
 note("primary_analysis.Rmd render: ", if (r$ok) "OK" else "FAILED")
 if (!r$ok) note(paste(tail(r$log, 25), collapse = "\n"))

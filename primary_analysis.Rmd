@@ -266,19 +266,20 @@ Four adjusted means say both.
 
 Taken from the pattern in the ortho sports-medicine mystery-caller analysis
 (`~/Documents/mystery_shopper/ortho_sports_med/R/yusra_Reviewed-*.Rmd`), which uses estimated
-marginal means to interpret exactly this shape of model. Implemented through mysterycall's
-canonical `mysterycall_marginal_effects()` rather than by adding an `emmeans` dependency, and
-rather than by re-deriving predictions locally.
+marginal means to interpret exactly this shape of model. They are CONDITIONAL estimated marginal
+means (random effects at zero, `svi_z` at its sample mean), computed with `emmeans` through
+`pe_cell_means()` in `R/pe_review_helpers.R` (statistical analysis plan amendment, PI
+2026-12-11; SAP.lock `cell_means_*`). mysterycall 1.7.0's `mysterycall_marginal_effects()` does
+not accept glmmTMB fits, which is why it is not used here.
 
 ```{r cell-means}
-# Wait time, on the response scale: business days per cell, adjusted for svi_z and the
-# random effects. These are the numbers the Abstract's wait-time placeholders await.
-mm_wait <- mysterycall::mysterycall_marginal_effects(
-  fit_wt_primary, term = c("pe", "medicaid"), data = d_scheduled, type = "response")
+# Wait time, on the response scale: business days per cell, conditional on the random effects
+# at zero and svi_z at its sample mean. These are the numbers the Abstract's wait-time
+# placeholders await.
+mm_wait <- pe_cell_means(fit_wt_primary)
 
 # Obtainment, on the response scale: probability of being offered an appointment per cell.
-mm_obtain <- mysterycall::mysterycall_marginal_effects(
-  fit_ob_secondary, term = c("pe", "medicaid"), data = design, type = "response")
+mm_obtain <- pe_cell_means(fit_ob_secondary)
 
 list(wait_time = mm_wait, obtainment = mm_obtain)
 ```
@@ -382,8 +383,9 @@ Abstract's own rounded percentages -- which would be circular.
 
 ```{r absolute-difference}
 ob_cells <- as.data.frame(mm_obtain)
-abs_diff <- mysterycall::mysterycall_marginal_effects(
-  fit_ob_primary, term = "pe", data = d_medicaid, type = "response")
+# PE minus independent among Medicaid calls, probability scale, delta-method interval at the
+# SAP.lock ci_level (conditional means; see pe_absolute_difference()).
+abs_diff <- pe_absolute_difference(fit_ob_primary, level = as.numeric(SAP[["ci_level"]]))
 print(ob_cells)
 saveRDS(list(cells = ob_cells, medicaid_by_ownership = abs_diff),
         "primary_analysis_absolute_difference.rds")
