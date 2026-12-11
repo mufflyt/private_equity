@@ -130,34 +130,6 @@ test_that("adversarial: no coordinate access can succeed by partial matching", {
   expect_true(any(grepl('g[["lon"]]', body, fixed = TRUE)))
 })
 
-test_that("adversarial: the normalisation boundary rejects a schema it cannot resolve", {
-  psm <- readLines(p("build_matched_control_group_psm.R"), warn = FALSE)
-  i <- grep("^normalize_gazetteer <- function", psm)
-  expect_length(i, 1L)
-  j <- i; depth <- 0L
-  repeat {
-    depth <- depth + lengths(regmatches(psm[j], gregexpr("\\{", psm[j]))) -
-                     lengths(regmatches(psm[j], gregexpr("\\}", psm[j])))
-    if (depth == 0L && j > i) break
-    j <- j + 1L
-  }
-  env <- new.env()
-  eval(parse(text = paste(psm[i:j], collapse = "\n")), envir = env)
-  f2a <- c(Alabama = "AL")
-
-  # Historical schema: abbreviated states, lat/long.
-  hist <- data.frame(city = "mobile", state = "AL", lat = 30.7, long = -88.0)
-  out <- env$normalize_gazetteer(hist, f2a)
-  expect_equal(names(out), c("city", "state", "lat", "long"))
-  expect_equal(out$city, "MOBILE")
-  expect_equal(out$state, "AL")
-
-  # Current schema: full state names, latitude/longitude.
-  curr <- data.frame(city = "mobile", state = "Alabama", latitude = 30.7, longitude = -88.0)
-  out2 <- env$normalize_gazetteer(curr, f2a)
-  expect_equal(out2, out)
-
-  # A schema with no resolvable coordinate column must error, not guess.
-  bad <- data.frame(city = "mobile", state = "Alabama", y = 30.7, x = -88.0)
-  expect_error(env$normalize_gazetteer(bad, f2a), "no latitude column")
-})
+# The normalisation-boundary test that lived here exercised normalize_gazetteer(), which was
+# removed when geocoding was delegated to mysterycall::mysterycall_geocode_city_state()
+# (test-package-delegation.R asserts no call to it remains). Schema handling is now the package's.
