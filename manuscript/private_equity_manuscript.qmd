@@ -440,18 +440,36 @@ of the published private equity-associated wait-time difference in the closest m
 study, not as a previously observed interaction. Conservative (1.10) and larger (1.35) scenarios
 were carried alongside.
 
-If every call yielded a wait time, 200 matched pairs would give 87% power at the anchored
+```{r power-numbers}
+# Read, never typed: power cells from the simulation outputs, analysed pairs from SAP.lock.
+pw_unc <- read.csv(file.path(root, "power_analysis_new_results.csv"))
+pw_cen <- read.csv(file.path(root, "power_censored_results.csv"))
+pw_at <- function(d, pairs, sd = 10, scen = "primary") {
+  v <- d$Power[d$Pairs == pairs & d$SD == sd & d$Scenario == scen]
+  if (length(v) != 1L) stop("power grid has no single cell for ", pairs, " pairs, SD ", sd)
+  sprintf("%.0f%%", 100 * v)
+}
+sap_ln <- grep("^analytic_population_n_pairs", readLines(file.path(root, "SAP.lock")), value = TRUE)
+N_ANALYSED <- as.integer(sub(".*= *", "", sap_ln))
+```
+
+If every call yielded a wait time, 200 matched pairs would give `r pw_at(pw_unc, 200)` power at the anchored
 magnitude and a standard deviation of 10 days. Wait times are observed only when a clinic offers
 a date, however, and under the anticipated obtainment proportions the 800 placed calls are
 expected to yield approximately 622 observed wait times, with the private equity-Medicaid cell
 that identifies the interaction falling from 200 calls to approximately 82. Repeating the
-simulation with calls retained at their cell-specific obtainment probability gives **69% power at
-200 pairs**, which is the figure that describes the study as fielded. Power reaches 81% at 244
+simulation with calls retained at their cell-specific obtainment probability gives
+`r pw_at(pw_cen, 200)` power at 200 pairs. The primary analyses, however, are restricted to the
+`r N_ANALYSED` pairs in which both members are eligible (SAP amendment of 2026-08-24), and at
+`r N_ANALYSED` pairs power is `r pw_at(pw_unc, N_ANALYSED)` with every call observed and
+**`r pw_at(pw_cen, N_ANALYSED)` with obtainment censoring**, which is the figure that describes
+the study as analysed. Power reaches 81% at 244
 pairs, the largest sample the matched pool can supply without dialing any office for two
 different pairs. The minimum interaction detectable with 80% power at the fielded design, before
 censoring, is an incidence rate ratio of approximately 1.19. Dispersion is the binding constraint
 throughout: at a wait-time standard deviation of 20 days, power at the anchored magnitude falls
-to 41% at 200 pairs. The full simulation grid and censoring-aware results are reported in
+to `r pw_at(pw_unc, 200, sd = 20)` at 200 pairs and `r pw_at(pw_unc, N_ANALYSED, sd = 20)` at
+`r N_ANALYSED`. The full simulation grid and censoring-aware results are reported in
 `manuscript/appendix_power.md`.
 
 # Results
@@ -493,7 +511,7 @@ asserted specific directional findings (a Medicaid access gap, a widened wait-ti
 placeholders, not yet observed data. Reuse `manuscript_cite.md`'s Limitations section largely as
 written; its content (single vignette, single calling week, geographic concentration, conditional
 wait-time selection, clustering on shared practice lines, non-uniform SVI geocoding precision,
-~69% power at the anchored effect size) describes real, already-established design properties of
+power at the anchored effect size as computed in the Power paragraph above) describes real, already-established design properties of
 this study and does not depend on the results.]
 
 [Limitations placeholder, multiplicity: the two primary outcomes are each tested at alpha 0.05.
