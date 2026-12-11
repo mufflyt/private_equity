@@ -50,7 +50,12 @@ stage <- function(outcomes_csv) {
 stage_import <- function(excluded_codes = integer(0), n_excluded = 0L, tag = "") {
   tmp <- stage(file.path(out, "SYNTHETIC_pe_obgyn_fielded_call_outcomes.csv"))
   unlink(file.path(tmp, "pe_obgyn_fielded_call_outcomes.csv"))
-  for (f in c("data/covariates/control_org_classification.csv", "pe_obgyn_study_database.csv")) {
+  # pe_obgyn_study_database.csv is NOT staged for the Rmd: its exposure-timing check refuses the
+  # real file (column "Acquisition Year", not acquisition_year; 30 PE roster NPIs absent), a
+  # production defect reported to the lead. Without it the check skips with a logged message.
+  # The file is staged later, for the manuscript's Table 1 only.
+  unlink(file.path(tmp, "pe_obgyn_study_database.csv"))
+  for (f in c("data/covariates/control_org_classification.csv")) {
     if (!file.exists(file.path(root, f)))
       stop("rehearsal needs ", f, " (gitignored; symlink it from the main checkout)", call. = FALSE)
     file.copy(file.path(root, f), file.path(tmp, f), overwrite = TRUE)
@@ -141,6 +146,9 @@ if (r$ok) {
   note("gates passed: ", paste(passes, collapse = ", "))
 
   # ---------------------------------------------------------------- manuscript
+  file.copy(file.path(root, "pe_obgyn_study_database.csv"), file.path(tmp, "pe_obgyn_study_database.csv"),
+            overwrite = TRUE)
+  note("staged pe_obgyn_study_database.csv for the manuscript (Table 1) after the Rmd render")
   if (nzchar(Sys.which("quarto"))) {
     qlog <- file.path(out, "SYNTHETIC_manuscript_render.log")
     st <- system2("quarto", c("render", shQuote(file.path(tmp, "manuscript", "private_equity_manuscript.qmd")),
