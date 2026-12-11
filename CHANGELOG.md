@@ -3,6 +3,67 @@
 All notable changes to this project. Dates are absolute. This is a research repo,
 so entries are grouped by date rather than semantic version.
 
+## 2026-12-11
+
+Pull requests #42 to #49 and the freeze of the statistical analysis plan. The December amendments
+were specified after data collection was complete and before any outcome analysis by exposure was
+performed; the 2026-08 plan elements remain prespecified. No outcome model has been run.
+
+### Changed
+
+- **Multiplicity.** The two primary p-values (obtainment `pe` among Medicaid calls; wait time
+  `pe:medicaid`) are Holm-adjusted together by `holm_primaries()`, which reads the method and the
+  family from `SAP.lock` and refuses a family that differs or a missing primary.
+- **Unconditional access horizon** confirmed as 90 business days; **confidence level** 95%
+  (`ci_level = 0.95`).
+- **Ten registered sensitivity analyses** (seven prespecified, three by amendment: large-organisation
+  controls, practice size and RUCA, PE platform clustering). Each is fitted from its registered
+  formulas and subset; `gate_sensitivity_fit()` checks every fit and `gate_sensitivity_registry()`
+  requires a stored, converged result for every registered sensitivity. Missing covariate data
+  stops the analysis rather than skipping a sensitivity.
+- **Adjusted cell means** are conditional estimated marginal means (random effects at zero,
+  `svi_z` at its mean) computed with `emmeans` (`pe_cell_means()`, `pe_absolute_difference()`),
+  replacing `mysterycall_marginal_effects()`, which does not accept glmmTMB fits, so the analysis
+  could not have completed.
+- **RUCA** for sensitivity_9: USDA ERS 2020 tract codes (same 2020 vintage as `SVI_tract_fips`)
+  in four categories; extract and provenance in `data/covariates/ruca_tract*`.
+- **Exposure timing** reads `Acquisition Year` from `pe_obgyn_providers_active.csv`; a missing
+  year takes a single-year platform's year (flagged); unknown timing is reported and kept; only a
+  documented post-call acquisition refuses.
+- **Power text** corrected to 71% at 200 pairs and 68% with obtainment censoring at the 156
+  analysed pairs.
+
+### Added
+
+- **Input gates before any fit** (`gate_outcome_inputs()`): duplicate call rows, a payer outside
+  Medicaid/BCBS, an NPI failing the checksum, a missing outcome on an included call.
+- **One explicit exclusion step** (`apply_call_exclusions()`) for calls excluded under approved
+  codes, reported by code, arm and payer; it removes exactly the rows the models used to drop
+  implicitly.
+- **Covariates through the import**: `build_study_database_from_redcap.R` carries Platform,
+  clinicians_per_phone, org_size_resolved and RUCA with checked joins (`R/import_checks.R`) and
+  writes an import report.
+- **Roster quantities as named, tested values** (`R/roster_counts.R`): 400 physicians, 200 pairs,
+  800 planned calls, 355 eligible physicians, 156 analysed pairs, 36 pairs in sensitivity_8.
+- **SYNTHETIC end-to-end rehearsal** (`dry_run_analysis.R --rehearsal`): synthetic REDCap export,
+  real import, unmodified analysis file (md5-checked), manuscript render.
+- **Mode isolation** (`gate_analysis_mode()`): production and rehearsal each refuse the other's
+  inputs and locations.
+- **Freeze check** (`sap_freeze_ready()`) and the tag `sap-freeze-2026-12-11` on f23ba94.
+- `docs/APPENDIX_STATISTICAL_ANALYSIS_PLAN_CERTIFICATION.md`.
+
+### Fixed
+
+- **Stale tests** brought in line with the code (#47).
+- **Provenance ledger** refreshed after verification: Appendix S4's analysis digest, and the
+  figure3 roster digest (the figure was not regenerated; its De-clustered stage is still open).
+- **Manuscript counts** now read the roster (fielded pairs and clinicians), and Table 1 is built
+  from the roster with a checked join.
+- **Erratum (amendment 19, `SAP.lock` 2026-12-11-e1).** Text had said the December amendments were
+  made before any outcome data existed. The repository record shows collection complete on
+  2026-12-03 and pooled outcome processing in quality assurance from 2026-12-02. The provenance
+  text now records the PI's corrected attestation; no method changed.
+
 ## 2026-12-07
 
 ### Fixed

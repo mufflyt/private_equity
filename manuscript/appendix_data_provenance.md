@@ -328,7 +328,11 @@ added, removed, or altered.
 
 ## S2.9 Prespecified sensitivity analyses
 
-Five sensitivity analyses were specified in advance of data collection to determine whether
+Five sensitivity analyses, described below, were specified in the first lock of the statistical
+analysis plan, in advance of data collection; two more (all 200 pairs; taxonomy-only
+eligibility) were added on 2026-08-24, also before any call, and three more after data
+collection was complete and before any outcome analysis by exposure (see
+`docs/APPENDIX_STATISTICAL_ANALYSIS_PLAN_CERTIFICATION.md`). The five were specified to determine whether
 conclusions depend materially on the SVI defect, residual missingness, shared scheduling
 infrastructure, or censoring assumptions.
 
