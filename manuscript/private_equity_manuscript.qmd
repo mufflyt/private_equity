@@ -330,7 +330,10 @@ PE-backed OB-GYN clinics were identified using the PitchBook financial database 
 acquisitions by major women's-health platforms, and each platform's active clinician roster was
 compiled from its public consumer directory. To construct a clean counterfactual, control
 candidates were drawn from the CMS Doctors and Clinicians registry and matched 1-to-1 to PE
-clinicians using a propensity-score matching pipeline.
+clinicians using a propensity-score matching pipeline. The control arm is therefore non-PE rather
+than strictly independent: hospital-system and other large-organisation settings were not
+excluded, and organisation size was recorded only as a flag. A sensitivity analysis excludes pairs
+whose control belongs to a large organisation.
 
 Three eligibility rules were applied to the PE roster before matching. First, five platforms were
 excluded because their business model cannot supply the appointment the study requests: four
@@ -493,6 +496,10 @@ wait-time selection, clustering on shared practice lines, non-uniform SVI geocod
 ~69% power at the anchored effect size) describes real, already-established design properties of
 this study and does not depend on the results.]
 
+[Limitations placeholder, multiplicity: the two primary outcomes are each tested at alpha 0.05.
+The handling of multiplicity across them is pending a PI decision (SAP_AMENDMENTS.md); this
+sentence must state the chosen approach before submission.]
+
 # References
 
 ::: {#refs}
@@ -519,17 +526,17 @@ res <- data.frame(
   Outcome = c("Appointment obtainment (Medicaid only, primary)",
              "Appointment obtainment (ownership x payer, secondary)",
              rep("Conditional wait (primary)", 1),
-             rep("Sensitivity analyses (wait-time interaction)", 7)),
+             paste("Sensitivity:", R$sensitivities$Outcome)),
   Quantity = c("PE vs. independent", "Ownership x payer interaction",
               "Ownership x payer interaction",
               sapply(R$sensitivities$Sensitivity, function(s) s)),
-  Measure = c("OR", "OR", "IRR", rep("IRR", nrow(R$sensitivities))),
+  Measure = c("OR", "OR", "IRR", ifelse(grepl("^obtainment", R$sensitivities$Outcome), "OR", "IRR")),
   `Estimate (95% CI)` = c(
     ci(S$ob_or, S$ob_lo, S$ob_hi),
     ci(S$obs_or, S$obs_lo, S$obs_hi),
     ci(S$wt_irr, S$wt_lo, S$wt_hi),
-    ifelse(is.na(R$sensitivities$IRR), "not estimable",
-          sprintf("%.2f (%s)", R$sensitivities$IRR, R$sensitivities$CI))),
+    ifelse(is.na(R$sensitivities$Estimate), "not estimable",
+          sprintf("%.2f (%s)", R$sensitivities$Estimate, R$sensitivities$CI))),
   `P value` = c(fp(S$ob_p), fp(S$obs_p), fp(S$wt_p), sapply(R$sensitivities$p, fp)),
   check.names = FALSE, stringsAsFactors = FALSE
 )

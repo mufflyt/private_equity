@@ -206,12 +206,12 @@ def match_provider_to_npi(name_str, state=None):
     # 1. Look for taxonomy description matching OB/GYN or fertility
     # 2. Exclude mid-level taxonomies (Midwife, NP, PA)
     # 3. Look for state matching
-    # 4. Choose the primary or first result if multiple
+    # 4. A tie at the top score is returned for review, never resolved by order
     EXCLUDED_TAXONOMY_KEYWORDS = {'midwife', 'nurse practitioner', 'physician assistant', "physician's assistant", 'nurse midwife', 'registered nurse', 'clinical nurse specialist'}
     
-    best_match = None
     match_quality = "Name only"
-    
+    scored = []
+
     for r in results:
         taxonomies = r.get('taxonomies', [])
         
@@ -248,9 +248,22 @@ def match_provider_to_npi(name_str, state=None):
             score += 3
             
         r['_score'] = score
-        if best_match is None or score > best_match.get('_score', -1):
-            best_match = r
-            
+        scored.append(r)
+
+    # Never pick the first of several equally scored records, and never accept a name-only
+    # (score 0) match: both are silent guesses at a physician's identity.
+    best_score = max((r['_score'] for r in scored), default=None)
+    top = [r for r in scored if r['_score'] == best_score]
+    quality = {'match_score': best_score, 'match_tie': len(top) > 1,
+               'match_rival_count': max(len(top) - 1, 0)}
+    if best_score == 0:
+        return {'parsed_name': parsed, 'npi': None,
+                'match_status': 'Refused (name-only match, score 0)', **quality}
+    if len(top) > 1:
+        return {'parsed_name': parsed, 'npi': None,
+                'match_status': f'Tie: {len(top)} records at score {best_score}, review', **quality}
+    best_match = top[0] if top else None
+
     if best_match:
         score = best_match['_score']
         if score >= 5:
@@ -269,7 +282,7 @@ def match_provider_to_npi(name_str, state=None):
         clean_nppes_creds = re.sub(r'[^a-zA-Z,\s]', '', nppes_credentials).upper()
         for cred in EXCLUDED_CREDENTIALS:
             if cred in [c.strip() for c in clean_nppes_creds.split(',')]:
-                return {'parsed_name': parsed, 'npi': None, 'match_status': f'Excluded (NPPES credential: {cred})'}
+                return {'parsed_name': parsed, 'npi': None, 'match_status': f'Excluded (NPPES credential: {cred})', **quality}
                 
         # Get location phone number
         phone = ""
@@ -286,7 +299,7 @@ def match_provider_to_npi(name_str, state=None):
             'nppes_credentials': nppes_credentials,
             'nppes_phone': phone,
             'match_quality': match_quality,
-            'match_score': score
+            **quality
         }
         
     return {'parsed_name': parsed, 'npi': None, 'match_status': 'No match found or excluded'}
@@ -321,7 +334,10 @@ if __name__ == "__main__":
             'NPPES Name': match.get('nppes_name', 'N/A'),
             'NPPES Credentials': match.get('nppes_credentials', 'N/A'),
             'NPPES Phone': match.get('nppes_phone', 'N/A'),
-            'Match Quality': match.get('match_quality', match.get('match_status', 'Failed'))
+            'Match Quality': match.get('match_quality', match.get('match_status', 'Failed')),
+            'match_score': match.get('match_score'),
+            'match_tie': match.get('match_tie', False),
+            'match_rival_count': match.get('match_rival_count', 0)
         }
         results_list.append(res)
         
