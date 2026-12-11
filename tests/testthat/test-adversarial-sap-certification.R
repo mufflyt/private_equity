@@ -60,7 +60,11 @@ test_that("primary_analysis.Rmd fits exactly the registered sensitivities throug
   fitted <- unique(regmatches(rmd, gregexpr('"sensitivity_[0-9]+"', rmd))[[1]])
   expect_setequal(gsub('"', "", fitted), paste0("sensitivity_", 1:10))
   expect_match(rmd, "gate_sensitivity_fit(id, f_ob, f_wt, subset, sap = SAP)", fixed = TRUE)
-  expect_match(rmd, "gate_sensitivity_registry(sens_attempted, sap = SAP)", fixed = TRUE)
+  expect_match(rmd, "gate_sensitivity_registry(sens_table, platform_sens, sap = SAP)", fixed = TRUE)
+  # no skip branch: absent data for 8, 9 or 10 stops, never messages and continues
+  expect_false(grepl("attempt_sensitivity|sens_attempted", rmd))
+  expect_false(grepl("sensitivity_[0-9]+ skipped|Platform sensitivity skipped", rmd))
+  for (k in 8:10) expect_match(rmd, sprintf("stop(\"sensitivity_%d (approved) cannot be fitted", k), fixed = TRUE)
   expect_false(grepl("f_ob = obtained ~", rmd, fixed = TRUE))  # no formula typed at a call site
 })
 
@@ -79,13 +83,46 @@ test_that("gate_sensitivity_fit accepts each registered spec and refuses a chang
   expect_error(gate_sensitivity_fit("sensitivity_11", F_OB, F_WT, "x", SAP), "not registered")
 })
 
-test_that("gate_sensitivity_registry refuses missing, unregistered and duplicated fits", {
-  ids <- paste0("sensitivity_", 1:10)
-  expect_true(gate_sensitivity_registry(ids, SAP))
-  expect_error(gate_sensitivity_registry(ids[-8], SAP), "Missing: sensitivity_8")
-  expect_error(gate_sensitivity_registry(c(ids, "sensitivity_11"), SAP), "unregistered: sensitivity_11")
-  expect_error(gate_sensitivity_registry(c(ids, "sensitivity_3"), SAP), "duplicated: sensitivity_3")
-  expect_error(gate_sensitivity_registry(character(0), SAP), "Missing")
+# Synthetic fitted results in the shapes primary_analysis.Rmd stores.
+fx_sens <- function(ids = paste0("sensitivity_", 1:9)) {
+  data.frame(sensitivity_id = rep(ids, each = 2), Outcome = rep(c("obtainment", "wait time"), length(ids)),
+             Estimate = 1.1, stringsAsFactors = FALSE)
+}
+fx_plat1 <- function() list(estimate = 0.2, leave_one_out = data.frame(dropped = c("A", "B"), estimate = c(0.1, 0.3)),
+                            boot_ci = c(0, 0.4), boot_ok = 200L, B = 200L)
+fx_plat <- function() list(obtainment = fx_plat1(), wait_time = fx_plat1())
+
+test_that("gate_sensitivity_registry compares STORED fitted results with the registry", {
+  expect_true(gate_sensitivity_registry(fx_sens(), fx_plat(), SAP))
+  expect_identical(sort(sensitivity_fitted_ids(fx_sens(), fx_plat())), sort(paste0("sensitivity_", 1:10)))
+  # omitted
+  expect_error(gate_sensitivity_registry(fx_sens(paste0("sensitivity_", c(1:7, 9))), fx_plat(), SAP),
+               "Missing: sensitivity_8")
+  # sensitivity_10 not run, or run with no output
+  expect_error(gate_sensitivity_registry(fx_sens(), NULL, SAP), "Missing: sensitivity_10")
+  p <- fx_plat()
+  p$wait_time$leave_one_out <- p$wait_time$leave_one_out[0, ]
+  expect_error(gate_sensitivity_registry(fx_sens(), p, SAP), "Missing: sensitivity_10")
+  p <- fx_plat()
+  p$obtainment$estimate <- NA_real_
+  expect_error(gate_sensitivity_registry(fx_sens(), p, SAP), "Missing: sensitivity_10")
+  # unregistered and duplicated
+  expect_error(gate_sensitivity_registry(rbind(fx_sens(), fx_sens("sensitivity_11")), fx_plat(), SAP),
+               "unregistered: sensitivity_11")
+  expect_error(gate_sensitivity_registry(rbind(fx_sens(), fx_sens("sensitivity_3")), fx_plat(), SAP),
+               "duplicated: sensitivity_3")
+  expect_error(gate_sensitivity_registry(fx_sens()[0, ], fx_plat(), SAP), "Missing")
+  expect_error(gate_sensitivity_registry(fx_sens()[, -1], fx_plat(), SAP), "sensitivity_id")
+})
+
+test_that("tamper: a sensitivity 'attempted' but with no fitted result fails the gate", {
+  s <- fx_sens()
+  s$Estimate[s$sensitivity_id == "sensitivity_8"] <- NA  # both model fits returned NULL
+  expect_error(gate_sensitivity_registry(s, fx_plat(), SAP),
+               "Missing: sensitivity_8 \\(stored rows but no fitted result: sensitivity_8\\)")
+  s <- fx_sens()
+  s$Estimate[s$sensitivity_id == "sensitivity_9"][1] <- NA  # one primary fitted: still a result
+  expect_true(gate_sensitivity_registry(s, fx_plat(), SAP))
 })
 
 # ---------------------------------------------------------------- tamper tests
@@ -110,10 +147,9 @@ test_that("tamper: a changed multiplicity family or method is refused", {
 })
 
 test_that("tamper: dropping, adding, duplicating or re-subsetting a sensitivity is caught", {
-  ids <- paste0("sensitivity_", 1:10)
   # drop one: the analysis still fits it, so it becomes unregistered
   f <- tampered(function(ln) ln[!grepl("^sensitivity_9(_| |=)", ln)])
-  expect_error(gate_sensitivity_registry(ids, read_sap(f)), "unregistered: sensitivity_9")
+  expect_error(gate_sensitivity_registry(fx_sens(), fx_plat(), read_sap(f)), "unregistered: sensitivity_9")
   # add one: registered but never fitted
   f <- tampered(function(ln) {
     i <- max(grep("^sensitivity_10_subset", ln))
@@ -121,7 +157,7 @@ test_that("tamper: dropping, adding, duplicating or re-subsetting a sensitivity 
                  "sensitivity_11_obtainment_formula = primary", "sensitivity_11_waittime_formula = primary",
                  "sensitivity_11_subset = extra"), i)
   })
-  expect_error(gate_sensitivity_registry(ids, read_sap(f)), "Missing: sensitivity_11")
+  expect_error(gate_sensitivity_registry(fx_sens(), fx_plat(), read_sap(f)), "Missing: sensitivity_11")
   # duplicate one: the parser refuses an ambiguous plan
   f <- tampered(function(ln) append(ln, "sensitivity_3_subset = other", max(grep("^sensitivity_3_subset", ln))))
   expect_error(read_sap(f), "more than once")

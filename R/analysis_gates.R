@@ -727,18 +727,46 @@ gate_sensitivity_fit <- function(id, f_ob, f_wt, subset, sap = read_sap()) {
   invisible(TRUE)
 }
 
-#' After fitting: every registered sensitivity attempted exactly once, nothing unregistered.
-gate_sensitivity_registry <- function(attempted, sap = read_sap()) {
+#' Ids whose fitted results exist: a sensitivity counts as executed only if it stored rows with
+#' a finite estimate (sensitivities 1-9, one row per primary in `sens_table$sensitivity_id`), or,
+#' for sensitivity_10, leave-one-platform-out and bootstrap output with finite estimates for both
+#' primaries. A name pushed onto a list proves nothing; stored results do.
+sensitivity_fitted_ids <- function(sens_table, platform_sens = NULL) {
+  ids <- character(0)
+  if (!is.null(sens_table) && nrow(sens_table)) {
+    if (!"sensitivity_id" %in% names(sens_table))
+      gate_fail("sensitivity registry", "sens_table has no sensitivity_id column")
+    ok <- tapply(is.finite(sens_table$Estimate), sens_table$sensitivity_id, any)
+    ids <- names(ok)[ok]
+  }
+  plat_ok <- function(x) !is.null(x) && is.finite(x$estimate) && NROW(x$leave_one_out) > 0 &&
+    any(is.finite(x$leave_one_out$estimate)) && isTRUE(x$boot_ok > 0)
+  if (!is.null(platform_sens) && plat_ok(platform_sens$obtainment) && plat_ok(platform_sens$wait_time))
+    ids <- c(ids, "sensitivity_10")
+  ids
+}
+
+#' After fitting: the sensitivities that stored fitted results must equal the registry exactly.
+#' Refuses a registered sensitivity with no fitted result (omitted, skipped, or attempted but
+#' failed), an unregistered one, and one fitted more than once (more than one row per primary).
+gate_sensitivity_registry <- function(sens_table, platform_sens = NULL, sap = read_sap()) {
   reg <- sap_sensitivity_registry(sap)$id
-  dup <- unique(attempted[duplicated(attempted)])
-  miss <- setdiff(reg, attempted)
-  extra <- setdiff(attempted, reg)
+  stored <- if (!is.null(sens_table) && nrow(sens_table)) sens_table$sensitivity_id else character(0)
+  n <- table(stored)
+  dup <- names(n)[n > 2]
+  fitted <- sensitivity_fitted_ids(sens_table, platform_sens)
+  no_result <- setdiff(unique(stored), fitted)
+  miss <- setdiff(reg, fitted)
+  extra <- setdiff(c(unique(stored), fitted), reg)
   if (length(dup) || length(miss) || length(extra))
     gate_fail("sensitivity registry",
               "Fitted sensitivities do not match SAP.lock. Missing: ", paste(miss, collapse = ", "),
+              if (length(no_result)) paste0(" (stored rows but no fitted result: ",
+                                            paste(no_result, collapse = ", "), ")"),
               "; unregistered: ", paste(extra, collapse = ", "),
               "; duplicated: ", paste(dup, collapse = ", "))
-  gate_pass("sensitivity registry", sprintf("%d registered sensitivities attempted", length(reg)))
+  gate_pass("sensitivity registry", sprintf("%d registered sensitivities fitted with stored results",
+                                            length(reg)))
 }
 
 #' Freeze check: the plan is not certifiable while any primary-methodology key is UNRESOLVED

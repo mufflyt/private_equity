@@ -527,24 +527,22 @@ primaries: obtainment (Medicaid calls, `pe`) and wait time (scheduled calls, `pe
 ```{r sensitivities}
 sens_rows <- list()
 # Every sensitivity is fitted from its SAP.lock registry entry (formulas and subset id), checked
-# by gate_sensitivity_fit(), and recorded; gate_sensitivity_registry() then refuses a missing,
-# unregistered or duplicated sensitivity.
+# by gate_sensitivity_fit(), and its fitted rows are stored under its id.
+# gate_sensitivity_registry() then compares the ids that STORED fitted results (not a list of
+# names) with the registry. A registered sensitivity whose data is absent stops the analysis:
+# no message-only omission.
 SENS_REG <- sap_sensitivity_registry(SAP)
-sens_attempted <- character(0)
 sens_formula <- function(id, which) {
   v <- SENS_REG[SENS_REG$id == id, paste0(which, "_formula")]
   if (identical(trimws(v), "primary")) {
     if (which == "obtainment") F_OB_PRIMARY else F_WT_PRIMARY
   } else stats::as.formula(v)
 }
-attempt_sensitivity <- function(id) sens_attempted <<- c(sens_attempted, id)
-
 # Fit both primaries on `d` with the registered formulas and store one row per primary.
 refit_both <- function(d, id, subset, label) {
   f_ob <- sens_formula(id, "obtainment")
   f_wt <- sens_formula(id, "waittime")
   gate_sensitivity_fit(id, f_ob, f_wt, subset, sap = SAP)
-  attempt_sensitivity(id)
   m_ob <- tryCatch(glmmTMB(f_ob, family = binomial, data = filter(d, medicaid == 1)),
                    error = function(e) NULL)
   m_wt <- tryCatch(glmmTMB(f_wt, family = nbinom2, data = filter(d, obtained == 1)),
@@ -553,7 +551,7 @@ refit_both <- function(d, id, subset, label) {
                  list("wait time (IRR, pe:medicaid)", m_wt, TERM_WT_PRIMARY))) {
     g <- if (is.null(r[[2]])) c(est = NA, lo = NA, hi = NA, p = NA) else grab(r[[2]], r[[3]])
     sens_rows[[length(sens_rows) + 1]] <<- tibble(
-      Sensitivity = label, Outcome = r[[1]], Estimate = g[["est"]],
+      sensitivity_id = id, Sensitivity = label, Outcome = r[[1]], Estimate = g[["est"]],
       CI = if (is.na(g[["est"]])) NA_character_ else sprintf("%.2f-%.2f", g[["lo"]], g[["hi"]]),
       p = g[["p"]], n_rows = nrow(d))
   }
@@ -606,23 +604,22 @@ refit_both(d_s7, "sensitivity_7", "taxonomy_only_pairs", "sensitivity_7: taxonom
 # sensitivity_8 (SAP amendment, approved 2026-12-11): exclude pairs whose control belongs to a large
 # organisation (resolved organisation size above the 10-member flag used by
 # build_control_org_classification.R), the closest proxy for a hospital-system setting.
-if (all(is.na(design$org_size))) {
-  attempt_sensitivity("sensitivity_8")  # registered; skipped for want of data, reported as such
-  message("sensitivity_8 skipped: no org_size_resolved column (data/covariates/control_org_classification.csv) in the fielded file")
-} else {
-  large_ctrl_pairs <- design %>% filter(pe == 0, !is.na(org_size), org_size > 10) %>% pull(pair)
-  refit_both(filter(design, !pair %in% large_ctrl_pairs), "sensitivity_8",
-             "exclude_large_org_controls", "sensitivity_8 (amendment): exclude large-organisation controls")
-}
+if (all(is.na(design$org_size)))
+  stop("sensitivity_8 (approved) cannot be fitted: column org_size_resolved is absent or empty in ",
+       DB_PATH, " (source: data/covariates/control_org_classification.csv). Add it; the ",
+       "sensitivity is not skipped.", call. = FALSE)
+large_ctrl_pairs <- design %>% filter(pe == 0, !is.na(org_size), org_size > 10) %>% pull(pair)
+refit_both(filter(design, !pair %in% large_ctrl_pairs), "sensitivity_8",
+           "exclude_large_org_controls", "sensitivity_8 (amendment): exclude large-organisation controls")
 
 # sensitivity_9 (SAP amendment, approved 2026-12-11): adjust for practice size and RUCA.
-if (all(is.na(design$practice_size)) || all(is.na(design$ruca))) {
-  attempt_sensitivity("sensitivity_9")  # registered; skipped for want of data, reported as such
-  message("sensitivity_9 skipped: practice size (clinicians_per_phone) or RUCA is absent from the fielded file")
-} else {
-  refit_both(filter(design, !is.na(practice_size), !is.na(ruca)), "sensitivity_9",
-             "nonmissing_practice_size_ruca", "sensitivity_9 (amendment): adjust for practice size and RUCA")
-}
+s9_missing <- c(clinicians_per_phone = all(is.na(design$practice_size)), RUCA = all(is.na(design$ruca)))
+if (any(s9_missing))
+  stop("sensitivity_9 (approved) cannot be fitted: column(s) ",
+       paste(names(s9_missing)[s9_missing], collapse = ", "), " absent or empty in ", DB_PATH,
+       ". Add them; the sensitivity is not skipped.", call. = FALSE)
+refit_both(filter(design, !is.na(practice_size), !is.na(ruca)), "sensitivity_9",
+           "nonmissing_practice_size_ruca", "sensitivity_9 (amendment): adjust for practice size and RUCA")
 
 sens_table <- bind_rows(sens_rows)
 sens_table
@@ -638,12 +635,11 @@ platform-level cluster bootstrap gives a percentile interval.
 ```{r platform-sensitivity}
 gate_sensitivity_fit("sensitivity_10", F_OB_PRIMARY, F_WT_PRIMARY,
                      "leave_one_platform_out_and_platform_bootstrap", sap = SAP)
-attempt_sensitivity("sensitivity_10")
 pair_platform <- design %>% filter(pe == 1) %>% distinct(pair, platform)
-if (all(is.na(pair_platform$platform))) {
-  message("Platform sensitivity skipped: no Platform column in the fielded file")
-  platform_sens <- NULL
-} else {
+if (all(is.na(pair_platform$platform)))
+  stop("sensitivity_10 (approved) cannot be fitted: column Platform is absent or empty in ",
+       DB_PATH, ". Add it; the sensitivity is not skipped.", call. = FALSE)
+{
   d_plat <- design %>% select(-platform) %>% left_join(pair_platform, by = "pair")
   est_of <- function(f, fam, sub, term) function(d) {
     m <- glmmTMB(f, family = fam, data = sub(d))
@@ -658,7 +654,7 @@ if (all(is.na(pair_platform$platform))) {
   print(lapply(platform_sens, function(x) list(ratio = exp(x$estimate), boot_ci = exp(x$boot_ci),
                                                leave_one_out = transform(x$leave_one_out, ratio = exp(estimate)))))
 }
-gate_sensitivity_registry(sens_attempted, sap = SAP)
+gate_sensitivity_registry(sens_table, platform_sens, sap = SAP)
 ```
 
 # Provenance
@@ -678,7 +674,7 @@ saveRDS(list(fit_ob_primary = fit_ob_primary, fit_wt_primary = fit_wt_primary,
             table4 = t4, sensitivities = sens_table, variance_components = variance_components,
             platform_sensitivity = platform_sens, access_contrast = access_estimand,
             commercial_arm = commercial, analysis_mode = analysis_mode(),
-            sensitivities_attempted = sens_attempted),
+            sensitivities_fitted = sensitivity_fitted_ids(sens_table, platform_sens)),
        file.path(root, "primary_analysis_results.rds"))
 cat("Saved primary_analysis_results.rds\n")
 ```

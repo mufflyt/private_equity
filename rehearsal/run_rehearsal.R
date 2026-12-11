@@ -81,8 +81,17 @@ if (r$ok) {
   res <- readRDS(file.path(tmp, "primary_analysis_results.rds"))
   note("Holm (Table 4 p_holm): ", paste(sprintf("%s raw %.4g holm %.4g", res$table4$Model,
                                                  res$table4$p, res$table4$p_holm), collapse = "; "))
-  s <- unique(res$sensitivities$Sensitivity)
-  note("sensitivities fitted (", length(s), "): ", paste(s, collapse = " | "))
+  st <- res$sensitivities
+  for (id in unique(st$sensitivity_id)) {
+    r <- st[st$sensitivity_id == id, ]
+    note(sprintf("  %s: %d stored row(s); %s estimate %.4f", id, nrow(r), r$Outcome[1], r$Estimate[1]))
+  }
+  if (!is.null(res$platform_sensitivity)) {
+    ps <- res$platform_sensitivity$obtainment
+    note(sprintf("  sensitivity_10: %d leave-one-platform-out row(s) per primary, bootstrap %d/%d ok; obtainment estimate %.4f",
+                 nrow(ps$leave_one_out), ps$boot_ok, ps$B, ps$estimate))
+  }
+  note("sensitivities with stored fitted results: ", paste(res$sensitivities_fitted, collapse = ", "))
   note("sensitivity rows with NA estimate: ", sum(is.na(res$sensitivities$Estimate)))
   note("platform sensitivity (sensitivity_10): ",
        if (is.null(res$platform_sensitivity)) "SKIPPED" else "fitted for both primaries")
