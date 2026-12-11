@@ -690,7 +690,7 @@ saveRDS(list(fit_ob_primary = fit_ob_primary, fit_wt_primary = fit_wt_primary,
             table4 = t4, sensitivities = sens_table, variance_components = variance_components,
             platform_sensitivity = platform_sens, access_contrast = access_estimand,
             commercial_arm = commercial, analysis_mode = analysis_mode(),
-            call_flow = c(call_flow, list(analytic_pairs = dplyr::n_distinct(db_eligible$`Matched Pair ID`))),
+            call_flow = c(call_flow, list(analysed_pairs = dplyr::n_distinct(db_eligible$`Matched Pair ID`))),
             exposure_timing = exposure_timing,
             sensitivities_fitted = sensitivity_fitted_ids(sens_table, platform_sens)),
        file.path(root, "primary_analysis_results.rds"))

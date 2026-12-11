@@ -138,11 +138,11 @@ if (r$ok) {
                  ev$sensitivity_id[i], ev$model[i], ev$n_calls[i], ev$n_pairs[i], ev$n_physicians[i],
                  ev$opt_code[i], ev$pdHess[i], ev$converged[i], ev$estimate[i]))
   fl <- res$call_flow
-  note(sprintf("call flow: source %d | excluded %d | eligible %d | analytic pairs %d", fl$source,
-               fl$excluded, fl$eligible, fl$analytic_pairs))
-  if (NROW(fl$excluded_by)) for (i in seq_len(nrow(fl$excluded_by)))
-    note(sprintf("  excluded: code %s, %s, %s: %d", fl$excluded_by$code[i], fl$excluded_by$arm[i],
-                 fl$excluded_by$payer[i], fl$excluded_by$Freq[i]))
+  note(sprintf("call flow (analysed, outcomes file): call rows %d | excluded %d | eligible %d | analysed pairs %d",
+               fl$analysed_call_rows, fl$analysed_calls_excluded, fl$analysed_calls_eligible, fl$analysed_pairs))
+  ex <- fl$analysed_calls_excluded_by
+  if (NROW(ex)) for (i in seq_len(nrow(ex)))
+    note(sprintf("  excluded: code %s, %s, %s: %d", ex$code[i], ex$arm[i], ex$payer[i], ex$Freq[i]))
   et <- res$exposure_timing
   if (!is.null(et)) note(sprintf("exposure timing: %d PE clinicians; platform-level year: %s; unknown: %s",
                                  nrow(et), paste(et$NPI[et$year_source == "platform"], collapse = ", "),

@@ -172,10 +172,14 @@ apply_call_exclusions <- function(db, arm_col = "PE_or_Not", pair_col = "Matched
   else data.frame(code = integer(0), arm = character(0), payer = character(0), Freq = integer(0))
   by <- by[by$Freq > 0, , drop = FALSE]
   kept <- db[!excluded, , drop = FALSE]
-  flow <- list(source = nrow(db), excluded = sum(excluded), excluded_by = by, eligible = nrow(kept),
+  # Outcome-file counts, named analysed_* so they are never read as roster quantities
+  # (R/roster_counts.R holds those).
+  flow <- list(analysed_call_rows = nrow(db), analysed_calls_excluded = sum(excluded),
+               analysed_calls_excluded_by = by, analysed_calls_eligible = nrow(kept),
                include_codes = inc)
-  message(sprintf("Call exclusions: %d source call rows, %d excluded (codes outside %s), %d eligible.",
-                  flow$source, flow$excluded, paste(inc, collapse = "/"), flow$eligible))
+  message(sprintf("Call exclusions: %d call rows in the outcomes file, %d excluded (codes outside %s), %d eligible.",
+                  flow$analysed_call_rows, flow$analysed_calls_excluded, paste(inc, collapse = "/"),
+                  flow$analysed_calls_eligible))
   if (nrow(by)) print(by, row.names = FALSE)
   attr(kept, "call_flow") <- flow
   kept

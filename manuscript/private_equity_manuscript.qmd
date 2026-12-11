@@ -202,7 +202,11 @@ match_cov <- match_cov[match_cov$NPI %in% roster$NPI, , drop = FALSE]
 
 ## ---- assemble reported statistics from the precomputed fits (no refitting) -----------------
 S <- list()
-S$n_total <- nrow(roster); S$n_pe <- sum(roster$PE_or_Not == "PE")
+# ROSTER quantities (R/roster_counts.R): fielded physicians and pairs, never the analysed counts.
+source(file.path(root, "R", "roster_counts.R"))
+RC <- roster_counts(root)
+S$n_total <- RC$roster_fielded_physicians; S$n_pairs <- RC$roster_fielded_pairs
+S$n_pe <- sum(roster$PE_or_Not == "PE")
 S$n_indep <- sum(roster$PE_or_Not == "Non-PE")
 S$n_states <- pool_states
 
@@ -286,7 +290,7 @@ commercially insured patients at private equity (PE)-backed and independent obst
 gynecology (OB-GYN) practices.
 
 **Methods:** We conducted a simulated-patient (mystery caller) crossover audit of
-`r S$n_total / 2` matched clinician pairs (`r S$n_total` clinicians). Trained callers requested
+`r S$n_pairs` matched clinician pairs (`r S$n_total` clinicians). Trained callers requested
 new-patient gynecology appointments, presenting either Medicaid or commercial preferred-provider-
 organization (PPO) insurance. Co-primary outcomes were the appointment obtainment rate and the
 wait time in business days. The primary obtainment comparison was PE vs. independent ownership
@@ -380,7 +384,7 @@ Propensity scores came from a logistic model of PE status on credential (MD vs. 
 in practice, and Open Payments activity as a proxy for industry engagement; state, gender, and the
 10-mile radius were enforced as hard constraints on the candidate pool. To limit within-office
 clustering, exactly one clinician was randomly selected per physical office location. From a
-matched pool of candidate pairs across `r S$n_states` U.S. states, we fielded `r S$n_total / 2`
+matched pool of candidate pairs across `r S$n_states` U.S. states, we fielded `r S$n_pairs`
 pairs (`r S$n_total` clinicians).
 
 ## Cohort-Compliant Backup Protocol

@@ -49,9 +49,11 @@ test_that("apply_call_exclusions removes exactly the implicit-drop rows and repo
   d$obtained[ex] <- NA
   kept <- apply_call_exclusions(d)
   fl <- attr(kept, "call_flow")
-  expect_equal(fl$source, n); expect_equal(fl$excluded, 5L); expect_equal(fl$eligible, n - 5L)
-  expect_equal(sum(fl$excluded_by$Freq), 5L)
-  expect_true(all(c("code", "arm", "payer", "Freq") %in% names(fl$excluded_by)))
+  expect_equal(fl$analysed_call_rows, n); expect_equal(fl$analysed_calls_excluded, 5L)
+  expect_equal(fl$analysed_calls_eligible, n - 5L)
+  expect_equal(sum(fl$analysed_calls_excluded_by$Freq), 5L)
+  expect_true(all(c("code", "arm", "payer", "Freq") %in% names(fl$analysed_calls_excluded_by)))
+  expect_false(any(grepl("^roster", names(fl))))
   # the old implicit drop: rows a model keeps after na.omit on its variables
   d$pe <- as.integer(d$PE_or_Not == "PE"); kept$pe <- as.integer(kept$PE_or_Not == "PE")
   m_old <- glmmTMB::glmmTMB(obtained ~ pe + (1 | pair), family = binomial, data = d)
