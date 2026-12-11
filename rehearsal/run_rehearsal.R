@@ -111,7 +111,7 @@ if (r$ok) {
     html <- file.path("manuscript", "private_equity_manuscript.html")
     if (file.exists(file.path(tmp, html))) note("output: ", basename(copy_back(tmp, html)))
   } else {
-    note("manuscript render: BLOCKED (quarto not on PATH)")
+    note("manuscript render: BLOCKED BY INFRASTRUCTURE (quarto not on PATH)")
   }
 }
 
