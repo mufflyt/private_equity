@@ -102,3 +102,25 @@ denominator changes.
 PI confirmation: confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome
 (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment
 was approved.
+
+## 2026-12-11 | sensitivity analyses | RUCA coding for sensitivity_9
+Status: approved by PI 2026-12-11.
+Change: `RUCA` in sensitivity_9 is the USDA ERS 2020 tract-level primary RUCA code
+(`data/covariates/ruca_tract.csv`, joined on `SVI_tract_fips`, same 2020 tract vintage) collapsed
+to four categories: metropolitan (1-3), micropolitan (4-6), small town (7-9), rural (10).
+`factor(ruca)` is on those categories. Code 99 or an unmatched tract is missing; the registered
+subset already drops missing. Keys: `ruca_source`, `ruca_coding`, `ruca_missing_rule`.
+Reason: the plan named `factor(ruca)` without a source, vintage or coding.
+PI confirmation: confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome
+(obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment
+was approved.
+
+## 2026-12-11 | sensitivity analyses | sensitivity_8 unchanged, sample size reported
+Status: approved by PI 2026-12-11.
+Change: none to the analysis; the threshold stays at 10 members. On the roster it leaves 36 of
+the 156 analysed pairs, and that sample size is reported with the result. Key:
+`sensitivity_reporting`.
+Reason: the small remaining sample must be visible, not hidden.
+PI confirmation: confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome
+(obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment
+was approved.

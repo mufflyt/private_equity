@@ -127,6 +127,10 @@ cell_means_function          = pe_cell_means (emmeans::emmeans with at = list(pe
 absolute_difference_definition = PE minus independent probability of obtainment among Medicaid calls, from obtainment_primary
 absolute_difference_interval = delta method at ci_level
 absolute_difference_function = pe_absolute_difference (emmeans::contrast(regrid(emmeans(fit, ~ pe, at = list(pe = 0:1))), "revpairwise"))
+ruca_source                  = USDA ERS 2020 Rural-Urban Commuting Area codes, census tracts (TractFIPS20), joined on SVI_tract_fips; data/covariates/ruca_tract.csv
+ruca_coding                  = PrimaryRUCA collapsed to metropolitan (1-3), micropolitan (4-6), small town (7-9), rural (10); factor(ruca) in sensitivity_9 is on these categories
+ruca_missing_rule            = code 99 or an unmatched tract is missing; the registered sensitivity_9 subset drops missing
+sensitivity_reporting        = every sensitivity is reported with its analysed sample size (calls and pairs per model); sensitivity_8 keeps the approved threshold of 10 members
 
 # Sensitivity registry. Formulas are compared after whitespace normalisation by
 # gate_sensitivity_fit(); 'primary' means the primary formula above. subset is the identifier
@@ -289,6 +293,22 @@ amendment_14_rationale = mysterycall 1.7.0 mysterycall_marginal_effects() refuse
 amendment_14_outcome_data_absent_evidence = git log --all -- pe_obgyn_fielded_call_outcomes.csv returns no commit on any branch as of 2026-12-11 and the file is absent from the working tree; *.csv is gitignored, so git alone cannot prove absence (see pi_confirmation).
 amendment_14_affected_functions = pe_cell_means; pe_absolute_difference; primary_analysis.Rmd cell-means and absolute-difference chunks
 amendment_14_pi_confirmation = confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment was approved.
+amendment_15_id = 2026-12-11-ruca-coding
+amendment_15_date = 2026-12-11
+amendment_15_section = sensitivity analyses
+amendment_15_decision = sensitivity_9 RUCA is the USDA ERS 2020 tract primary RUCA code collapsed to metropolitan (1-3), micropolitan (4-6), small town (7-9), rural (10); 99 or unmatched is missing
+amendment_15_rationale = the plan named factor(ruca) without a source, vintage or coding
+amendment_15_outcome_data_absent_evidence = git log --all -- pe_obgyn_fielded_call_outcomes.csv returns no commit on any branch as of 2026-12-11 and the file is absent from the working tree; *.csv is gitignored, so git alone cannot prove absence (see pi_confirmation).
+amendment_15_affected_functions = build_study_database_from_redcap.R RUCA join; sensitivity_9
+amendment_15_pi_confirmation = confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment was approved.
+amendment_16_id = 2026-12-11-sensitivity-8-sample-size
+amendment_16_date = 2026-12-11
+amendment_16_section = sensitivity analyses
+amendment_16_decision = sensitivity_8 unchanged (threshold 10); its analysed sample size (36 of 156 pairs on the roster) is reported with the result
+amendment_16_rationale = the threshold leaves a small sample that must not be hidden
+amendment_16_outcome_data_absent_evidence = git log --all -- pe_obgyn_fielded_call_outcomes.csv returns no commit on any branch as of 2026-12-11 and the file is absent from the working tree; *.csv is gitignored, so git alone cannot prove absence (see pi_confirmation).
+amendment_16_affected_functions = refit_both; sensitivity_8
+amendment_16_pi_confirmation = confirmed by PI 2026-12-11: no study-team member had seen any fielded call outcome (obtained, wait time, refusal) in REDCap, spreadsheets, notes or conversation when this amendment was approved.
 
 # ---------------------------------------------------------------- amendments
 # date | section | change | reason
@@ -345,4 +365,6 @@ amendment_14_pi_confirmation = confirmed by PI 2026-12-11: no study-team member 
 # 2026-12-11 | adjusted cell means | defined as conditional estimated marginal means (random
 # effects at zero, svi_z at its sample mean); computed with emmeans because mysterycall 1.7.0's
 # mysterycall_marginal_effects() refuses glmmTMB fits. No model, estimand or denominator changes.
-# sha256 = ed85c2e05eb2ac705de53503331c8329f9329c2110ad7deb5d23146a805ec662
+# 2026-12-11 | sensitivity analyses | sensitivity_9 RUCA coding fixed (USDA ERS 2020 tract RUCA,
+# four categories); sensitivity_8 unchanged with its sample size reported. PI decisions.
+# sha256 = bdae85563ab27bbb390aefef826565367cbad4068164684b4b5d8a8abde54ce4
