@@ -424,7 +424,11 @@ Seven sensitivity analyses were specified before fielding (SAP.lock): excluding 
 practice phone line; clustering on phone line rather than clinician; restricting to pairs with
 address-level SVI linkage; refitting without the SVI covariate; complete-case analysis; repeating
 the primary analyses on all 200 pairs rather than the eligibility-restricted analytic population;
-and restricting eligibility to taxonomy alone. All tests were two-sided at α = 0.05. The two
+and restricting eligibility to taxonomy alone. Three further sensitivity analyses were added by
+SAP amendment (approved 2026-12-11) before any outcome data existed: excluding pairs whose
+control belongs to a large organisation (more than 10 members); adjusting for practice size and
+rural-urban commuting area; and treating PE platform as a cluster (leave-one-platform-out refits
+and a platform-level cluster bootstrap). All tests were two-sided at α = 0.05. The two
 primary outcomes were adjusted for multiplicity together by the Holm method; secondary,
 sensitivity and exploratory results were not adjusted.
 
@@ -509,7 +513,8 @@ PE-backed practices (interaction IRR `r f2(S$wt_irr)`, 95% CI `r f2(S$wt_lo)` to
 ## Mixed-Effects Regression (Table 4)
 
 @tbl-results presents odds ratios for obtainment and incidence rate ratios for wait time from the
-SAP.lock-specified models, alongside all seven pre-specified sensitivity analyses.
+SAP.lock-specified models, alongside the seven pre-specified sensitivity analyses and the three added by SAP amendment
+(approved 2026-12-11) before any outcome data existed.
 
 # Discussion
 
@@ -548,7 +553,7 @@ t1
 
 ```{r}
 #| label: tbl-results
-#| tbl-cap: "Appointment obtainment, wait time, and all seven pre-specified sensitivity analyses (SAP.lock), computed from the fitted models -- not re-derived here."
+#| tbl-cap: "Appointment obtainment, wait time, the seven pre-specified sensitivity analyses, and the three added by SAP amendment (approved 2026-12-11) before any outcome data existed, computed from the fitted models -- not re-derived here."
 ci <- function(e, lo, hi) sprintf("%.2f (%.2f-%.2f)", e, lo, hi)
 res <- data.frame(
   Outcome = c("Appointment obtainment (Medicaid only, primary)",
@@ -581,8 +586,9 @@ flextable::flextable(res) |>
 
 OR, odds ratio (logistic GLMM); IRR, incidence rate ratio (negative binomial GLMM); CI,
 confidence interval. The primary and secondary models are specified in `SAP.lock` and verified
-against it by `gate_sap()` before fitting (`primary_analysis.Rmd`). All seven sensitivity
-analyses are reported regardless of what the primary result shows.
+against it by `gate_sap()` before fitting (`primary_analysis.Rmd`). All ten sensitivity
+analyses (seven pre-specified, three added by SAP amendment approved 2026-12-11 before any
+outcome data existed) are reported regardless of what the primary result shows.
 
 ```{r}
 #| label: tbl-variance-components

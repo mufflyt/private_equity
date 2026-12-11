@@ -507,11 +507,12 @@ variance_components <- rbind(
 
 # Pre-specified sensitivities
 
-All seven are declared in `SAP.lock`. None is optional, and none is run only if the primary
-result needs support -- report all seven regardless of what the primary analysis shows. SAP
+Seven are pre-specified in `SAP.lock`; three more (sensitivity_8 large-organisation controls,
+sensitivity_9 practice size and RUCA, sensitivity_10 PE platform clustering) were added by SAP
+amendment, approved by the PI on 2026-12-11 before any outcome data existed. None is optional,
+and none is run only if the primary result needs support -- report all ten regardless of what the primary analysis shows. SAP
 sensitivity_6 says "repeat the primary analyses", so every sensitivity is fitted for BOTH
 primaries: obtainment (Medicaid calls, `pe`) and wait time (scheduled calls, `pe:medicaid`).
-Sensitivities 8 to 10 are SAP amendments approved by the PI on 2026-12-11 (SAP.lock), labelled as such.
 
 ```{r sensitivities}
 sens_rows <- list()
