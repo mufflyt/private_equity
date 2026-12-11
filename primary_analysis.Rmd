@@ -324,6 +324,10 @@ effects <- rbind(
   sap_effect(fit_wt_primary,   TERM_WT_PRIMARY,   SAP[["waittime_primary_scale"]],     "primary wait time (interaction)"),
   sap_effect(fit_ob_secondary, TERM_OB_SECONDARY, SAP[["obtainment_secondary_scale"]], "secondary obtainment (interaction)")
 )
+# Holm across the two primaries only (SAP.lock amendment, PI 2026-12-11); the secondary row is
+# not in the family, so its adjusted p is NA.
+effects$p_holm <- NA_real_
+effects$p_holm[1:2] <- holm_primaries(effects$p_value[1], effects$p_value[2])
 print(effects)
 saveRDS(effects, "primary_analysis_effects.rds")
 write.csv(effects, "primary_analysis_effects.csv", row.names = FALSE)
@@ -346,7 +350,7 @@ mysterycall::mysterycall_irr_table(
 `SAP.lock` names no commercial-arm analysis. The `pe` main effect of the secondary obtainment
 model (`obtained ~ pe * medicaid + ...`, both payers) is the ownership contrast among commercial
 calls (`medicaid = 0`). It is reported as a secondary, exploratory result (SAP_AMENDMENTS.md,
-proposed), never as a pre-specified test, and every number is read off the fitted model object
+approved by PI 2026-12-11), never as a pre-specified test, and every number is read off the fitted model object
 rather than typed.
 
 ```{r commercial-arm}
@@ -424,7 +428,7 @@ access_curve
 # The estimand the plan names: the PE minus non-PE difference in cumulative access at the
 # horizon, among Medicaid calls, with a 95% CI from resampling matched pairs. The horizon is in
 # BUSINESS days because the outcome it is applied to is business_days_until_appointment; the
-# SAP states 90 without a unit (flagged in SAP_AMENDMENTS.md).
+# PI confirmed 90 business days on 2026-12-11 (SAP.lock amendment).
 access_estimand <- access_contrast(d_medicaid, horizon = HORIZON, time_col = "business_days",
                                    offered_col = "obtained", group_col = "pe", pair_col = "pair")
 print(access_estimand)
@@ -451,6 +455,8 @@ t4 <- bind_rows(
   tibble(Model = "Secondary obtainment", Term = "PE x Medicaid",
         !!!setNames(as.list(grab(fit_ob_secondary, TERM_OB_SECONDARY)), c("est", "lo", "hi", "p")))
 ) %>% mutate(CI = sprintf("%.2f-%.2f", lo, hi))
+# Holm-adjusted p for the two primaries (rows 1-2), next to the raw p; NA for the secondary.
+t4$p_holm <- c(holm_primaries(t4$p[1], t4$p[2]), NA_real_)
 t4
 ```
 
@@ -505,7 +511,7 @@ All seven are declared in `SAP.lock`. None is optional, and none is run only if 
 result needs support -- report all seven regardless of what the primary analysis shows. SAP
 sensitivity_6 says "repeat the primary analyses", so every sensitivity is fitted for BOTH
 primaries: obtainment (Medicaid calls, `pe`) and wait time (scheduled calls, `pe:medicaid`).
-Sensitivities 8 to 10 are proposed amendments (SAP_AMENDMENTS.md), labelled as such.
+Sensitivities 8 to 10 are SAP amendments approved by the PI on 2026-12-11 (SAP.lock), labelled as such.
 
 ```{r sensitivities}
 sens_rows <- list()
@@ -574,7 +580,7 @@ d_s7_pairs <- names(which(table(d_s7_ids) == 2))
 d_s7 <- design_all %>% filter(pair %in% d_s7_pairs)
 refit_both(d_s7, "sensitivity_7: taxonomy-only eligibility")
 
-# sensitivity_8 (proposed amendment): exclude pairs whose control belongs to a large
+# sensitivity_8 (SAP amendment, approved 2026-12-11): exclude pairs whose control belongs to a large
 # organisation (resolved organisation size above the 10-member flag used by
 # build_control_org_classification.R), the closest proxy for a hospital-system setting.
 if (all(is.na(design$org_size))) {
@@ -582,15 +588,15 @@ if (all(is.na(design$org_size))) {
 } else {
   large_ctrl_pairs <- design %>% filter(pe == 0, !is.na(org_size), org_size > 10) %>% pull(pair)
   refit_both(filter(design, !pair %in% large_ctrl_pairs),
-             "sensitivity_8 (proposed): exclude large-organisation controls")
+             "sensitivity_8 (amendment): exclude large-organisation controls")
 }
 
-# sensitivity_9 (proposed amendment): adjust for practice size and RUCA.
+# sensitivity_9 (SAP amendment, approved 2026-12-11): adjust for practice size and RUCA.
 if (all(is.na(design$practice_size)) || all(is.na(design$ruca))) {
   message("sensitivity_9 skipped: practice size (clinicians_per_phone) or RUCA is absent from the fielded file")
 } else {
   refit_both(filter(design, !is.na(practice_size), !is.na(ruca)),
-             "sensitivity_9 (proposed): adjust for practice size and RUCA",
+             "sensitivity_9 (amendment): adjust for practice size and RUCA",
              f_ob = obtained ~ pe + svi_z + log(practice_size) + factor(ruca) + (1 | pair),
              f_wt = business_days ~ pe * medicaid + svi_z + log(practice_size) + factor(ruca) +
                (1 | pair) + (1 | npi))
@@ -600,7 +606,7 @@ sens_table <- bind_rows(sens_rows)
 sens_table
 ```
 
-## Platform sensitivity (proposed amendment, sensitivity_10)
+## Platform sensitivity (SAP amendment, sensitivity_10)
 
 PE clinicians are nested in a small number of platforms, and two platforms hold about half of
 them, so neither primary model treats the platform as a cluster. Each pair is assigned the
