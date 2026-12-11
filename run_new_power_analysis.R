@@ -34,7 +34,7 @@ suppressMessages(library(glmmTMB))
 set.seed(42)
 
 IRR_SCENARIOS <- c(conservative = 1.10, primary = 1.22, larger = 1.35)
-ns_to_test    <- c(100, 150, 200, 250, 300, 400)   # matched pairs (1 PE + 1 control each)
+ns_to_test    <- c(100, 150, 156, 200, 250, 300, 400)   # matched pairs (1 PE + 1 control each)
 sds_to_test   <- c(10, 20)                          # SD of wait times
 n_sims        <- 200
 
@@ -49,6 +49,22 @@ theta_for_sd <- function(sd_val) if (sd_val == 10) 6.87 else 1.40
 
 # Random intercept SD is 0.2 on the LOG scale, not in days; the linear predictor is log-link.
 RE_SD <- 0.2
+
+# POWER_PAIRS="156" runs only those sizes and merges them into the existing results file, so
+# adding a size does not reshuffle the RNG stream behind every published cell.
+# POWER_CENSOR=1 retains each call only with its cell's anticipated obtainment probability
+# (Appendix S1 Table S1.4) and writes power_censored_results.csv instead.
+run_pairs <- as.numeric(strsplit(Sys.getenv("POWER_PAIRS"), ",")[[1]])
+if (length(run_pairs)) ns_to_test <- run_pairs
+# POWER_PRIMARY_ONLY=1 limits a run to the primary scenario at SD 10 (the cell the manuscript cites).
+if (Sys.getenv("POWER_PRIMARY_ONLY") == "1") {
+  IRR_SCENARIOS <- IRR_SCENARIOS["primary"]
+  sds_to_test   <- 10
+}
+CENSOR   <- Sys.getenv("POWER_CENSOR") == "1"
+OUT_FILE <- if (CENSOR) "power_censored_results.csv" else "power_analysis_new_results.csv"
+# P(obtained) by cell: non-PE commercial, non-PE Medicaid, PE commercial, PE Medicaid.
+P_OBTAIN <- c(nonpe_comm = 0.985, nonpe_med = 0.725, pe_comm = 0.990, pe_med = 0.410)
 
 results <- data.frame()
 
@@ -82,6 +98,10 @@ for (scen in names(IRR_SCENARIOS)) {
 
         sim_df <- data.frame(wait_time = wait_times, pe = pe_status,
                              insurance = insurance_status, physician = factor(physician_ids))
+        if (CENSOR) {
+          p_obt  <- P_OBTAIN[1 + insurance_status + 2 * pe_status]
+          sim_df <- sim_df[stats::rbinom(nrow(sim_df), 1, p_obt) == 1, ]
+        }
 
         fit <- try(glmmTMB(wait_time ~ pe * insurance + (1 | physician),
                            family = nbinom2, data = sim_df), silent = TRUE)
@@ -106,5 +126,10 @@ for (scen in names(IRR_SCENARIOS)) {
   }
 }
 
-write.csv(results, "power_analysis_new_results.csv", row.names = FALSE)
+if (length(run_pairs) && file.exists(OUT_FILE)) {
+  old     <- read.csv(OUT_FILE)
+  results <- rbind(old[!old$Pairs %in% run_pairs, ], results)
+  results <- results[order(match(results$Scenario, names(IRR_SCENARIOS)), results$SD, results$Pairs), ]
+}
+write.csv(results, OUT_FILE, row.names = FALSE)
 cat("\nPower analysis complete.\n")
