@@ -67,6 +67,9 @@ if (length(miss)) {
        "  population columns (Eligible, Taxonomy_Is_OBGYN, Platform_Excluded; see SAP.lock's\n",
        "  2026-08-24 amendment) were not carried through.\n", call. = FALSE)
 }
+# Fail-closed input checks before any fit: duplicate calls, unapproved payer, NPI checksum,
+# missing outcome. They refuse; they never recode or drop.
+gate_outcome_inputs(db)
 cat(sprintf("Loaded %s: %d rows, %d columns. Proceeding with the real primary analysis.\n",
             basename(DB_PATH), nrow(db), ncol(db)))
 ```

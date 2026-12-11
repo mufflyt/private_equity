@@ -202,7 +202,7 @@ test_that("production data rule: synthetic column refused regardless of location
   env <- environment(gate_analysis_mode)
   assign("in_rehearsal_area", function(path) FALSE, envir = env)
   on.exit(assign("in_rehearsal_area", in_rehearsal_area_real, envir = env), add = TRUE)
-  expect_error(gate_analysis_mode(r$root, r$path, r$df, "production"), "synthetic column or the SYNTHETIC marker")
+  expect_error(gate_analysis_mode(r$root, r$path, r$df, "production"), "synthetic column, attribute, path or the SYNTHETIC marker")
   df2 <- data.frame(NPI = "1", note = SYNTHETIC_MARKER)
   expect_error(gate_analysis_mode(r$root, r$path, df2, "production"), "SYNTHETIC marker")
   clean <- data.frame(NPI = "1", obtained = 1L)

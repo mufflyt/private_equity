@@ -795,14 +795,16 @@ gate_analysis_mode <- function(root, path, df = NULL, mode = analysis_mode()) {
   if (!identical(normalizePath(path), normalizePath(expected, mustWork = FALSE)))
     gate_fail("mode", "Outcomes must be read from ", expected, ", not ", path)
   has_syn <- !is.null(df) && ("synthetic" %in% names(df) ||
-    any(vapply(df, function(x) is.character(x) && any(x == SYNTHETIC_MARKER, na.rm = TRUE), logical(1))))
+    !is.null(attr(df, "synthetic")) ||
+    any(vapply(df, function(x) !is.null(attr(x, "synthetic")) ||
+                 (is.character(x) && any(grepl("SYNTHETIC", x, fixed = TRUE), na.rm = TRUE)), logical(1))))
   if (mode == "production") {
     if (in_rehearsal_area(root))
       gate_fail("mode", "Production run from a rehearsal or temporary directory: ", root)
     if (!file.exists(file.path(root, ".git")))
       gate_fail("mode", "Production run outside the project checkout (no .git at ", root, ")")
-    if (has_syn)
-      gate_fail("mode", "The outcomes file carries a synthetic column or the SYNTHETIC marker. ",
+    if (grepl("synthetic", basename(path), ignore.case = TRUE) || has_syn)
+      gate_fail("mode", "The outcomes file carries a synthetic column, attribute, path or the SYNTHETIC marker. ",
                 "Synthetic data never enters a production analysis.")
   } else {
     if (file.exists(file.path(root, ".git")))
@@ -813,4 +815,40 @@ gate_analysis_mode <- function(root, path, df = NULL, mode = analysis_mode()) {
       gate_fail("mode", "Rehearsal accepts only rows marked synthetic = '", SYNTHETIC_MARKER, "'")
   }
   gate_pass("mode", sprintf("%s: outcomes from %s", mode, path))
+}
+
+# ---------------------------------------------------------------------------- outcome inputs
+# Fail-closed checks on the outcomes file, run before any model is fitted. They refuse input; they
+# never recode, drop or impute, so no model, estimand or denominator changes. On the fielded frame
+# every clinician has exactly one Medicaid and one BCBS call (build_study_database_from_redcap.R)
+# and all 400 NPIs pass the checksum, so valid data passes unchanged.
+
+APPROVED_PAYERS <- c("Medicaid", "BCBS")
+
+gate_outcome_inputs <- function(df) {
+  need <- c("NPI", "payer", "obtained")
+  miss <- setdiff(need, names(df))
+  if (length(miss)) gate_fail("outcome inputs", "Missing column(s): ", paste(miss, collapse = ", "))
+  npi <- trimws(as.character(df$NPI))
+  key <- paste(npi, df$payer, sep = "|")
+  dup <- unique(key[duplicated(key)])
+  if (length(dup))
+    gate_fail("outcome inputs", length(dup), " duplicated call row(s) (same NPI and payer): ",
+              paste(utils::head(dup, 5), collapse = ", "),
+              "\n  Each clinician has one call per payer. Fix the merge; do not de-duplicate here.")
+  bad_pay <- unique(df$payer[is.na(df$payer) | !df$payer %in% APPROVED_PAYERS])
+  if (length(bad_pay))
+    gate_fail("outcome inputs", "payer outside the approved set (",
+              paste(APPROVED_PAYERS, collapse = ", "), "): ", paste(bad_pay, collapse = ", "),
+              "\n  It is refused, not recoded.")
+  ok <- mysterynpi::npi_luhn_ok(npi)
+  if (!all(ok %in% TRUE))
+    gate_fail("outcome inputs", sum(!ok %in% TRUE), " NPI(s) fail the Luhn checksum: ",
+              paste(utils::head(npi[!ok %in% TRUE], 5), collapse = ", "))
+  ob <- suppressWarnings(as.integer(as.character(df$obtained)))
+  if (anyNA(ob) || !all(ob %in% 0:1))
+    gate_fail("outcome inputs", sum(is.na(ob) | !ob %in% 0:1), " call row(s) with a missing or ",
+              "non-binary outcome (obtained). Refused before fitting: a model would drop them silently.")
+  gate_pass("outcome inputs", sprintf("%d call rows: unique, approved payers, valid NPIs, outcomes present",
+                                      nrow(df)))
 }
