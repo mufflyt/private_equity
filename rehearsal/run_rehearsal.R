@@ -44,6 +44,33 @@ stage <- function(outcomes_csv) {
   tmp
 }
 
+# Main path: SYNTHETIC REDCap export -> the real import script -> the production Rmd. Pre-outcome
+# real inputs the import and the manuscript need (gitignored: organisation sizes, the matching
+# database) are copied into the temp copy only; the raw REDCap export is never read.
+stage_import <- function(excluded_codes = integer(0), n_excluded = 0L, tag = "") {
+  tmp <- stage(file.path(out, "SYNTHETIC_pe_obgyn_fielded_call_outcomes.csv"))
+  unlink(file.path(tmp, "pe_obgyn_fielded_call_outcomes.csv"))
+  for (f in c("data/covariates/control_org_classification.csv", "pe_obgyn_study_database.csv")) {
+    if (!file.exists(file.path(root, f)))
+      stop("rehearsal needs ", f, " (gitignored; symlink it from the main checkout)", call. = FALSE)
+    file.copy(file.path(root, f), file.path(tmp, f), overwrite = TRUE)
+  }
+  source(file.path(root, "rehearsal", "make_synthetic_redcap_export.R"), local = TRUE)
+  ex <- file.path(tmp, "rehearsal_input", "SYNTHETIC_redcap_export.csv")
+  make_synthetic_redcap_export(file.path(tmp, "redcap", "redcap_slot_crosswalk_400.csv"), ex,
+                               excluded_codes = excluded_codes, n_excluded = n_excluded)
+  ilog <- file.path(out, sprintf("SYNTHETIC_import%s.log", tag))
+  st <- system2("Rscript", c("-e", shQuote(sprintf("setwd('%s'); source('build_study_database_from_redcap.R')", tmp))),
+                stdout = ilog, stderr = ilog,
+                env = c(sprintf("PE_REDCAP_EXPORT=%s", ex), "PE_ANALYSIS_MODE=rehearsal"))
+  note("import (build_study_database_from_redcap.R on the SYNTHETIC export): ",
+       if (identical(st, 0L)) "OK" else "FAILED")
+  if (!identical(st, 0L)) stop(paste(tail(readLines(ilog), 20), collapse = "\n"), call. = FALSE)
+  note("output: ", basename(copy_back(tmp, "pe_obgyn_fielded_call_outcomes_import_report.md",
+                                      prefix = paste0("SYNTHETIC", tag, "_"))))
+  tmp
+}
+
 render_rmd <- function(tmp, log_file) {
   status <- system2("Rscript", c("-e", shQuote(sprintf(
     "setwd('%s'); rmarkdown::render('primary_analysis.Rmd', quiet = TRUE)", tmp))),
@@ -66,31 +93,44 @@ copy_back <- function(tmp, rel, prefix = "SYNTHETIC_") {
 }
 
 # ---------------------------------------------------------------- main rehearsal
-tmp <- stage(file.path(out, "SYNTHETIC_pe_obgyn_fielded_call_outcomes.csv"))
+tmp <- stage_import()
 note("Staged tracked files in ", tmp)
 note("primary_analysis.Rmd staged unmodified (md5 matches production; no shim)")
 r <- render_rmd(tmp, file.path(out, "SYNTHETIC_primary_analysis_render.log"))
 note("primary_analysis.Rmd render: ", if (r$ok) "OK" else "FAILED")
 if (!r$ok) note(paste(tail(r$log, 25), collapse = "\n"))
 tracked <- system2("git", c("-C", shQuote(root), "ls-files"), stdout = TRUE)
-made <- setdiff(list.files(tmp, recursive = TRUE), c(tracked, "pe_obgyn_fielded_call_outcomes.csv",
-                                                     "pe_obgyn_study_database.csv"))
+made <- setdiff(list.files(tmp, recursive = TRUE), c(tracked, "pe_obgyn_study_database.csv",
+                                                     "data/covariates/control_org_classification.csv",
+                                                     "rehearsal_input/SYNTHETIC_redcap_export.csv",
+                                                     "pe_obgyn_fielded_call_outcomes_import_report.md"))
 for (f in c(made, "manuscript/PROVENANCE.csv")) note("output: ", basename(copy_back(tmp, f)))
 
 if (r$ok) {
   res <- readRDS(file.path(tmp, "primary_analysis_results.rds"))
   note("Holm (Table 4 p_holm): ", paste(sprintf("%s raw %.4g holm %.4g", res$table4$Model,
                                                  res$table4$p, res$table4$p_holm), collapse = "; "))
+  # Per-sensitivity evidence: one row per model, from the stored results (not asserted).
   st <- res$sensitivities
-  for (id in unique(st$sensitivity_id)) {
-    r <- st[st$sensitivity_id == id, ]
-    note(sprintf("  %s: %d stored row(s); %s estimate %.4f", id, nrow(r), r$Outcome[1], r$Estimate[1]))
+  ev <- data.frame(sensitivity_id = st$sensitivity_id, model = st$Outcome, expected_models = 2L,
+                   n_calls = st$n_calls, n_pairs = st$n_pairs, n_physicians = st$n_physicians,
+                   opt_code = st$opt_code, pdHess = st$pdHess, converged = st$converged,
+                   estimate = st$Estimate, stringsAsFactors = FALSE)
+  ps <- res$platform_sensitivity
+  if (!is.null(ps)) for (nm in names(ps)) {
+    x <- ps[[nm]]
+    ev[nrow(ev) + 1L, ] <- list("sensitivity_10", sprintf("%s: %d leave-one-platform-out refits (%d finite), bootstrap %d/%d finite",
+                                nm, nrow(x$leave_one_out), sum(is.finite(x$leave_one_out$estimate)), x$boot_ok, x$B),
+                                2L, NA, NA, NA, NA, NA, is.finite(x$estimate), x$estimate)
   }
-  if (!is.null(res$platform_sensitivity)) {
-    ps <- res$platform_sensitivity$obtainment
-    note(sprintf("  sensitivity_10: %d leave-one-platform-out row(s) per primary, bootstrap %d/%d ok; obtainment estimate %.4f",
-                 nrow(ps$leave_one_out), ps$boot_ok, ps$B, ps$estimate))
-  }
+  ev$artifact <- "SYNTHETIC_primary_analysis_results.rds"
+  ev_path <- file.path(out, "SYNTHETIC_sensitivity_evidence.csv")
+  utils::write.csv(ev, ev_path, row.names = FALSE)
+  note("output: ", basename(ev_path))
+  for (i in seq_len(nrow(ev)))
+    note(sprintf("  %s | %s | calls %s pairs %s physicians %s | opt %s pdHess %s converged %s | estimate %.4f",
+                 ev$sensitivity_id[i], ev$model[i], ev$n_calls[i], ev$n_pairs[i], ev$n_physicians[i],
+                 ev$opt_code[i], ev$pdHess[i], ev$converged[i], ev$estimate[i]))
   note("sensitivities with stored fitted results: ", paste(res$sensitivities_fitted, collapse = ", "))
   note("sensitivity rows with NA estimate: ", sum(is.na(res$sensitivities$Estimate)))
   note("platform sensitivity (sensitivity_10): ",
@@ -114,6 +154,17 @@ if (r$ok) {
     note("manuscript render: BLOCKED BY INFRASTRUCTURE (quarto not on PATH)")
   }
 }
+
+# ---------------------------------------------------------------- excluded-call variant
+# Calls excluded by mysterycall_prepare_calls() (code 2, hold over 5 minutes) keep obtained = NA in
+# the import's output by design. Recorded here so the treatment of such rows is visible.
+tx <- stage_import(excluded_codes = 2L, n_excluded = 4L, tag = "_variant_excluded_code_2")
+rx <- render_rmd(tx, file.path(out, "SYNTHETIC_variant_excluded_code_2_render.log"))
+if (rx$ok) note("variant excluded_code_2: rendered to completion") else {
+  i <- grep("GATE FAILED|^Error|^! ", rx$log)
+  note("variant excluded_code_2: REFUSED: ", paste(head(trimws(rx$log[sort(unique(c(i, i + 1L)))]), 4), collapse = " | "))
+}
+unlink(tx, recursive = TRUE)
 
 # ---------------------------------------------------------------- validation variants
 for (v in c("duplicate_row", "invalid_npi", "unexpected_level", "missing_outcome")) {

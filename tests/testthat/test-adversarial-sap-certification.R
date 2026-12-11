@@ -125,6 +125,17 @@ test_that("tamper: a sensitivity 'attempted' but with no fitted result fails the
   expect_true(gate_sensitivity_registry(s, fx_plat(), SAP))
 })
 
+test_that("a sensitivity whose model did not converge is not counted as fitted", {
+  s <- fx_sens()
+  s$converged <- TRUE
+  expect_true(gate_sensitivity_registry(s, fx_plat(), SAP))
+  s$converged[s$sensitivity_id == "sensitivity_5"][2] <- FALSE  # wait-time model failed
+  expect_error(gate_sensitivity_registry(s, fx_plat(), SAP), "Missing: sensitivity_5")
+  s$converged <- TRUE
+  s$Estimate[s$sensitivity_id == "sensitivity_9"][1] <- NA  # with convergence recorded, both models must succeed
+  expect_error(gate_sensitivity_registry(s, fx_plat(), SAP), "Missing: sensitivity_9")
+})
+
 # ---------------------------------------------------------------- tamper tests
 test_that("tamper: SAP.lock edited without re-hash is refused at read time", {
   f <- tampered(sub_line("^multiplicity_alpha +=.*", "multiplicity_alpha = 0.10"), rehash = FALSE)

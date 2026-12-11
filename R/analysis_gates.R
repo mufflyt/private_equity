@@ -736,7 +736,12 @@ sensitivity_fitted_ids <- function(sens_table, platform_sens = NULL) {
   if (!is.null(sens_table) && nrow(sens_table)) {
     if (!"sensitivity_id" %in% names(sens_table))
       gate_fail("sensitivity registry", "sens_table has no sensitivity_id column")
-    ok <- tapply(is.finite(sens_table$Estimate), sens_table$sensitivity_id, any)
+    # A model that did not converge is not a fitted result: when the table records convergence,
+    # every model of the sensitivity must have converged with a finite estimate.
+    good <- is.finite(sens_table$Estimate)
+    if ("converged" %in% names(sens_table)) good <- good & sens_table$converged %in% TRUE
+    ok <- if ("converged" %in% names(sens_table)) tapply(good, sens_table$sensitivity_id, all)
+          else tapply(good, sens_table$sensitivity_id, any)
     ids <- names(ok)[ok]
   }
   plat_ok <- function(x) !is.null(x) && is.finite(x$estimate) && NROW(x$leave_one_out) > 0 &&

@@ -1,0 +1,132 @@
+# The REDCap import (build_study_database_from_redcap.R) carries the four pre-outcome covariates
+# and fails closed. Runs the REAL import script on the ACTUAL roster and a SYNTHETIC REDCap export
+# in an isolated temp copy; nothing is written to the project root. SYNTHETIC - NOT RESEARCH FINDINGS.
+root <- normalizePath(file.path(testthat::test_path(), "..", ".."))
+source(file.path(root, "R", "import_checks.R"))
+source(file.path(root, "R", "analysis_gates.R"))
+
+test_that("checked_left_join refuses bad keys and counts unmatched ones", {
+  x <- data.frame(k = c("a", "b", "c"), v = 1:3, stringsAsFactors = FALSE)
+  y <- data.frame(k = c("a", "b"), w = c(10, 20), stringsAsFactors = FALSE)
+  out <- checked_left_join(x, y, by = "k", label = "t1")
+  expect_equal(nrow(out), 3L)
+  expect_equal(JOIN_LOG$unmatched_keys[JOIN_LOG$join == "t1"], 1L)
+  expect_error(checked_left_join(x, rbind(y, y[1, ]), by = "k", label = "t2"), "duplicated key")
+  expect_error(checked_left_join(x, y, by = "k", label = "t3", require_all = TRUE), "no match")
+  yn <- data.frame(k = c(1, 2), w = 1:2)
+  expect_error(checked_left_join(x, yn, by = "k", label = "t4"), "not character")
+  expect_error(checked_left_join(x, y, by = "zz", label = "t5"), "no key column")
+})
+
+org_src <- file.path(root, "data", "covariates", "control_org_classification.csv")
+skip_if_not(file.exists(org_src),
+            "needs the gitignored control_org_classification.csv (data test; symlink it from the main checkout)")
+
+stage_import <- function() {
+  tmp <- tempfile("pe_import_")
+  files <- c("build_study_database_from_redcap.R", "R/pe_helpers.R", "R/analysis_gates.R",
+             "R/import_checks.R", "redcap/redcap_slot_crosswalk_400.csv",
+             "pe_obgyn_final_calling_sheet_200_dedup.csv", "data/covariates/ruca_tract.csv",
+             "rehearsal/make_synthetic_redcap_export.R", "analysis_manifest.csv", "SAP.lock")
+  for (f in files) {
+    dir.create(file.path(tmp, dirname(f)), recursive = TRUE, showWarnings = FALSE)
+    file.copy(file.path(root, f), file.path(tmp, f))
+  }
+  file.copy(org_src, file.path(tmp, "data", "covariates", "control_org_classification.csv"))
+  dir.create(file.path(tmp, "manuscript"), showWarnings = FALSE)
+  source(file.path(tmp, "rehearsal", "make_synthetic_redcap_export.R"), local = TRUE)
+  make_synthetic_redcap_export(file.path(tmp, "redcap", "redcap_slot_crosswalk_400.csv"),
+                               file.path(tmp, "rehearsal_input", "SYNTHETIC_redcap_export.csv"))
+  tmp
+}
+run_import <- function(tmp) {
+  log <- file.path(tmp, "import.log")
+  st <- system2("Rscript", c("-e", shQuote(sprintf("setwd('%s'); source('build_study_database_from_redcap.R')", tmp))),
+                stdout = log, stderr = log,
+                env = sprintf("PE_REDCAP_EXPORT=%s", file.path(tmp, "rehearsal_input", "SYNTHETIC_redcap_export.csv")))
+  list(ok = identical(st, 0L), log = paste(readLines(log, warn = FALSE), collapse = "\n"),
+       out = file.path(tmp, "pe_obgyn_fielded_call_outcomes.csv"),
+       report = file.path(tmp, "pe_obgyn_fielded_call_outcomes_import_report.md"))
+}
+edit_csv <- function(path, f) {
+  d <- utils::read.csv(path, colClasses = "character", check.names = FALSE)
+  utils::write.csv(f(d), path, row.names = FALSE)
+}
+
+test_that("baseline: real roster + synthetic export imports with all four covariates", {
+  tmp <- stage_import()
+  r <- run_import(tmp)
+  expect_true(r$ok, info = r$log)
+  d <- utils::read.csv(r$out, colClasses = "character", check.names = FALSE)
+  expect_equal(nrow(d), 800L)
+  expect_true(all(table(d$NPI) == 2L))
+  roster <- utils::read.csv(file.path(root, "pe_obgyn_final_calling_sheet_200_dedup.csv"),
+                            colClasses = "character", check.names = FALSE)
+  expect_setequal(unique(d$NPI), roster$NPI)
+  for (v in c("Platform", "clinicians_per_phone", "org_size_resolved", "RUCA", "RUCA_primary", "synthetic"))
+    expect_true(v %in% names(d), info = v)
+  expect_true(all(d$Platform[d$PE_or_Not == "PE"] != ""))
+  expect_true(all(d$org_size_resolved[d$PE_or_Not == "PE"] %in% c("", NA)))
+  expect_true(all(d$RUCA %in% c("metropolitan", "micropolitan", "small town", "rural")))
+  rep <- paste(readLines(r$report), collapse = "\n")
+  expect_match(rep, "| RUCA (SVI_tract_fips) | 800 | 800 | 319 | 0 |", fixed = TRUE)
+  expect_match(rep, "analytic_pairs: 156", fixed = TRUE)
+  # The output is refused by production mode and accepted by rehearsal mode.
+  db <- utils::read.csv(r$out, check.names = FALSE)
+  expect_error(gate_analysis_mode(tmp, r$out, db, "production"), "rehearsal or temporary|synthetic")
+  expect_true(gate_analysis_mode(tmp, r$out, db, "rehearsal"))
+  unlink(tmp, recursive = TRUE)
+})
+
+test_that("a duplicated crosswalk row stops the import", {
+  tmp <- stage_import()
+  edit_csv(file.path(tmp, "redcap", "redcap_slot_crosswalk_400.csv"), function(d) rbind(d, d[5, ]))
+  r <- run_import(tmp)
+  expect_false(r$ok)
+  expect_match(r$log, "exactly 2 rows|duplicated key")
+  expect_false(file.exists(r$out))
+  unlink(tmp, recursive = TRUE)
+})
+
+test_that("a roster NPI missing from the crosswalk stops the import", {
+  tmp <- stage_import()
+  xw <- file.path(tmp, "redcap", "redcap_slot_crosswalk_400.csv")
+  gone <- utils::read.csv(xw, colClasses = "character")$NPI[7]
+  edit_csv(xw, function(d) d[d$NPI != gone, ])
+  # its two records are no longer in the crosswalk, so drop them from the export too
+  ex <- file.path(tmp, "rehearsal_input", "SYNTHETIC_redcap_export.csv")
+  keep <- utils::read.csv(xw, colClasses = "character")
+  edit_csv(ex, function(d) d[d$record_id %in% c(keep$medicaid_record_id, keep$bcbs_record_id), ])
+  r <- run_import(tmp)
+  expect_false(r$ok)
+  expect_match(r$log, "roster NPI\\(s\\) absent from the output")
+  expect_match(r$log, gone, fixed = TRUE)
+  unlink(tmp, recursive = TRUE)
+})
+
+test_that("a duplicated org npi stops the import", {
+  tmp <- stage_import()
+  edit_csv(file.path(tmp, "data", "covariates", "control_org_classification.csv"),
+           function(d) rbind(d, d[1, ]))
+  r <- run_import(tmp)
+  expect_false(r$ok)
+  expect_match(r$log, "org_size_resolved \\(NPI\\)\\] 1 duplicated key")
+  unlink(tmp, recursive = TRUE)
+})
+
+test_that("a tract absent from the RUCA file is reported as unmatched, not dropped", {
+  tmp <- stage_import()
+  rf <- file.path(tmp, "data", "covariates", "ruca_tract.csv")
+  first <- utils::read.csv(rf, colClasses = "character")$tract_geoid[1]
+  edit_csv(rf, function(d) d[-1, ])
+  r <- run_import(tmp)
+  expect_true(r$ok, info = r$log)
+  d <- utils::read.csv(r$out, colClasses = "character", check.names = FALSE)
+  expect_equal(nrow(d), 800L)
+  hit <- d$SVI_tract_fips == first
+  expect_true(any(hit))
+  expect_true(all(d$RUCA[hit] %in% c("", NA)))
+  rep <- paste(readLines(r$report), collapse = "\n")
+  expect_match(rep, sprintf("| RUCA (SVI_tract_fips) | 800 | 800 | 318 | 1 | %s |", first), fixed = TRUE)
+  unlink(tmp, recursive = TRUE)
+})
