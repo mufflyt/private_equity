@@ -14,7 +14,7 @@ Phone_Database_Matches,derived,count,Cross-reference of NPPES / CMS / platform,
 Phone_Verification_Status,derived,categorical,Cross-reference of NPPES / CMS / platform,
 SIMULATED_CDC_SVI,simulated,percentile,UNKNOWN - no repository code derives it,SUPERSEDED. Normal(0.434 0.193) truncated to [0.01 0.99]. KS vs Normal P=0.985 vs Uniform P<0.001. Retained for provenance only. Never analytic. Use CDC_SVI_real.
 Medicaid_Fee_Index,derived,continuous,State-level Medicaid-to-Medicare fee ratio; source not independently traced,Constant within state in 16 of 23 states.
-PE_Concentration_15mi,derived,count,Count from the PE roster within 15 miles,
+PE_Concentration_15mi,derived,count,Count from the PE roster within 15 miles,Unreliable: reproduces exactly from coordinates that belong to other clinicians and counts duplicated roster rows (found 2026-12-12). Not used in any analysis or table.
 HQ_Distance_Miles,derived,continuous,Geodesic distance to platform headquarters (apply_hq_distance.R),Unreliable: computed from coordinates that belong to other clinicians (found 2026-12-12). Not used in any analysis or table.
 SIMULATED_Tract_Pct_Female_Private,simulated,proportion,apply_demographic_covariates.R rnorm(n 68.2 8.5) clamped,Not a measurement. Never analytic.
 SIMULATED_Tract_Pct_Female_Medicaid,simulated,proportion,apply_demographic_covariates.R rnorm(n 18.4 5.2) clamped,Not a measurement. Never analytic.

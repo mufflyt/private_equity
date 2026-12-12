@@ -52,6 +52,27 @@ unchanged.
   `apply_hq_distance.R`: it was computed from coordinates belonging to other clinicians. It is
   not used in any analysis or table and has not been recomputed.
 
+### Tests added so the linkage defect cannot recur
+
+- **`test-geocode-checks.R` (blocking, runs in CI).** The saved-output check, the tract-state
+  check and the ZIP repair now live in `R/geocode_checks.R` and are unit-tested: output from
+  another ordering of the roster, a shorter roster, or a changed address or ZIP is refused; a
+  tract in another state is refused; a ZIP+4 that lost its zero is repaired. Two contracts on the
+  code: `build_svi_covariate.R` must run both checks before it writes the roster and must have no
+  stored-coordinate fallback, and no table, analysis or manuscript code may read a column the
+  manifest marks unreliable.
+  Each contract is a function, and "saboteur" tests apply the defect (a check removed,
+  commented out or moved after the write; tracts shifted onto other rows; a stale county or
+  rural-urban extract; an unknown linkage method) and require it to be reported. The roster
+  check runs in CI on a made-up roster and locally on the real one.
+- **`test-svi-provenance.R` (blocking, needs the cohort).** Both members of a matched pair must
+  have tracts in the same state; the rural-urban extract must cover exactly the roster's tracts;
+  the recorded linkage method must be a known one and agree with whether a tract exists. The
+  roster as it stood before the fix fails all of these.
+- **`PE_Concentration_15mi` is marked unreliable** and its row is removed from Table 1. The
+  column reproduces exactly from the coordinates that belong to other clinicians, and it counts
+  duplicated roster rows.
+
 ### Known limits
 
 - Eleven clinicians have an NPPES practice address in a different state from the office that

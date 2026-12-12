@@ -53,6 +53,7 @@ SVI_YEAR   <- "2022"
 
 dir.create(WORK, showWarnings = FALSE, recursive = TRUE)
 source(file.path(ROOT, "R", "pe_helpers.R"))
+source(file.path(ROOT, "R", "geocode_checks.R"))   # zip5(), check_geocode_echo(), check_tract_state()
 
 sheet <- read.csv(SHEET, colClasses = "character", check.names = FALSE)
 db    <- read.csv(STUDY_DB, colClasses = "character", check.names = FALSE)
@@ -64,13 +65,7 @@ stopifnot(!anyNA(idx))
 # 6880 for Westport CT, 8901 for New Brunswick NJ. This is the same coercion-through-numeric
 # defect as the NPI float suffix, and an unpadded ZIP either fails to geocode or, worse,
 # geocodes to a different place. Restore the pad rather than dropping the rows.
-# A ZIP+4 loses its zero the same way ("70323101" is 07032-3101), and taking its first five
-# digits unpadded gives a ZIP in another state. Pad to 5 or to 9 digits before cutting.
-zip5 <- function(x) {
-  d <- gsub("\\D", "", ifelse(is.na(x), "", x))
-  w <- ifelse(nchar(d) > 5, 9L, 5L)
-  substr(ifelse(nzchar(d), paste0(strrep("0", pmax(0L, w - nchar(d))), d), d), 1, 5)
-}
+# zip5() restores them; it lives in R/geocode_checks.R with the other linkage checks.
 
 addr <- data.frame(
   id     = seq_len(nrow(sheet)),
@@ -120,11 +115,7 @@ geo <- geo[order(geo$id), ]
 # A file left from an earlier ordering of the sheet attached each tract to the wrong clinician:
 # found 2026-12-12, 237 of 400 fielded clinicians carried a tract in another state. The geocoder
 # echoes each input address, so the echo is compared with the address now on that row.
-squash <- function(x) gsub("[^A-Z0-9]", "", toupper(x))
-echo_ok <- nrow(geo) == nrow(addr) & identical(geo$id, addr$id) &
-  all(squash(geo[[2]]) == squash(paste(addr$street, addr$city, addr$state, addr$zip)))
-if (!echo_ok) stop("scratch/svi/geocoded_out.csv was not produced from the current addresses. ",
-                   "Delete it and re-run.", call. = FALSE)
+check_geocode_echo(geo$id, geo[[2]], addr)
 
 # Zero-padding is a minefield in base R, and the pipeline has hit both sides of it:
 #   * sprintf("%02s", "3") zero-pads strings correctly on current R (4.x), but the 0 flag
@@ -278,11 +269,7 @@ message(sprintf("  ZCTA-level fallback available for %d ZCTAs", length(zip_svi))
 # A tract must lie in the state of the address it was geocoded from. Each state's CDC file
 # gives that state's FIPS prefix.
 state_prefix <- vapply(svi_list, function(d) substr(d$tract_fips[1], 1, 2), "")
-wrong_state <- which(!is.na(geo$tract_fips) & substr(geo$tract_fips, 1, 2) != state_prefix[addr$state])
-if (length(wrong_state))
-  stop(sprintf("%d address(es) were placed in a tract outside their own state; first: %s, %s -> %s",
-               length(wrong_state), addr$city[wrong_state[1]], addr$state[wrong_state[1]],
-               geo$tract_fips[wrong_state[1]]), call. = FALSE)
+check_tract_state(geo$tract_fips, addr$state, state_prefix)
 
 ord <- match(seq_len(nrow(sheet)), geo$id)
 sheet$SVI_tract_fips  <- geo$tract_fips[ord]

@@ -103,20 +103,15 @@ test_that("adversarial: the simulated column is never silently reused as the rea
                              stats::cor(old[both], real[both])))
 })
 
-test_that("adversarial: a tract lies in the state of the clinician it is recorded for", {
+test_that("adversarial: every geographic value on the roster belongs to the clinician on its row", {
   # Found 2026-12-12: 237 of 400 tracts were in another state, because a saved geocoder output
-  # from an earlier ordering of the roster was joined back by row number. A handful of
-  # clinicians have an NPPES practice address in a different state from the office called, so
-  # agreement is required to be near-total rather than total.
-  state_of <- c(AL="01",AK="02",AZ="04",AR="05",CA="06",CO="08",CT="09",DE="10",DC="11",FL="12",
-    GA="13",HI="15",ID="16",IL="17",IN="18",IA="19",KS="20",KY="21",LA="22",ME="23",MD="24",
-    MA="25",MI="26",MN="27",MS="28",MO="29",MT="30",NE="31",NV="32",NH="33",NJ="34",NM="35",
-    NY="36",NC="37",ND="38",OH="39",OK="40",OR="41",PA="42",RI="44",SC="45",SD="46",TN="47",
-    TX="48",UT="49",VT="50",VA="51",WA="53",WV="54",WI="55",WY="56")
+  # from an earlier ordering of the roster was joined back by row number. The checks are
+  # roster_linkage_problems() in R/geocode_checks.R; test-geocode-checks.R runs the same
+  # function in CI on a made-up roster, with each defect applied. The roster as it stood before
+  # the fix fails three of them (41% of tracts in state, 85% of pairs, "stored coordinate").
+  source(p("R", "geocode_checks.R"))
   s <- utils::read.csv(p("pe_obgyn_final_calling_sheet_200_dedup.csv"), check.names = FALSE,
                        colClasses = "character")
-  has <- !is.na(s$SVI_tract_fips) & nzchar(s$SVI_tract_fips)
-  agree <- substr(s$SVI_tract_fips[has], 1, 2) == state_of[s$State[has]]
-  expect_gt(mean(agree), 0.95)
-  expect_equal(s$County_FIPS[has], substr(s$SVI_tract_fips[has], 1, 5))
+  ru <- utils::read.csv(p("data", "covariates", "ruca_tract.csv"), colClasses = "character")
+  expect_identical(roster_linkage_problems(s, ru$tract_geoid), character(0))
 })
