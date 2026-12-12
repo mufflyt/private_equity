@@ -9,6 +9,21 @@ Pull requests #42 to #49 and the freeze of the statistical analysis plan. The De
 were specified after data collection was complete and before any outcome analysis by exposure was
 performed; the 2026-08 plan elements remain prespecified. No outcome model has been run.
 
+### After the freeze (pull requests #51 and #52, mysterycall 1.7.1)
+
+- **`pe_obgyn_study_database.provenance.txt` is tracked** (#51). It holds the generation time,
+  1,397 rows and 459 matched pairs.
+- **`inst/frozen/geo_reference_fielded_cohort.csv` is recovered and kept outside git** (#52). The
+  `.gitignore` exception for it is removed; `inst/frozen/PROVENANCE.md` records its SHA-256,
+  custody and retrieval. It was never committed.
+- **mysterycall 1.7.1 leaves the wait-time power curve unchanged.** The package now counts
+  non-converged simulated fits as failed. The `make_figures.R` power curve is identical in all
+  ten cells under 1.7.0 and the corrected code, with 120 valid and 0 failed fits per cell. The
+  primary analysis does not call any corrected function. Table and script:
+  `docs/APPENDIX_MYSTERYCALL_1_7_1_AND_POST_FREEZE_HOUSEKEEPING.md`,
+  `docs/evidence/power_curve_mysterycall_version_check.R`.
+- No frozen file, test, `R/` file or freeze tag changed.
+
 ### Changed
 
 - **Multiplicity.** The two primary p-values (obtainment `pe` among Medicaid calls; wait time

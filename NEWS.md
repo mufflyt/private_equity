@@ -18,6 +18,11 @@ for the detailed log.
 - **The whole pipeline was rehearsed on SYNTHETIC data**: synthetic REDCap export, the real
   import, the unmodified analysis file and the manuscript. Results from it are labelled
   SYNTHETIC - NOT RESEARCH FINDINGS.
+- **The corrected mysterycall package (1.7.1) does not change this study.** It now counts model
+  fits that did not converge as failures. The study's power curve is identical under the old and
+  new versions, and the primary analysis does not use the corrected functions.
+- **The frozen geographic reference file is recovered** and kept outside git, with its checksum
+  and retrieval steps in `inst/frozen/PROVENANCE.md`.
 
 ## 2026-12-07
 
