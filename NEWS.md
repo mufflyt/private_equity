@@ -3,6 +3,12 @@
 Highlights of recent work on the PE OB/GYN mystery-caller study. See `CHANGELOG.md`
 for the detailed log.
 
+## 2026-12-12
+
+- **Table 1 of physician characteristics by ownership can be built** with `make_table1.R`, for
+  all 400 fielded clinicians and for the plan's analytic population of 156 pairs. It describes
+  baseline characteristics only. No outcome model has been run and the frozen plan is unchanged.
+
 ## 2026-12-11
 
 - **The statistical analysis plan is frozen** (tag `sap-freeze-2026-12-11`). Its December

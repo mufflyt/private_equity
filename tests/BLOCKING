@@ -121,3 +121,5 @@ nodata  test-comparator-adjudication.R
 nodata  test-readme-figures.R
 nodata  test-package-delegation.R
 nodata  test-match-providers.R
+nodata  test-medicaid-guard.R
+nodata  test-table1-gather.R

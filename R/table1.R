@@ -5,7 +5,10 @@
 #   gather_<source>(con, npis)      one data frame per source, keyed by NPI, only NPIs it found
 #   gather_table1_covariates()      every source joined onto the NPI list, one row per NPI
 #   table1_frame()                  roster + matching database + covariates -> analysis columns
+#   table1_analytic()               the plan's analytic population: pairs with both members eligible
 #   table1_labels(), make_table1()  row labels, and the table itself via mysterycall_table1()
+#
+# The unit is the clinician: one row per NPI throughout, never one row per call.
 #
 # Baseline characteristics only: nothing here reads outcome data.
 # Callers: build_table1_covariates.R (gather, needs the drive) and make_table1.R (table, does not).
@@ -219,6 +222,10 @@ t1_canonical_age <- function(birth_year, trilliant_age, years_in_practice, ref_y
 table1_frame <- function(roster, db, org, cov) {
   num <- function(x) suppressWarnings(as.numeric(x))
   nr  <- function(x) coalesce(as.character(x), "Not recorded")
+  stopifnot("the roster must hold each clinician once" = !anyDuplicated(roster$NPI),
+            "every matched pair is one PE and one Non-PE clinician" =
+              all(tapply(roster$PE_or_Not, roster$`Matched Pair ID`,
+                         function(x) length(x) == 2 && setequal(x, c("PE", "Non-PE")))))
   db <- db %>% filter(NPI %in% roster$NPI) %>%
     select(NPI, Gender, `Years in Practice`, `US vs. IMG`, `Open Payments Years`, `ACOG District`,
            `Practice Setting`, Telehealth, `Medicare Assignment`, `Medical School`)
@@ -239,7 +246,7 @@ table1_frame <- function(roster, db, org, cov) {
   canon <- t1_canonical_age(d$dox_birth_year, d$tr_age, num(d$`Years in Practice`))
 
   out <- d %>% transmute(
-    NPI, Eligible,
+    NPI, Eligible, pair = `Matched Pair ID`,
     ownership     = factor(PE_or_Not, c("PE", "Non-PE"), c("Private equity", "Private practice")),
     # Recoded for this table at the PI's instruction (2026-12-11); the roster file is unchanged.
     # The one CNM is counted as DO and the four unrecorded credentials as MD. NPPES lists the
@@ -353,8 +360,24 @@ table1_labels <- function() c(
   partb_hcc_risk = "Medicare patient HCC risk score x 100",
   em_visits = "Office visits billed to Medicare, 2023 annual total")
 
+#' SAP.lock's analytic population: both clinicians of every pair in which both are eligible.
+table1_analytic <- function(df) df[as.logical(ave(df$Eligible, df$pair, FUN = all)), ]
+
+#' Labels with the number of clinicians contributing a value, by arm, appended to every continuous
+#' row that is missing any -- so the Word table itself states what each summary is based on.
+table1_n_labels <- function(df, labels) {
+  for (v in names(labels)[sapply(df[names(labels)], is.numeric)]) {
+    n <- tapply(!is.na(df[[v]]), df$ownership, sum)
+    if (anyNA(df[[v]])) labels[v] <- sprintf("%s (n = %d private equity, %d private practice)",
+                                              labels[v], n[1], n[2])
+  }
+  labels
+}
+
 #' Build Table 1 from a table1_frame() and write it to Word. Returns the mysterycall_table1 object.
 make_table1 <- function(df, path, labels = table1_labels()) {
+  stopifnot("one row per clinician" = !anyDuplicated(df$NPI))
+  labels <- table1_n_labels(df, labels)
   df$acog_district <- droplevels(df$acog_district)   # no row for a district with nobody in it
   t1 <- mysterycall::mysterycall_table1(
     df, covariates = c(names(labels), "acog_district"), stratify_by = "ownership",
