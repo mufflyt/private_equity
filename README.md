@@ -197,9 +197,9 @@ reported step (`apply_call_exclusions()`), and exposure timing reads acquisition
 `pe_obgyn_providers_active.csv` with a flagged platform-level fill.
 
 The blocking subset is listed in [`tests/BLOCKING`](tests/BLOCKING) with promotion as a one-line
-edit. CI runs the data-independent subset (1186 expectations passed across 30 files on
+edit. CI runs the data-independent subset (1224 expectations passed across 31 files on
 2026-12-12) because most cohort CSVs are gitignored; the full set runs locally through
-`hooks/pre-commit` (1864 passed, 0 failed, 32 skipped across 47 files on 2026-12-12).
+`hooks/pre-commit` (1901 passed, 0 failed, 32 skipped across 48 files on 2026-12-12).
 
 ### Six frozen contracts
 

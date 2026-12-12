@@ -71,7 +71,7 @@ roster <- data.frame(check.names = FALSE,
   State = "NJ", Credentials = c("MD", "DO", "CNM", NA), Subspecialty_Taxonomy = "Generalist",
   Phone_Verification_Status = "Verified", Max_Staff_Count = c(2, 4, NA, 6),
   Platform = c("Axia Women's Health", NA, "Axia Women's Health / Sub", NA))
-for (v in c("Mean_Annual_Churn", "PE_Concentration_15mi", "CDC_SVI_real", "Tract_Pct_Female_Private",
+for (v in c("Mean_Annual_Churn", "CDC_SVI_real", "Tract_Pct_Female_Private",
             "Tract_Pct_Female_Medicaid", "Tract_Pct_Female_Medicare", "Tract_Pct_Female_Uninsured",
             "County_OBGYN_Count", "County_Medicaid_Enrollment", "County_Medicare_Enrollment",
             "Medicaid_Fee_Index")) roster[[v]] <- 0.5
