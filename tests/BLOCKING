@@ -124,3 +124,4 @@ nodata  test-match-providers.R
 nodata  test-medicaid-guard.R
 nodata  test-table1-gather.R
 nodata  test-geocode-checks.R
+nodata  test-artifact-inputs.R
