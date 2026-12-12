@@ -18,6 +18,7 @@ unchanged.
   refused unless its pair count equals `analytic_population_n_pairs` in `SAP.lock`. The Word
   files are gitignored: they are rebuilt on demand, carry the local username in their document
   properties and summarise licensed sources.
+  The first row gives the private equity owner and platform of each practice, n (%).
 - **`guard_medicaid_status()`** in `R/analysis_gates.R` and **`recompute_fielded_churn.R`**,
   both recovered from a dropped stash. The guard is not yet called by any pipeline.
 - **`test-medicaid-guard.R` and `test-table1-gather.R` are blocking** and run in CI, which now
