@@ -64,9 +64,12 @@ stopifnot(!anyNA(idx))
 # 6880 for Westport CT, 8901 for New Brunswick NJ. This is the same coercion-through-numeric
 # defect as the NPI float suffix, and an unpadded ZIP either fails to geocode or, worse,
 # geocodes to a different place. Restore the pad rather than dropping the rows.
+# A ZIP+4 loses its zero the same way ("70323101" is 07032-3101), and taking its first five
+# digits unpadded gives a ZIP in another state. Pad to 5 or to 9 digits before cutting.
 zip5 <- function(x) {
-  d <- substr(gsub("\\D", "", ifelse(is.na(x), "", x)), 1, 5)
-  ifelse(nchar(d) %in% 1:4, formatC(suppressWarnings(as.integer(d)), width = 5, flag = "0"), d)
+  d <- gsub("\\D", "", ifelse(is.na(x), "", x))
+  w <- ifelse(nchar(d) > 5, 9L, 5L)
+  substr(ifelse(nzchar(d), paste0(strrep("0", pmax(0L, w - nchar(d))), d), d), 1, 5)
 }
 
 addr <- data.frame(
@@ -113,6 +116,16 @@ names(geo)[c(1, 3, 9, 10, 11)] <- c("id", "status", "state_fips", "county_fips",
 geo$id <- as.integer(geo$id)
 geo <- geo[order(geo$id), ]
 
+# The saved output is joined back by row number, so it must be the output for THESE addresses.
+# A file left from an earlier ordering of the sheet attached each tract to the wrong clinician:
+# found 2026-12-12, 237 of 400 fielded clinicians carried a tract in another state. The geocoder
+# echoes each input address, so the echo is compared with the address now on that row.
+squash <- function(x) gsub("[^A-Z0-9]", "", toupper(x))
+echo_ok <- nrow(geo) == nrow(addr) & identical(geo$id, addr$id) &
+  all(squash(geo[[2]]) == squash(paste(addr$street, addr$city, addr$state, addr$zip)))
+if (!echo_ok) stop("scratch/svi/geocoded_out.csv was not produced from the current addresses. ",
+                   "Delete it and re-run.", call. = FALSE)
+
 # Zero-padding is a minefield in base R, and the pipeline has hit both sides of it:
 #   * sprintf("%02s", "3") zero-pads strings correctly on current R (4.x), but the 0 flag
 #     for the %s conversion was historically unreliable across versions, which is what
@@ -142,28 +155,18 @@ geo$method <- ifelse(is.na(geo$tract_fips), NA_character_, "address (batch)")
 #
 # The batch endpoint fails on a minority of addresses, usually because of a suite designator
 # or an abbreviation it will not parse. Retry those one at a time against the single-address
-# endpoint with the suite stripped. Anything still unplaced falls back to the stored
-# coordinate, which is recorded as a DISTINCT method because some coordinates in this
-# database came from a city-centroid gazetteer rather than an address match, and a
-# city-centroid tract is a weaker measurement than an address-level one.
+# endpoint with the suite stripped.
 
 # Suite stripping is street_sans_unit() in R/pe_helpers.R (mysterycall's street key), the
 # one stripper the repo uses; the local regex here missed "#" designators.
 strip_suite <- street_sans_unit
 
-geo_url <- function(street, city, state, zip) {
+geo_url <- function(street, city, state, zip, benchmark = "Public_AR_Current", vintage = "Census2020_Current") {
   sprintf(paste0("https://geocoding.geo.census.gov/geocoder/geographies/address",
                  "?street=%s&city=%s&state=%s&zip=%s",
-                 "&benchmark=Public_AR_Current&vintage=Census2020_Current",
-                 "&layers=Census+Tracts&format=json"),
+                 "&benchmark=%s&vintage=%s&layers=Census+Tracts&format=json"),
           utils::URLencode(street, reserved = TRUE), utils::URLencode(city, reserved = TRUE),
-          state, zip)
-}
-
-coord_url <- function(lon, lat) {
-  sprintf(paste0("https://geocoding.geo.census.gov/geocoder/geographies/coordinates",
-                 "?x=%s&y=%s&benchmark=Public_AR_Current&vintage=Census2020_Current",
-                 "&layers=Census+Tracts&format=json"), lon, lat)
+          state, zip, benchmark, vintage)
 }
 
 pull_geoid <- function(url) {
@@ -173,34 +176,21 @@ pull_geoid <- function(url) {
   sub('"GEOID":"([0-9]{11})"', "\\1", m)
 }
 
-# Coordinate columns are looked up case-insensitively. pe_obgyn_study_database.csv spells them
-# "latitude"/"longitude"; the _with_churn build spells them "Latitude"/"Longitude". Indexing a
-# data frame with a name it does not have returns NULL, and `nzchar(trimws(NULL)) && ...` is a
-# zero-length condition, which is an error in R >= 4.2 rather than a skipped branch. So the
-# fallback did not merely fail to fire on the churn build -- it halted the whole run.
-# col_ci() is shared, in R/pe_helpers.R, sourced above.
-LAT <- col_ci(db, "latitude"); LON <- col_ci(db, "longitude")
-if (is.null(LAT) || is.null(LON))
-  message("  note: no coordinate columns in the address source; stored-coordinate fallback is off")
-
-usable_num <- function(x) {
-  if (is.null(x) || length(x) != 1L || is.na(x)) return(FALSE)
-  v <- suppressWarnings(as.numeric(trimws(x)))
-  !is.na(v) && is.finite(v) && v != 0
-}
+# There is no stored-coordinate fallback. One existed; it read Latitude/Longitude from the
+# address source, and in pe_obgyn_study_database_with_churn.csv those columns do not belong to
+# the clinician on their row (found 2026-12-12), so it placed addresses in other states. An
+# address neither pass can place gets the ZIP-level index in section 2b and no tract.
 
 todo <- which(is.na(geo$tract_fips))
 if (length(todo)) {
   message(sprintf("  second pass on %d unplaced addresses...", length(todo)))
   for (i in todo) {
     g <- pull_geoid(geo_url(strip_suite(addr$street[i]), addr$city[i], addr$state[i], addr$zip[i]))
-    if (!is.na(g)) { geo$tract_fips[i] <- g; geo$method[i] <- "address (retry, suite stripped)"; next }
-    lat <- if (is.null(LAT)) NA else LAT[idx[i]]
-    lon <- if (is.null(LON)) NA else LON[idx[i]]
-    if (usable_num(lat) && usable_num(lon)) {
-      g <- pull_geoid(coord_url(trimws(lon), trimws(lat)))
-      if (!is.na(g)) { geo$tract_fips[i] <- g; geo$method[i] <- "stored coordinate" }
-    }
+    # The 2020 address ranges still hold some streets the current ranges dropped; the tract
+    # geography (2020) is the same either way.
+    if (is.na(g)) g <- pull_geoid(geo_url(strip_suite(addr$street[i]), addr$city[i], addr$state[i],
+                                          addr$zip[i], "Public_AR_Census2020", "Census2020_Census2020"))
+    if (!is.na(g)) { geo$tract_fips[i] <- g; geo$method[i] <- "address (retry, suite stripped)" }
   }
   message(sprintf("  after second pass: %d/%d placed", sum(!is.na(geo$tract_fips)), nrow(geo)))
   print(table(geo$method, useNA = "ifany"))
@@ -275,7 +265,9 @@ rel <- rel[nzchar(rel$GEOID_ZCTA5_20) & nzchar(rel$GEOID_TRACT_20), ]
 rel$area <- suppressWarnings(as.numeric(rel$AREALAND_PART))
 # GEOID_TRACT_20 is character here (colClasses above), and formatC space-pads character
 # input regardless of flag -- the zero-padding applies to numerics only. Zero-pad explicitly.
-rel$rpl  <- svi$rpl[match(sprintf("%011.0f", as.numeric(rel$GEOID_TRACT_20)), svi$tract_fips)]
+# CDC SVI 2022 keys Connecticut by planning region; the Census 2020 geographies are county-based.
+ct <- mufflyaccess::ct_tract_to_planning_region
+rel$rpl  <- svi$rpl[match(ct(sprintf("%011.0f", as.numeric(rel$GEOID_TRACT_20))), svi$tract_fips)]
 rel <- rel[!is.na(rel$rpl) & !is.na(rel$area) & rel$area > 0, ]
 zip_svi <- tapply(seq_len(nrow(rel)), rel$GEOID_ZCTA5_20,
                   function(i) sum(rel$rpl[i] * rel$area[i]) / sum(rel$area[i]))
@@ -283,10 +275,19 @@ message(sprintf("  ZCTA-level fallback available for %d ZCTAs", length(zip_svi))
 
 # ---------------------------------------------------------------- 3. join and report
 
+# A tract must lie in the state of the address it was geocoded from. Each state's CDC file
+# gives that state's FIPS prefix.
+state_prefix <- vapply(svi_list, function(d) substr(d$tract_fips[1], 1, 2), "")
+wrong_state <- which(!is.na(geo$tract_fips) & substr(geo$tract_fips, 1, 2) != state_prefix[addr$state])
+if (length(wrong_state))
+  stop(sprintf("%d address(es) were placed in a tract outside their own state; first: %s, %s -> %s",
+               length(wrong_state), addr$city[wrong_state[1]], addr$state[wrong_state[1]],
+               geo$tract_fips[wrong_state[1]]), call. = FALSE)
+
 ord <- match(seq_len(nrow(sheet)), geo$id)
 sheet$SVI_tract_fips  <- geo$tract_fips[ord]
 sheet$SVI_geocode_via <- geo$method[ord]
-sheet$CDC_SVI_real    <- svi$rpl[match(sheet$SVI_tract_fips, svi$tract_fips)]
+sheet$CDC_SVI_real    <- svi$rpl[match(ct(sheet$SVI_tract_fips), svi$tract_fips)]
 
 fallback <- which(is.na(sheet$CDC_SVI_real))
 if (length(fallback)) {

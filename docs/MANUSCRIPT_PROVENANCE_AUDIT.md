@@ -137,3 +137,14 @@ vintage. figure3.png was NOT regenerated and its counts are unchanged.
 Open publication-readiness item (not resolved here): `manuscript/strobe_diagram.R` still stops on
 the unresolved "De-clustered (1/Office)" stage, so figure3 cannot be regenerated until the count
 that step actually produced is supplied.
+
+## 2026-12-12: figure3.png source digest refreshed again (figure not regenerated)
+
+The roster changed on 2026-12-12 when the census tract linkage was rebuilt (see CHANGELOG):
+`SVI_tract_fips`, `SVI_geocode_via`, `CDC_SVI_real`, `SVI_source`, the five `Tract_*` columns,
+`County_FIPS` and the three `County_*` columns. The file has the same 400 rows, the same NPIs in
+the same order and the same 59 columns, and none of the edited columns enters the figure, for the
+reason given in the 2026-12-11 entry above. The other two sources match their recorded digests.
+The roster digest in that row was refreshed to
+9161d6cffe11854672b171a6b9deb9b19404b517820c80a65904ada60b3de7aa. figure3.png was NOT regenerated
+and its counts are unchanged. The open item above still stands.

@@ -137,7 +137,11 @@ test_that("sensitivity-analysis counts in the Methods equal the cohort's own", {
   word <- c("one", "two", "three", "four", "five")[shared]
   expect_true(grepl(sprintf("%s matched pairs in which", word), ms),
               info = sprintf("Methods must state %s shared-line pairs", word))
-  addr <- tapply(grepl("address", T(sheet$SVI_geocode_via), ignore.case = TRUE),
+  # CONTRACT CHANGED 2026-12-12. grepl("address") also matched "ZCTA area-weighted (address
+  # unplaceable)", so ZIP-level rows were counted as address-level. This is now the subset
+  # primary_analysis.Rmd applies for sensitivity_3: a linkage that exists and is not ZIP-level.
+  via  <- T(sheet$SVI_geocode_via)
+  addr <- tapply(!is.na(via) & nzchar(via) & via != "ZCTA area-weighted (address unplaceable)",
                  T(sheet[["Matched Pair ID"]]), all)
   expect_true(grepl(sprintf("the %d pairs in which both members", sum(addr)), ms),
               info = sprintf("Methods must state %d address-linked pairs", sum(addr)))

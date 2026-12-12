@@ -1,3 +1,8 @@
+# WARNING (2026-12-12): the HQ_Distance_Miles this script wrote is wrong. The Latitude/Longitude
+# columns of pe_obgyn_study_database_with_churn.csv do not belong to the clinician on their row
+# (384 of 393 fielded clinicians were more than 50 miles from their own city). Do not use the
+# stored column.
+#
 # R Script to test and apply the mysterycall_calculate_hq_distance function
 # to the study database and final calling lists.
 

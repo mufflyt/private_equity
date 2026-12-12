@@ -423,10 +423,11 @@ before any call was placed.
 
 Reconstruction proceeded from each clinician's practice address to a 2020 census tract via the
 U.S. Census Bureau batch geocoder, and from tract to `RPL_THEMES` using the CDC/ATSDR 2022 state
-files, and recovered SVI for 197 of 200 PE clinicians and 198 of 200 controls across 319 census
-tracts, leaving 197 of 200 matched pairs complete. Missingness in the reconstructed variable is
-independent of exposure (Fisher exact test, *P* = 1.00), and the arms are balanced on the measure
-(standardized mean difference −0.03; Welch *P* = 0.79). The original values are retained
+files, and recovered SVI for 198 of 200 PE clinicians and 200 of 200 controls, 362 from an
+address-level census tract (318 distinct tracts) and 36 from the ZIP Code Tabulation Area mean,
+leaving 198 of 200 matched pairs complete. Missingness in the reconstructed variable is
+independent of exposure (Fisher exact test, *P* = 0.50). The standardized mean difference between
+arms on the measure is −0.15 (Welch *P* = 0.13). The original values are retained
 unmodified for provenance and are not used in any analysis — see
 `docs/CANONICAL_SOURCES_AUDIT.md` and `manuscript/appendix_data_provenance.md` for the full audit
 and reconstruction methodology.

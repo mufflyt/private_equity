@@ -100,11 +100,12 @@ test_that("adversarial: the missingness gate reproduces and rejects the original
 
 test_that("the fielded cohort no longer carries that pattern", {
   # What the fix actually bought. SIMULATED_CDC_SVI is complete on the fielded sheet, and the
-  # reconstructed column's gaps are 2 control / 3 PE, which is not exposure-dependent.
+  # reconstructed column's gaps are 0 control / 2 PE, which is not exposure-dependent.
+  # CONTRACT CHANGED 2026-12-12: 5 gaps became 2 when the tract linkage was rebuilt.
   expect_false(any(is.na(sheet$SIMULATED_CDC_SVI)))
   out <- gate_missingness(sheet, "CDC_SVI_real")
   expect_false(any(out$dependent))
-  expect_equal(sum(is.na(sheet$CDC_SVI_real)), 5L)
+  expect_equal(sum(is.na(sheet$CDC_SVI_real)), 2L)
 })
 
 test_that("the missingness gate accepts the reconstructed covariate", {

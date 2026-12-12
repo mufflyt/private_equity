@@ -197,9 +197,9 @@ reported step (`apply_call_exclusions()`), and exposure timing reads acquisition
 `pe_obgyn_providers_active.csv` with a flagged platform-level fill.
 
 The blocking subset is listed in [`tests/BLOCKING`](tests/BLOCKING) with promotion as a one-line
-edit. CI runs the data-independent subset (1185 expectations passed across 30 files on
+edit. CI runs the data-independent subset (1186 expectations passed across 30 files on
 2026-12-12) because most cohort CSVs are gitignored; the full set runs locally through
-`hooks/pre-commit` (1861 passed, 0 failed, 32 skipped across 47 files on 2026-12-12).
+`hooks/pre-commit` (1864 passed, 0 failed, 32 skipped across 47 files on 2026-12-12).
 
 ### Six frozen contracts
 
@@ -532,14 +532,23 @@ remaining step.
 fielded cohort did not have: it carried only the simulated draw, and the real column existed
 for 150 of 400 on a *different* roster. `build_svi_covariate.R` was hardcoded to that other
 sheet, which is why running it had never fixed the fielded 400. It now takes `--sheet` and
-`--db`, and rebuilt against the fielded cohort it geocoded **400 of 400** NPPES practice
-addresses to 2020 census tracts (342 batch, 45 suite-stripped retry, 6 ZCTA-area-weighted, 2
-stored coordinate) and joined CDC/ATSDR SVI 2022 `RPL_THEMES`.
+`--db`, and rebuilt against the fielded cohort it geocodes the NPPES practice addresses to 2020
+census tracts and joins CDC/ATSDR SVI 2022 `RPL_THEMES`.
 
-Result: real SVI for **395 of 400**, and the five gaps are **2 control and 3 PE** — no longer
-exposure-dependent. 197 of 200 pairs are complete. The column behaves like the percentile rank
-it claims to be: KS against Uniform(0,1) returns p = 0.18, where the simulated column it
-replaces returned p < 0.001 against Uniform and 0.985 against Normal. Both gates now pass on
+**Corrected 2026-12-12.** The tract first recorded for 237 of 400 clinicians lay in a different
+state from the clinician's address: a saved geocoder output from an earlier ordering of the
+roster had been joined back by row number. The linkage was rebuilt. The script now checks the
+saved output against the addresses, requires every tract to lie in its address's state, no
+longer falls back to stored coordinates (which were also misassigned), pads ZIP+4 codes that
+lost a leading zero, and converts Connecticut tracts to planning regions. Current result:
+**362 of 400** addresses placed in a tract (353 batch, 9 retry), 36 given the ZIP-level mean,
+2 unresolved.
+
+Result: real SVI for **398 of 400**, and the two gaps are both PE (Fisher *P* = 0.50). 198 of
+200 pairs are complete. The standardized mean difference between arms is −0.15. KS against
+Uniform(0,1) returns p = 0.03, where the simulated column it replaces returned p < 0.001
+against Uniform and 0.985 against Normal. The 37 clinicians without a tract have no tract-level
+insurance, county or rural-urban values. Both gates now pass on
 it, and `gate_family()` still correctly rejects the simulated column.
 
 The eight simulated columns in the fielded sheet were also renamed to `SIMULATED_*`, completing

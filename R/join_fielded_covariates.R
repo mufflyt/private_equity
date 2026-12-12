@@ -12,7 +12,7 @@
 #
 # Offline: reads only files committed under data/covariates/. Updates the sheet in place.
 # Columns written: Tract_Female_Total, Tract_Pct_Female_*, County_OBGYN_Count,
-# County_Medicare_Enrollment, County_Medicaid_Enrollment. County_FIPS is left as the
+# County_FIPS, County_Medicare_Enrollment, County_Medicaid_Enrollment. County_FIPS is the
 # geocoded county (County_OBGYN_Count is still keyed by the old CT counties).
 # =============================================================================
 
@@ -25,6 +25,9 @@ fi  <- rd("data/covariates/tract_female_insurance.csv")
 cnt <- rd("data/covariates/county_obgyn_count.csv")
 enr <- rd("data/covariates/county_enrollment.csv")
 
+# The county is the tract's first five digits (blank where the address has no tract), so it
+# cannot drift from the tract it sits beside.
+sh$County_FIPS <- substr(sh$SVI_tract_fips, 1, 5)
 tract <- mufflyaccess::ct_tract_to_planning_region(sh$SVI_tract_fips)
 # tract_female_insurance.csv was fetched for the states in npi_geography.csv (the 300-pair
 # frame), so a few fielded states are absent from it altogether. That is a fetch-scope gap
