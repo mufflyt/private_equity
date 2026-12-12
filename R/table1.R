@@ -228,7 +228,7 @@ table1_frame <- function(roster, db, org, cov) {
                          function(x) length(x) == 2 && setequal(x, c("PE", "Non-PE")))))
   db <- db %>% filter(NPI %in% roster$NPI) %>%
     select(NPI, Gender, `Years in Practice`, `US vs. IMG`, `Open Payments Years`, `ACOG District`,
-           `Practice Setting`, Telehealth, `Medicare Assignment`, `Medical School`)
+           `Practice Setting`, Telehealth, `Medicare Assignment`, `Medical School`, `PE Owner`)
   org <- org %>% filter(npi %in% roster$NPI) %>%
     select(NPI = npi, dac_national_clinicians, dac_local_clinicians)
   # ACOG district follows from the state, so a missing district is read off the other
@@ -238,7 +238,15 @@ table1_frame <- function(roster, db, org, cov) {
     filter(!is.na(`ACOG District`)) %>% count(State, district_from_state = `ACOG District`) %>%
     group_by(State) %>% slice_max(n, n = 1, with_ties = FALSE) %>% ungroup() %>% select(-n)
 
-  d <- roster %>%
+  # One owner per platform: the most common `PE Owner` among its clinicians. A few rows carry
+  # the platform's own name in `PE Owner`, and a sub-brand ("X / Y") belongs to platform X.
+  platform_key <- function(x) sub(" / .*", "", x)
+  platform_owner <- db %>% inner_join(roster %>% select(NPI, Platform), by = "NPI") %>%
+    filter(!is.na(`PE Owner`), !is.na(Platform), platform_key(`PE Owner`) != platform_key(Platform)) %>%
+    count(platform = platform_key(Platform), owner = sub(" \\(.*", "", `PE Owner`)) %>%
+    group_by(platform) %>% slice_max(n, n = 1, with_ties = FALSE) %>% ungroup() %>% select(-n)
+
+  d <- roster %>% mutate(platform = platform_key(Platform)) %>% left_join(platform_owner, by = "platform") %>%
     checked_left_join(db,  by = "NPI", label = "Table 1: roster x matching-run database (NPI)", require_all = TRUE) %>%
     checked_left_join(org, by = "NPI", label = "Table 1: roster x comparator adjudication (NPI)", require_all = TRUE) %>%
     checked_left_join(cov, by = "NPI", label = "Table 1: roster x gathered covariates (NPI)", require_all = TRUE) %>%
@@ -251,6 +259,9 @@ table1_frame <- function(roster, db, org, cov) {
     # Recoded for this table at the PI's instruction (2026-12-11); the roster file is unchanged.
     # The one CNM is counted as DO and the four unrecorded credentials as MD. NPPES lists the
     # CNM as a midwife. All five are ineligible, so only the fielded table is affected.
+    pe_owner      = case_when(PE_or_Not != "PE" ~ "None (private practice)",
+                              is.na(owner) ~ "Not recorded",
+                              TRUE ~ paste0(owner, " (", platform, ")")),
     credential    = case_when(Credentials == "CNM" ~ "DO", is.na(Credentials) ~ "MD",
                               TRUE ~ Credentials),
     gender        = Gender,
@@ -314,6 +325,7 @@ table1_frame <- function(roster, db, org, cov) {
 
 #' Row labels, in table order. Every name is a column of table1_frame().
 table1_labels <- function() c(
+  pe_owner = "Private equity owner (practice platform)",
   credential = "Credential", gender = "Gender", age = "Age, years",
   years = "Years in practice",
   training = "Medical school", subspecialty = "Subspecialty (NPPES taxonomy)",

@@ -69,7 +69,8 @@ roster <- data.frame(check.names = FALSE,
   NPI = c("1", "2", "3", "4"), PE_or_Not = c("PE", "Non-PE", "PE", "Non-PE"),
   `Matched Pair ID` = c("a", "a", "b", "b"), Eligible = c(TRUE, TRUE, FALSE, TRUE),
   State = "NJ", Credentials = c("MD", "DO", "CNM", NA), Subspecialty_Taxonomy = "Generalist",
-  Phone_Verification_Status = "Verified", Max_Staff_Count = c(2, 4, NA, 6))
+  Phone_Verification_Status = "Verified", Max_Staff_Count = c(2, 4, NA, 6),
+  Platform = c("Axia Women's Health", NA, "Axia Women's Health / Sub", NA))
 for (v in c("Mean_Annual_Churn", "PE_Concentration_15mi", "CDC_SVI_real", "Tract_Pct_Female_Private",
             "Tract_Pct_Female_Medicaid", "Tract_Pct_Female_Medicare", "Tract_Pct_Female_Uninsured",
             "County_OBGYN_Count", "County_Medicaid_Enrollment", "County_Medicare_Enrollment",
@@ -77,7 +78,8 @@ for (v in c("Mean_Annual_Churn", "PE_Concentration_15mi", "CDC_SVI_real", "Tract
 db <- data.frame(check.names = FALSE, NPI = roster$NPI, Gender = "Female",
   `Years in Practice` = c("10", "20", NA, "30"), `US vs. IMG` = "US", `Open Payments Years` = "3",
   `ACOG District` = c("3", "3", NA, "3"), `Practice Setting` = "Private Practice",
-  Telehealth = c("Y", "N", NA, "N"), `Medicare Assignment` = "Y", `Medical School` = "X")
+  Telehealth = c("Y", "N", NA, "N"), `Medicare Assignment` = "Y", `Medical School` = "X",
+  `PE Owner` = c("Fund (80% stake)", NA, "Axia Women's Health / Sub", NA))
 org <- data.frame(npi = roster$NPI, dac_national_clinicians = "5", dac_local_clinicians = "2")
 cov <- data.frame(NPI = roster$NPI, dox_birth_year = c(1976, NA, NA, NA), tr_age = c(60, 41, NA, NA),
   tr_grad_year = c(NA, NA, 2006, NA), tr_school = NA_character_, op_years = 1, op_payments = c(0, 2, 0, 1),
@@ -98,6 +100,8 @@ test_that("the frame is one row per clinician, with the roster's arms", {
   expect_equal(d$age, c(50, 41, NA, 56))                  # birth year, Trilliant, years + 26, none
   expect_equal(d$years, c(10, 20, 20, 30))                # the gap filled from graduation year
   expect_equal(d$credential, c("MD", "DO", "DO", "MD"))   # the table's stated recode
+  # a row holding the platform's name as its owner takes the platform's owner; controls have none
+  expect_equal(d$pe_owner, rep(c("Fund (Axia Women's Health)", "None (private practice)"), 2))
   expect_equal(d$telehealth, c("Yes", "No", "Not recorded", "No"))   # missing is a level, not dropped
   expect_equal(as.character(d$acog_district[3]), "District III")     # read off the state
   expect_true(is.na(d$staff[3]))                          # a missing number stays missing
