@@ -121,9 +121,10 @@ test_that("semantic: no claim is registered without a source", {
 test_that("semantic: values corrected by the 2026-08-24 audit carry the corrected number", {
   # Nine values were stale and were corrected. Pinning three of them here means a revert to the
   # pre-audit number is caught, not just an arbitrary edit.
-  # CONTRACT CHANGED 2026-12-12: MC009 was 195. The tract linkage was rebuilt that day and
-  # ZIP-level rows stopped being counted as address-level, which gives 165.
-  corrected <- c(MC003 = "26", MC008 = "387", MC009 = "165")
+  # CONTRACT CHANGED 2026-12-12, twice: MC009 was 195. The tract linkage was rebuilt and
+  # ZIP-level rows stopped being counted as address-level (165); a second geocoder then placed
+  # 30 of the 37 addresses the Census geocoder could not, at rooftop precision (192).
+  corrected <- c(MC003 = "26", MC008 = "387", MC009 = "192")
   for (id in names(corrected)) {
     row <- claims[claims$claim_id == id, , drop = FALSE]
     expect_equal(nrow(row), 1L, info = sprintf("%s has left the registry", id))

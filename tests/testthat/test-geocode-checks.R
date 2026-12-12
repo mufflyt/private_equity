@@ -142,3 +142,43 @@ test_that("saboteur: a stale county, a stale rural-urban extract and an unknown 
   lost <- good; lost$SVI_tract_fips[1] <- ""; lost$County_FIPS[1] <- ""
   expect_true(any(grepl("address-level but has no tract", roster_linkage_problems(lost, ruca[-1]))))
 })
+
+# ---------------------------------------------------------------- precision of a geocode
+
+test_that("only a match to the address itself counts as address-level", {
+  expect_equal(geocode_precision(c("PointAddress", "Subaddress", "StreetAddress", "Postal", "PostalExt",
+                                   "Locality", "StreetName", "POI", NA)),
+               c("rooftop", "rooftop", "street interpolation", "ZIP centroid", "ZIP centroid",
+                 "city centroid", rep("other (street name, intersection or place)", 2), "none"))
+  ok <- function(precision = "rooftop", score = 98, s_in = "NJ", s_out = "NJ", h_in = "22", h_out = "22")
+    geocode_address_level(precision, score, s_in, s_out, h_in, h_out)
+  expect_true(ok()); expect_true(ok(precision = "street interpolation")); expect_true(ok(score = 90))
+  expect_false(ok(precision = "ZIP centroid"))      # a centroid never assigns a tract
+  expect_false(ok(precision = "city centroid"))
+  expect_false(ok(precision = "other (street name, intersection or place)"))
+  expect_false(ok(score = 89.9)); expect_false(ok(score = NA))
+  expect_false(ok(s_out = "PA")); expect_false(ok(s_out = NA))        # another state
+  expect_false(ok(h_out = "24")); expect_false(ok(h_in = "")); expect_false(ok(h_out = NA))
+  expect_equal(house_number(c("1240 S Lapeer Rd", "One Main St", " 22 Oak Ave", "")), c("1240", "", "22", ""))
+})
+
+# ---------------------------------------------------------------- PE concentration
+
+test_that("the count is distinct roster clinicians within the radius, excluding the clinician", {
+  # One degree of latitude is 69.1 miles at radius 3,959, so 0.2 degrees is 13.8 miles and
+  # 0.22 degrees is 15.2: one inside the radius, one just outside.
+  index <- data.frame(NPI = c("A", "B", "C"), lat = c(40, 40, NA), lon = c(-75, -75, -75), stringsAsFactors = FALSE)
+  targets <- data.frame(stringsAsFactors = FALSE,
+    NPI = c("A", "T1", "T1", "T2", "T3", "T4", ""),
+    lat = c(40, 40.2, 40.2, 40.22, 40.1, NA, 40),
+    lon = -75)
+  n <- pe_concentration(index, targets)
+  expect_equal(n[1], 2L)        # T1 once although listed twice, T3; not A itself, not T2 (outside)
+  expect_equal(n[2], 3L)        # B is not on the roster, so A counts for B
+  expect_true(is.na(n[3]))      # no coordinate is missing, not zero
+  expect_equal(pe_concentration(index, targets, radius = 16)[1], 3L)   # T2 comes inside
+  expect_equal(pe_concentration(index[1, ], targets[1, ]), 0L)         # only oneself nearby
+  d <- mysterycall::mysterycall_haversine_miles(40, -75, 40.2, -75)
+  expect_equal(pe_concentration(index[1, ], targets[2, ], radius = d), 1L)   # exactly at the radius counts
+  expect_equal(d, 0.2 * pi / 180 * 3959, tolerance = 1e-6)             # miles, on a 3,959-mile sphere
+})

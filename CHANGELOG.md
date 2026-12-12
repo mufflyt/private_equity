@@ -72,6 +72,28 @@ unchanged.
 - **`PE_Concentration_15mi` is marked unreliable** and its row is removed from Table 1. The
   column reproduces exactly from the coordinates that belong to other clinicians, and it counts
   duplicated roster rows.
+### Geographic certification
+
+- **30 of the 37 clinicians the Census geocoder could not place now have a tract.** A third
+  pass in `build_svi_covariate.R` asks the ArcGIS World geocoder (the method the isochrones
+  project uses) and accepts its answer only when it matched the address itself: rooftop or
+  street interpolation, score 90 or more, same state, same house number. All 30 are rooftop
+  matches. The other 7 returned a ZIP centroid (4) or a street-name or place match (3) and are
+  left without a tract. Address-level linkage is now 393 of 400; pairs with address-level
+  linkage in both members are 192 (was 165). Roster columns changed: the thirteen linkage
+  columns, for those 30 clinicians and one batch tie.
+- **`PE_Concentration_15mi` is recomputed** by `build_pe_concentration.R` and returns to
+  Table 1. It is the number of distinct PE-roster clinicians, other than the clinician,
+  practising within 15 haversine miles, from address-level coordinates only. The median is 20
+  (PE) and 22 (private practice); the stored column gave 4 and 3. Seven clinicians are missing.
+  The propensity model never used this column, so matching and sampling are unaffected.
+- **Coordinates are kept with their source and precision** in the gitignored
+  `data/covariates/fielded_coordinates.csv`; none enter the repository.
+- `build_ruca_extract.R` rebuilds the rural-urban extract from the ERS file, refusing a file
+  whose sha256 is not the recorded one.
+- Method, per-source counts and acceptance rules:
+  `docs/APPENDIX_GEOGRAPHIC_CERTIFICATION.md`.
+
 ### Changed
 
 - **Staleness of results files is decided by content, not by modification date.** The guard in

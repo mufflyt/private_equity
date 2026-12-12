@@ -12,6 +12,10 @@ for the detailed log.
   the wrong state, which made the Social Vulnerability Index wrong for most of the cohort. It
   is corrected, the script now refuses a mismatched geocoder file, and the manuscript's linkage
   figures are updated. The frozen plan is unchanged.
+- **Geography is certified by precision.** A second geocoder placed 30 of the 37 clinicians the
+  Census geocoder could not, all at rooftop precision; 7 stay without a tract rather than take
+  a centroid. The count of nearby private equity clinicians is recomputed from address-level
+  coordinates. Stale results files are now detected by content, not by file date.
 
 ## 2026-12-11
 

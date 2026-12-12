@@ -54,6 +54,7 @@ STATE_FIPS <- c(AL="01",AK="02",AZ="04",AR="05",CA="06",CO="08",CT="09",DE="10",
 
 # How a clinician's SVI value was obtained. Anything else on the roster is a defect.
 LINKAGE_METHODS <- c("address (batch)", "address (retry, suite stripped)",
+                     "address (ArcGIS, rooftop)", "address (ArcGIS, street interpolation)",
                      "ZCTA area-weighted (address unplaceable)")
 
 #' build_svi_covariate.R must check the saved geocoder output before using it, check tract
@@ -108,4 +109,53 @@ roster_linkage_problems <- function(roster, ruca_tracts, min_state = 0.95, min_p
       paste("unknown linkage method:", paste(setdiff(unique(via[!blank(via)]), methods), collapse = "; ")),
     if (any(grepl("^address", via) & !has))
       "a value is recorded as address-level but has no tract"))
+}
+
+# ---------------------------------------------------------------- precision of a geocode
+#
+# Obtaining a coordinate is not the same as obtaining one precise enough to name a census
+# tract. ArcGIS reports how it matched in Addr_type; only a match to the address itself
+# (rooftop/parcel, or interpolation along the street segment) may assign a tract or enter a
+# distance. A ZIP or city centroid, a street-name match or a named place may not.
+geocode_precision <- function(addr_type) {
+  a <- tolower(ifelse(is.na(addr_type), "", addr_type))
+  ifelse(a %in% c("pointaddress", "subaddress"), "rooftop",
+  ifelse(a == "streetaddress", "street interpolation",
+  ifelse(grepl("^postal", a), "ZIP centroid",
+  ifelse(a %in% c("locality", "city"), "city centroid",
+  ifelse(nzchar(a), "other (street name, intersection or place)", "none")))))
+}
+
+#' May this geocode assign a census tract and enter a distance? Address-level precision, a high
+#' match score, the same state, and the same house number as the address that was asked for.
+#' @param house_in,house_out leading house number of the input and of the matched address
+geocode_address_level <- function(precision, score, state_in, state_out, house_in, house_out,
+                                  min_score = 90) {
+  ok <- precision %in% c("rooftop", "street interpolation") & !is.na(score) & score >= min_score &
+    !is.na(state_out) & state_in == state_out & !is.na(house_in) & nzchar(house_in) &
+    !is.na(house_out) & house_in == house_out
+  ifelse(is.na(ok), FALSE, ok)
+}
+
+#' Leading house number of a street address ("1240 S Lapeer Rd" -> "1240"; none -> "").
+house_number <- function(x) { m <- regmatches(x, regexpr("^\\s*[0-9]+", x)); out <- rep("", length(x))
+  out[grepl("^\\s*[0-9]+", x)] <- trimws(m); out }
+
+# ---------------------------------------------------------------- PE concentration
+#
+#' PE_Concentration_15mi: for each index clinician, the number of DISTINCT private-equity-roster
+#' clinicians, other than the index clinician, whose practice address lies within `radius`
+#' haversine miles (earth radius 3,959 miles; a clinician exactly at the radius is counted).
+#' A roster clinician listed more than once is counted once. A roster row with no coordinate
+#' is not counted. An index clinician with no coordinate gets NA, not zero.
+#' @param index,targets data frames with NPI, lat, lon
+pe_concentration <- function(index, targets, radius = 15) {
+  targets <- targets[!is.na(targets$lat) & !is.na(targets$lon) & !is.na(targets$NPI) & nzchar(targets$NPI), ]
+  vapply(seq_len(nrow(index)), function(i) {
+    if (is.na(index$lat[i]) || is.na(index$lon[i])) return(NA_integer_)
+    t <- targets[targets$NPI != index$NPI[i], ]
+    if (!nrow(t)) return(0L)
+    d <- mysterycall::mysterycall_haversine_miles(index$lat[i], index$lon[i], t$lat, t$lon)
+    length(unique(t$NPI[d <= radius]))
+  }, integer(1))
 }
