@@ -71,6 +71,9 @@ redcap/redcap_project_info_*.json
 # It is held in private research storage; see inst/frozen/PROVENANCE.md for its SHA-256 and
 # how to retrieve it.
 
+# Geocoder and CDC downloads cached by build_svi_covariate.R
+scratch/
+
 # Local virtualenv
 .venv/
 

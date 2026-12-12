@@ -8,6 +8,10 @@ for the detailed log.
 - **Table 1 of physician characteristics by ownership can be built** with `make_table1.R`, for
   all 400 fielded clinicians and for the plan's analytic population of 156 pairs. It describes
   baseline characteristics only. No outcome model has been run and the frozen plan is unchanged.
+- **The census tract linkage was rebuilt.** The tract recorded for 237 of 400 clinicians was in
+  the wrong state, which made the Social Vulnerability Index wrong for most of the cohort. It
+  is corrected, the script now refuses a mismatched geocoder file, and the manuscript's linkage
+  figures are updated. The frozen plan is unchanged.
 
 ## 2026-12-11
 

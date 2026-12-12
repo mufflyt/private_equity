@@ -24,8 +24,38 @@ unchanged.
 - **`test-medicaid-guard.R` and `test-table1-gather.R` are blocking** and run in CI, which now
   runs 30 files.
 
+### Fixed
+
+- **Census tracts on the fielded roster were attached to the wrong clinicians.** The tract for
+  237 of 400 clinicians lay in a different state from their address, because
+  `build_svi_covariate.R` reused a saved geocoder output from an earlier ordering of the roster
+  and joined it back by row number. The linkage was rebuilt for all 400. This changes
+  `CDC_SVI_real` (the covariate behind `svi_z` in the frozen models), `SVI_tract_fips`,
+  `SVI_geocode_via`, `SVI_source`, the five `Tract_*` columns, `County_FIPS`, the three
+  `County_*` columns and `data/covariates/ruca_tract.csv`. `SAP.lock` is unchanged: no model,
+  rule or population changed, only the covariate's values. No outcome model has been run.
+  - Now: 362 addresses placed in a tract (353 batch, 9 retry), 36 given the ZIP-level mean,
+    2 unresolved (both PE). SVI is present for 398 of 400.
+  - The standardized mean difference in SVI between arms is now −0.15 (it was reported as
+    −0.03), and the manuscript no longer calls the arms balanced on it.
+  - Pairs with address-level linkage in both members (sensitivity_3) are 165, not 195. The
+    old figure also counted ZIP-level rows as address-level.
+  - The 37 clinicians without a tract have no tract insurance, county or rural-urban values;
+    sensitivity_9 drops them under the plan's `ruca_missing_rule`.
+- **`build_svi_covariate.R` fails closed.** It checks the saved geocoder output against the
+  current addresses, requires every tract to lie in its address's state, no longer falls back
+  to stored coordinates (those were misassigned too), pads ZIP+4 codes that lost a leading
+  zero, retries against the 2020 address ranges, and converts Connecticut tracts to the
+  planning regions CDC SVI 2022 uses. `R/join_fielded_covariates.R` now derives `County_FIPS`
+  from the tract.
+- **`HQ_Distance_Miles` is marked unreliable** in `analysis_manifest.csv` and
+  `apply_hq_distance.R`: it was computed from coordinates belonging to other clinicians. It is
+  not used in any analysis or table and has not been recomputed.
+
 ### Known limits
 
+- Eleven clinicians have an NPPES practice address in a different state from the office that
+  was called, so their SVI describes the NPPES address.
 - Table 1 P values are independent-samples tests on matched pairs and are descriptive.
 - Age is missing for 10 private-equity clinicians; address staffing and churn are missing for
   76 private-equity and 119 private-practice clinicians. Each affected row states its count.

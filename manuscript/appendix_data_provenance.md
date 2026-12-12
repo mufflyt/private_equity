@@ -151,7 +151,7 @@ replacement value.
 | 2 | Standardized address | Census Bureau batch geocoder, `benchmark=Public_AR_Current`, `vintage=Census2020_Current` | 2020 census tract identifier | Primary geographic linkage |
 | 3 | Census tract identifier | Link to CDC/ATSDR SVI 2022 state files, field `RPL_THEMES` | CDC SVI percentile | Primary reconstruction |
 | 4a | Address not placed at step 2 | Retry single-address endpoint with suite designator stripped | Census tract identifier | First fallback |
-| 4b | Address still not placed | Recover tract from stored practice coordinate, where recorded | Census tract identifier | Second fallback |
+| 4b | Address still not placed | Retry against the 2020 address ranges (`benchmark=Public_AR_Census2020`), same 2020 tracts | Census tract identifier | Second fallback |
 | 4c | Address unresolvable by the geocoder | Area-weighted mean over tracts intersecting the ZCTA, from the Census 2020 ZCTA-to-tract relationship file | ZIP-approximate SVI | Third fallback |
 | 5 | Reconstructed SVI | Range check; CDC's −999 unavailable code mapped to missing | Validated SVI field | Analytic covariate |
 | 6 | Original SVI, retained unmodified | Compare original with reconstructed values | Audit metrics | Validation only |
@@ -163,21 +163,29 @@ boundaries, so geocoding against another vintage would link to the wrong geograp
 
 | Method | PE | Control | Total | Geographic precision |
 |---|---:|---:|---:|---|
-| Address, batch geocoder | 176 | 166 | 342 | Census tract |
-| Address, retry with suite designator stripped | 1 | 0 | 1 | Census tract |
-| Stored practice coordinate | 19 | 0 | 19 | Census tract, coordinate-dependent |
-| ZCTA area-weighted mean | 1 | 31 | 32 | ZIP approximation |
-| Unresolved | 3 | 3 | 6 | — |
+| Address, batch geocoder | 179 | 174 | 353 | Census tract |
+| Address, retry with suite designator stripped | 3 | 6 | 9 | Census tract |
+| ZCTA area-weighted mean | 16 | 20 | 36 | ZIP approximation |
+| Unresolved | 2 | 0 | 2 | — |
 | **Total** | **200** | **200** | **400** | |
 
-The reconstruction recovered CDC SVI for 197 of 200 PE clinicians and 197 of 200 controls, across
-312 distinct census tracts. Three observations in each arm remained without a validated value.
-These were retained as missing rather than assigned a simulated or inferred value. Every
+This table was rebuilt on 2026-12-12. An audit that day found that the tract recorded for 237
+of 400 clinicians lay in a different state from the clinician's address: a saved geocoder output
+from an earlier ordering of the roster had been joined back by row number. The geocoding was
+repeated, the saved output is now checked against the addresses before it is used, every tract
+is required to lie in the state of its address, and the stored-coordinate fallback was removed
+because those coordinates were themselves misassigned. A ZIP+4 code that had lost its leading
+zero is now padded before use, and Connecticut tracts are converted to the planning-region
+codes CDC SVI 2022 uses.
+
+The reconstruction recovered CDC SVI for 198 of 200 PE clinicians and 200 of 200 controls, across
+318 distinct census tracts and 36 ZIP-level values. Two PE observations remained without a
+validated value. These were retained as missing rather than assigned a simulated or inferred value. Every
 observation records its linkage method in the variable `SVI_geocode_via`, so that geographic
 precision can be modeled, adjusted for, or used as an exclusion criterion rather than assumed
 uniform.
 
-The 31 control addresses that required the ZCTA fallback could not be placed by the Census
+The 36 addresses that required the ZCTA fallback could not be placed by the Census
 geocoder because its TIGER address ranges do not cover them. This is a limitation of the
 reference geography rather than a formatting problem, and repeated retries do not resolve it.
 
@@ -243,10 +251,9 @@ value. These were not imputed for the purpose of achieving complete covariate co
 the residue is balanced across arms, it does not reintroduce exposure-dependent missingness; a
 complete-case model loses three pairs.
 
-**Geographic precision remains asymmetric across arms even though missingness no longer is.**
-Thirty-one controls and one PE clinician carry the coarser ZCTA-level value, whereas nineteen PE
-clinicians and no controls carry a value derived from a stored coordinate. Restricting to
-address-level tract linkage leaves 177 PE and 166 control clinicians and **154 matched pairs in
+**Geographic precision is recorded for every clinician.**
+Twenty controls and sixteen PE clinicians carry the coarser ZCTA-level value. Restricting to
+address-level tract linkage leaves 182 PE and 180 control clinicians and **165 matched pairs in
 which both members are address-level**. This asymmetry is measured rather than removed, and is the
 reason the linkage method ships as an analytic variable.
 
@@ -347,7 +354,7 @@ the normalized practice line rather than the clinician as the clustering unit, 3
 than 400.
 
 **Sensitivity analysis 4: geographic precision.** The analysis will be repeated restricted to the
-195 pairs in which both members carry an address-level tract linkage, and separately with the
+165 pairs in which both members carry an address-level tract linkage, and separately with the
 linkage method entered as a precision indicator.
 
 **Sensitivity analysis 5: covariate omission.** The primary estimand will be reported without the
