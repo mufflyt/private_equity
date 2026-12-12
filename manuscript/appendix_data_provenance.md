@@ -152,6 +152,7 @@ replacement value.
 | 3 | Census tract identifier | Link to CDC/ATSDR SVI 2022 state files, field `RPL_THEMES` | CDC SVI percentile | Primary reconstruction |
 | 4a | Address not placed at step 2 | Retry single-address endpoint with suite designator stripped | Census tract identifier | First fallback |
 | 4b | Address still not placed | Retry against the 2020 address ranges (`benchmark=Public_AR_Census2020`), same 2020 tracts | Census tract identifier | Second fallback |
+| 4b2 | Address not placed by the Census geocoder | ArcGIS World geocoder; accepted only for a rooftop or street-interpolation match with score 90 or more, the same state and the same house number; tract then read from the Census Bureau for that point | Census tract identifier | Third fallback |
 | 4c | Address unresolvable by the geocoder | Area-weighted mean over tracts intersecting the ZCTA, from the Census 2020 ZCTA-to-tract relationship file | ZIP-approximate SVI | Third fallback |
 | 5 | Reconstructed SVI | Range check; CDC's −999 unavailable code mapped to missing | Validated SVI field | Analytic covariate |
 | 6 | Original SVI, retained unmodified | Compare original with reconstructed values | Audit metrics | Validation only |
@@ -165,7 +166,8 @@ boundaries, so geocoding against another vintage would link to the wrong geograp
 |---|---:|---:|---:|---|
 | Address, batch geocoder | 179 | 174 | 353 | Census tract |
 | Address, retry with suite designator stripped | 3 | 6 | 9 | Census tract |
-| ZCTA area-weighted mean | 16 | 20 | 36 | ZIP approximation |
+| Address, ArcGIS rooftop match | 14 | 16 | 30 | Census tract |
+| ZCTA area-weighted mean | 2 | 4 | 6 | ZIP approximation |
 | Unresolved | 2 | 0 | 2 | — |
 | **Total** | **200** | **200** | **400** | |
 
@@ -179,13 +181,15 @@ zero is now padded before use, and Connecticut tracts are converted to the plann
 codes CDC SVI 2022 uses.
 
 The reconstruction recovered CDC SVI for 198 of 200 PE clinicians and 200 of 200 controls, across
-318 distinct census tracts and 36 ZIP-level values. Two PE observations remained without a
+343 distinct census tracts and 6 ZIP-level values. Of the 37 addresses the Census geocoder
+could not place, a second geocoder matched 30 at rooftop precision; the other 7 returned only a
+ZIP centroid (4) or a street-name or place match (3) and were not assigned a tract. Two PE observations remained without a
 validated value. These were retained as missing rather than assigned a simulated or inferred value. Every
 observation records its linkage method in the variable `SVI_geocode_via`, so that geographic
 precision can be modeled, adjusted for, or used as an exclusion criterion rather than assumed
 uniform.
 
-The 36 addresses that required the ZCTA fallback could not be placed by the Census
+The 6 addresses that required the ZCTA fallback could not be placed by the Census
 geocoder because its TIGER address ranges do not cover them. This is a limitation of the
 reference geography rather than a formatting problem, and repeated retries do not resolve it.
 
@@ -252,8 +256,8 @@ the residue is balanced across arms, it does not reintroduce exposure-dependent 
 complete-case model loses three pairs.
 
 **Geographic precision is recorded for every clinician.**
-Twenty controls and sixteen PE clinicians carry the coarser ZCTA-level value. Restricting to
-address-level tract linkage leaves 182 PE and 180 control clinicians and **165 matched pairs in
+Four controls and two PE clinicians carry the coarser ZCTA-level value. Restricting to
+address-level tract linkage leaves 196 PE and 196 control clinicians and **192 matched pairs in
 which both members are address-level**. This asymmetry is measured rather than removed, and is the
 reason the linkage method ships as an analytic variable.
 
@@ -354,7 +358,7 @@ the normalized practice line rather than the clinician as the clustering unit, 3
 than 400.
 
 **Sensitivity analysis 4: geographic precision.** The analysis will be repeated restricted to the
-165 pairs in which both members carry an address-level tract linkage, and separately with the
+192 pairs in which both members carry an address-level tract linkage, and separately with the
 linkage method entered as a precision indicator.
 
 **Sensitivity analysis 5: covariate omission.** The primary estimand will be reported without the

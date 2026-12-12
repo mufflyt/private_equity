@@ -299,6 +299,7 @@ table1_frame <- function(roster, db, org, cov) {
     org_local     = num(dac_local_clinicians),
     staff         = num(Max_Staff_Count),
     churn         = 100 * num(Mean_Annual_Churn),   # rescaled: the table prints one decimal
+    pe_nearby     = num(PE_Concentration_15mi),
     svi           = 100 * num(CDC_SVI_real),
     tract_private   = num(Tract_Pct_Female_Private),
     tract_medicaid  = num(Tract_Pct_Female_Medicaid),
@@ -353,6 +354,7 @@ table1_labels <- function() c(
   org_local = "Clinicians at the sampled office",
   staff = "Peak OB/GYN staff at address, 2013-2024",
   churn = "Mean annual clinician churn at address, %",
+  pe_nearby = "Other PE-roster clinicians practising within 15 miles",
   svi = "CDC Social Vulnerability Index, tract percentile (0-100)",
   tract_private = "Tract women with private insurance, %",
   tract_medicaid = "Tract women with Medicaid, %",

@@ -53,6 +53,7 @@ SVI_YEAR   <- "2022"
 
 dir.create(WORK, showWarnings = FALSE, recursive = TRUE)
 source(file.path(ROOT, "R", "pe_helpers.R"))
+source(file.path(ROOT, "R", "geocode_sources.R"))  # arcgis_geocode(), census_tract_at()
 source(file.path(ROOT, "R", "geocode_checks.R"))   # zip5(), check_geocode_echo(), check_tract_state()
 
 sheet <- read.csv(SHEET, colClasses = "character", check.names = FALSE)
@@ -142,6 +143,16 @@ message(sprintf("  batch pass matched: %d/%d; usable tract FIPS: %d",
 
 geo$method <- ifelse(is.na(geo$tract_fips), NA_character_, "address (batch)")
 
+# The coordinate each address was placed at, and how precisely. The batch output carries
+# "lon,lat" for a match (interpolated along the TIGER street segment). Kept for distance
+# calculations; written to a gitignored file at the end, never to the roster.
+xy <- strsplit(ifelse(is.na(geo$tract_fips), ",", geo[[6]]), ",")
+geo$lon <- suppressWarnings(as.numeric(vapply(xy, `[`, "", 1)))
+geo$lat <- suppressWarnings(as.numeric(vapply(xy, `[`, "", 2)))
+geo$coord_source <- ifelse(is.na(geo$lat), NA_character_, "Census batch geocoder")
+geo$precision    <- ifelse(is.na(geo$lat), "none", "street interpolation")
+geo$score <- NA_real_; geo$matched_state <- NA_character_; geo$matched_address <- NA_character_
+
 # ---------------------------------------------------------------- 1b. second pass
 #
 # The batch endpoint fails on a minority of addresses, usually because of a suite designator
@@ -160,11 +171,13 @@ geo_url <- function(street, city, state, zip, benchmark = "Public_AR_Current", v
           state, zip, benchmark, vintage)
 }
 
-pull_geoid <- function(url) {
+# The tract and the matched coordinate from a single-address reply; all NA when unplaced.
+pull_match <- function(url) {
   txt <- tryCatch(paste(readLines(url, warn = FALSE), collapse = ""), error = function(e) "")
   m <- regmatches(txt, regexpr('"GEOID":"[0-9]{11}"', txt))
-  if (!length(m)) return(NA_character_)
-  sub('"GEOID":"([0-9]{11})"', "\\1", m)
+  if (!length(m)) return(list(geoid = NA_character_, lon = NA_real_, lat = NA_real_))
+  num <- function(k) as.numeric(sub(sprintf('.*"coordinates":\\{[^}]*"%s":(-?[0-9.]+).*', k), "\\1", txt))
+  list(geoid = sub('"GEOID":"([0-9]{11})"', "\\1", m), lon = num("x"), lat = num("y"))
 }
 
 # There is no stored-coordinate fallback. One existed; it read Latitude/Longitude from the
@@ -176,14 +189,46 @@ todo <- which(is.na(geo$tract_fips))
 if (length(todo)) {
   message(sprintf("  second pass on %d unplaced addresses...", length(todo)))
   for (i in todo) {
-    g <- pull_geoid(geo_url(strip_suite(addr$street[i]), addr$city[i], addr$state[i], addr$zip[i]))
+    g <- pull_match(geo_url(strip_suite(addr$street[i]), addr$city[i], addr$state[i], addr$zip[i]))
     # The 2020 address ranges still hold some streets the current ranges dropped; the tract
     # geography (2020) is the same either way.
-    if (is.na(g)) g <- pull_geoid(geo_url(strip_suite(addr$street[i]), addr$city[i], addr$state[i],
-                                          addr$zip[i], "Public_AR_Census2020", "Census2020_Census2020"))
-    if (!is.na(g)) { geo$tract_fips[i] <- g; geo$method[i] <- "address (retry, suite stripped)" }
+    if (is.na(g$geoid)) g <- pull_match(geo_url(strip_suite(addr$street[i]), addr$city[i], addr$state[i],
+                                                addr$zip[i], "Public_AR_Census2020", "Census2020_Census2020"))
+    if (!is.na(g$geoid)) {
+      geo$tract_fips[i] <- g$geoid; geo$method[i] <- "address (retry, suite stripped)"
+      geo$lon[i] <- g$lon; geo$lat[i] <- g$lat
+      geo$coord_source[i] <- "Census single-address geocoder"; geo$precision[i] <- "street interpolation"
+    }
   }
   message(sprintf("  after second pass: %d/%d placed", sum(!is.na(geo$tract_fips)), nrow(geo)))
+}
+
+# ---------------------------------------------------------------- 1c. third pass, ArcGIS
+#
+# The Census address ranges do not cover every address (hospital campuses, newer streets). The
+# ArcGIS World geocoder is asked for what is left. Its answer assigns a tract only when it is a
+# match to the address itself: rooftop or street interpolation, score of 90 or more, in the
+# same state, with the same house number (geocode_address_level()). The tract is then read
+# from the Census Bureau for that point, on the same 2020 boundaries. A ZIP or city centroid,
+# a street-name match or a named place is recorded with its precision and assigns nothing:
+# accurate missingness is preferred to false precision.
+todo <- which(is.na(geo$tract_fips))
+if (length(todo)) {
+  message(sprintf("  third pass (ArcGIS) on %d unplaced addresses...", length(todo)))
+  for (i in todo) {
+    a <- arcgis_geocode(addr$street[i], addr$city[i], addr$state[i], addr$zip[i])
+    if (is.na(a$lat)) next
+    geo$lon[i] <- a$lon; geo$lat[i] <- a$lat; geo$coord_source[i] <- "ArcGIS World geocoder"
+    geo$precision[i] <- geocode_precision(a$addr_type); geo$score[i] <- a$score
+    geo$matched_state[i] <- a$state; geo$matched_address[i] <- a$match_addr
+    if (geocode_address_level(geo$precision[i], a$score, addr$state[i], a$state,
+                              house_number(addr$street[i]), house_number(a$match_addr))) {
+      g <- census_tract_at(a$lon, a$lat)
+      if (!is.na(g)) { geo$tract_fips[i] <- g
+                       geo$method[i] <- sprintf("address (ArcGIS, %s)", geo$precision[i]) }
+    }
+  }
+  message(sprintf("  after third pass: %d/%d placed", sum(!is.na(geo$tract_fips)), nrow(geo)))
   print(table(geo$method, useNA = "ifany"))
 }
 
@@ -312,5 +357,16 @@ message(sprintf("\nComplete pairs (both members have real SVI): %d of %d",
                 pairs_both, length(unique(sheet[["Matched Pair ID"]]))))
 
 write.csv(sheet, SHEET, row.names = FALSE, na = "")
+
+# Coordinates, with their source and precision, for every clinician. Gitignored: clinician
+# identifiers with coordinates do not enter the repository. address_level marks a coordinate
+# that placed a tract and may enter a distance; a centroid is kept for sensitivity use only.
+coords <- data.frame(NPI = sheet$NPI[match(geo$id, seq_len(nrow(sheet)))], lat = geo$lat, lon = geo$lon,
+                     source = geo$coord_source, precision = geo$precision, score = geo$score,
+                     state = addr$state, matched_state = geo$matched_state,
+                     matched_address = geo$matched_address,
+                     address_level = !is.na(geo$tract_fips), stringsAsFactors = FALSE)
+write.csv(coords, file.path(ROOT, "data", "covariates", "fielded_coordinates.csv"), row.names = FALSE, na = "")
+message("\nCoordinates by source and precision:"); print(table(coords$source, coords$precision, useNA = "ifany"))
 message(sprintf("\nWrote %s (CDC_SVI left untouched; new columns CDC_SVI_real, SVI_tract_fips, SVI_source).",
                 basename(SHEET)))

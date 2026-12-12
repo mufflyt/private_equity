@@ -197,9 +197,9 @@ reported step (`apply_call_exclusions()`), and exposure timing reads acquisition
 `pe_obgyn_providers_active.csv` with a flagged platform-level fill.
 
 The blocking subset is listed in [`tests/BLOCKING`](tests/BLOCKING) with promotion as a one-line
-edit. CI runs the data-independent subset (1310 expectations passed across 32 files on
+edit. CI runs the data-independent subset (1332 expectations passed across 32 files on
 2026-12-12) because most cohort CSVs are gitignored; the full set runs locally through
-`hooks/pre-commit` (1986 passed, 0 failed, 32 skipped across 49 files on 2026-12-12).
+`hooks/pre-commit` (2008 passed, 0 failed, 32 skipped across 49 files on 2026-12-12).
 
 ### Six frozen contracts
 
@@ -540,14 +540,18 @@ state from the clinician's address: a saved geocoder output from an earlier orde
 roster had been joined back by row number. The linkage was rebuilt. The script now checks the
 saved output against the addresses, requires every tract to lie in its address's state, no
 longer falls back to stored coordinates (which were also misassigned), pads ZIP+4 codes that
-lost a leading zero, and converts Connecticut tracts to planning regions. Current result:
-**362 of 400** addresses placed in a tract (353 batch, 9 retry), 36 given the ZIP-level mean,
-2 unresolved.
+lost a leading zero, and converts Connecticut tracts to planning regions. Addresses the Census
+geocoder cannot place go to a second geocoder (ArcGIS), whose answer assigns a tract only when
+it matched the address itself: rooftop or street-level, score 90 or more, same state, same
+house number. Current result: **393 of 400** addresses placed in a tract (354 Census batch,
+9 Census retry, 30 ArcGIS rooftop); 7 not placed (4 ZIP centroids, 3 street-name or place
+matches), of which 5 take the ZIP-level mean and 2 are unresolved. Detail in
+[`docs/APPENDIX_GEOGRAPHIC_CERTIFICATION.md`](docs/APPENDIX_GEOGRAPHIC_CERTIFICATION.md).
 
 Result: real SVI for **398 of 400**, and the two gaps are both PE (Fisher *P* = 0.50). 198 of
 200 pairs are complete. The standardized mean difference between arms is −0.15. KS against
-Uniform(0,1) returns p = 0.03, where the simulated column it replaces returned p < 0.001
-against Uniform and 0.985 against Normal. The 37 clinicians without a tract have no tract-level
+Uniform(0,1) returns p = 0.10, where the simulated column it replaces returned p < 0.001
+against Uniform and 0.985 against Normal. The 7 clinicians without a tract have no tract-level
 insurance, county or rural-urban values. Both gates now pass on
 it, and `gate_family()` still correctly rejects the simulated column.
 

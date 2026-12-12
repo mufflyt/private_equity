@@ -148,3 +148,8 @@ reason given in the 2026-12-11 entry above. The other two sources match their re
 The roster digest in that row was refreshed to
 9161d6cffe11854672b171a6b9deb9b19404b517820c80a65904ada60b3de7aa. figure3.png was NOT regenerated
 and its counts are unchanged. The open item above still stands.
+
+Later the same day the roster changed once more (30 tracts recovered by a second geocoder, and
+`PE_Concentration_15mi` recomputed): the same thirteen linkage columns plus that one, same rows,
+NPIs, order and columns, none entering the figure. The digest was refreshed to
+2755af6769e2e8655f4cf043a4081d6b8423a116947c6ff87732d2be4de08815.

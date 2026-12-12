@@ -1,7 +1,7 @@
 # ruca_tract.csv provenance
 
 Slim extract of the USDA Economic Research Service (ERS) 2020 Rural-Urban Commuting Area (RUCA)
-codes for census tracts, restricted to the 318 distinct 2020 census tracts of the 363 roster
+codes for census tracts, restricted to the 343 distinct 2020 census tracts of the 393 roster
 clinicians in `pe_obgyn_final_calling_sheet_200_dedup.csv` (`SVI_tract_fips`).
 
 | Field | Value |
@@ -20,9 +20,10 @@ clinicians in `pe_obgyn_final_calling_sheet_200_dedup.csv` (`SVI_tract_fips`).
 `SVI_tract_fips` is produced by `build_svi_covariate.R` with the Census batch geocoder at
 `vintage=Census2020_Current` (2020 tract boundaries; SVI 2022 is published on them). The ERS file
 keys tracts both as `TractFIPS20` (2020 vintage) and `TractFIPS23`; the join uses `TractFIPS20`.
-Thirty-seven roster clinicians have no tract (their address could not be placed) and so no
-RUCA code, which the plan's `ruca_missing_rule` treats as missing.
-All 318 roster tracts match `TractFIPS20` exactly (fewer would match `TractFIPS23`, the
+Seven roster clinicians have no tract (no geocoder matched their address itself) and so no
+RUCA code, which the plan's `ruca_missing_rule` treats as missing. Rebuild the extract with
+`build_ruca_extract.R` whenever the roster's tracts change.
+All 343 roster tracts match `TractFIPS20` exactly (fewer would match `TractFIPS23`, the
 difference being Connecticut's planning-region GEOIDs), so the vintages agree.
 
 ## Columns

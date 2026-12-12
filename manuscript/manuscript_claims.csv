@@ -5,15 +5,15 @@ MC003,manuscript_cite.md,States represented,26,across 26 states,verified,pe_obgy
 MC004,manuscript_cite.md,Matched pool size,459,matched pool of 459 pairs,verified,build_matched_control_group_psm.R,2026-08-24,The pool the fielded 200 were drawn from.
 MC005,manuscript_cite.md,SVI recovered PE clinicians,198,198 of 200 PE clinicians,verified,build_svi_covariate.R,2026-12-12,Was 197 before the 2026-12-12 tract correction.
 MC006,manuscript_cite.md,SVI recovered control clinicians,200,200 of 200 controls,verified,build_svi_covariate.R,2026-12-12,Was 198 before the 2026-12-12 tract correction.
-MC007,manuscript_cite.md,Census tracts,318,(318 distinct tracts),verified,build_svi_covariate.R,2026-12-12,Was 319 before the 2026-12-12 tract correction.
+MC007,manuscript_cite.md,Census tracts,343,(343 distinct tracts),verified,build_svi_covariate.R,2026-12-12,Was 319 before the 2026-12-12 tract correction and 318 before the ArcGIS recovery pass.
 MC008,manuscript_cite.md,Clustering units (practice lines),387,(387 units rather than 400),verified,build_phone_cluster_vars.R,2026-08-24,Was 385 before the audit; corrected.
-MC009,manuscript_cite.md,Pairs with address-level SVI linkage,165,the 165 pairs in which both members,verified,build_svi_covariate.R,2026-12-12,Was 195 before the 2026-12-12 tract correction; ZIP-level rows are not address-level.
+MC009,manuscript_cite.md,Pairs with address-level SVI linkage,192,the 192 pairs in which both members,verified,build_svi_covariate.R,2026-12-12,Was 195 before the 2026-12-12 tract correction (ZIP-level rows miscounted) and 165 before the ArcGIS recovery pass.
 MC010,manuscript_cite.md,Phone numbers matching 2+ sources,69.0%,69.0% matched across two or more sources,verified,cross_reference_phones.py,2026-08-24,Was 73.3% before the audit; corrected.
 MC011,manuscript_cite.md,Abstract PE Medicaid obtainment,PLACEHOLDER,[41.0],unresolved,NONE - SAP.lock analysis not yet run,2026-08-24,MUST stay bracketed. The identical value rendered without brackets became SIMULATED_figure1_obtainment.png.
 MC012,manuscript_cite.md,Abstract independent Medicaid obtainment,PLACEHOLDER,[72.5],unresolved,NONE - SAP.lock analysis not yet run,2026-08-24,MUST stay bracketed.
 MC013,appendix_data_provenance.md,States represented,26,26,verified,pe_obgyn_final_calling_sheet_200_dedup.csv,2026-08-24,Must agree with MC003; the audit found them disagreeing.
 MC014,appendix_data_provenance.md,Clustering units,387,387,verified,build_phone_cluster_vars.R,2026-08-24,Must agree with MC008.
-MC015,appendix_data_provenance.md,Pairs with address-level linkage,165,165,verified,build_svi_covariate.R,2026-12-12,Must agree with MC009.
+MC015,appendix_data_provenance.md,Pairs with address-level linkage,192,192,verified,build_svi_covariate.R,2026-12-12,Must agree with MC009.
 MC016,strobe_diagram.R,Initial scraped roster,1537,1537,verified,parse_scraped_directories.py,2026-08-24,
 MC017,strobe_diagram.R,Unique NPI verified,1279,1279,verified,match_all_providers.py,2026-08-24,
 MC018,strobe_diagram.R,Geographically matched clinicians,918,918,verified,build_matched_control_group_psm.R,2026-08-24,Was 544 and in pair units; the figure had switched units mid-flow.

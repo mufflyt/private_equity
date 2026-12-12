@@ -183,10 +183,16 @@ test_that("the covariate block is complete on the fielded cohort", {
   # defect here would fail for the right reason and mislead for the wrong one.
   block <- c("SIMULATED_CDC_SVI", "Medicaid_Fee_Index", "PE_Concentration_15mi",
              "HQ_Distance_Miles")
-  for (v in block) {
+  # CONTRACT CHANGED 2026-12-12. PE_Concentration_15mi was complete because it was computed
+  # from coordinates that belonged to other clinicians. Recomputed from address-level
+  # coordinates it is missing for the 7 clinicians who have none (3 PE, 4 control): accurate
+  # missingness rather than a count from a centroid. It must not grow, and the gate below still
+  # requires that it not depend on exposure.
+  for (v in setdiff(block, "PE_Concentration_15mi")) {
     expect_false(any(is.na(sheet[[v]])),
                  info = sprintf("%s has gone missing on the fielded sheet", v))
   }
+  expect_equal(sum(is.na(sheet$PE_Concentration_15mi)), 7L)
   out <- gate_missingness(sheet, block)
   expect_false(any(out$dependent))
 })
