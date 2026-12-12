@@ -197,9 +197,9 @@ reported step (`apply_call_exclusions()`), and exposure timing reads acquisition
 `pe_obgyn_providers_active.csv` with a flagged platform-level fill.
 
 The blocking subset is listed in [`tests/BLOCKING`](tests/BLOCKING) with promotion as a one-line
-edit. CI runs the data-independent subset (1147 expectations passed across 28 files on
-2026-12-11) because most cohort CSVs are gitignored; the full set runs locally through
-`hooks/pre-commit` (1823 passed, 0 failed, 32 skipped across 45 files on 2026-12-11).
+edit. CI runs the data-independent subset (1185 expectations passed across 30 files on
+2026-12-12) because most cohort CSVs are gitignored; the full set runs locally through
+`hooks/pre-commit` (1861 passed, 0 failed, 32 skipped across 47 files on 2026-12-12).
 
 ### Six frozen contracts
 
@@ -330,6 +330,17 @@ into `figures/` using the `mysterycall` package's Green Journal styling.
 `make_readme_figures.py` builds design figures 1-3 above (needs `matplotlib`);
 `make_contract_figures.py` builds figures 4-5 as stdlib-only SVG. `manuscript/` holds the
 pandoc-sourced manuscript; see `manuscript/README.md`.
+
+`make_table1.R` builds Table 1, physician characteristics by ownership, from the functions in
+`R/table1.R`. It reads no outcome data. It writes two Word tables, which are gitignored and
+rebuilt on demand: `manuscript/table1_fielded.docx` (all 400 fielded clinicians) and
+`manuscript/table1_analytic.docx` (the plan's analytic population, the 156 pairs in which both
+clinicians are eligible). The unit is the clinician. Continuous rows are medians with the 25th
+and 75th percentiles, and any row with missing values states how many clinicians it rests on.
+The P values are independent-samples tests on matched pairs, are descriptive, and are not part
+of the frozen plan's hypothesis tests. The external variables (age, Medicare billing and
+prescribing, hospital affiliations, industry payments and others) are gathered once by
+`build_table1_covariates.R`, which needs the external data drive.
 
 ## Data sources
 

@@ -909,3 +909,65 @@ gate_outcome_inputs <- function(df) {
                                       nrow(df), sum(!excluded)))
   invisible(list(excluded = sum(excluded), included = sum(!excluded), excluded_by = by))
 }
+
+# ---------------------------------------------------------------------------- medicaid guard
+
+# `medicaid_status` is NOT the payer arm. The arm is the one a call was placed under (the
+# physician_name dropdown code); `medicaid_status` is what the office answered when asked, an
+# outcome measured after the exposure. Substituting one for the other conditions the interaction
+# on its own outcome and does not error.
+#
+# Expects `df$medicaid` (1 = Medicaid arm, 0 = commercial) and `df$record_id`. Renames
+# `medicaid_status` to `reported_accepts_medicaid` and fails on a Medicaid-arm record answering
+# option 3 ("NA as this was a Blue Cross/Blue Shield call").
+#
+# Rescued from the never-landed redcap_to_analytic.R. Not called by any pipeline script yet:
+# build_study_database_from_redcap.R names the arm `payer`, so wiring it in needs that mapping.
+guard_medicaid_status <- function(df) {
+  if ("medicaid_status" %in% names(df)) {
+    df$reported_accepts_medicaid <- df$medicaid_status
+    df$medicaid_status <- NULL
+  }
+  if (!"medicaid" %in% names(df)) {
+    gate_fail("medicaid guard", "No `medicaid` arm column; it must be derived from the ",
+              "dropdown code before this guard can run.")
+  }
+  if ("medicaid_status" %in% names(df)) {
+    gate_fail("medicaid guard",
+              "`medicaid_status` is still in the frame alongside `medicaid`.\n",
+              "  It is an outcome (what the office said), not the assigned arm. It travels as\n",
+              "  `reported_accepts_medicaid` so that no model can pick it up by mistake.")
+  }
+
+  rs <- suppressWarnings(as.integer(df$reported_accepts_medicaid))
+  # Option 3 asserts the call was commercial. Where it lands on a Medicaid-arm call, one
+  # of the two is wrong and the record's arm is not trustworthy.
+  contradictory <- which(rs == 3L & df$medicaid == 1L)
+  # The mirror: a substantive Medicaid answer (1 = accepts, 2 = does not) recorded on a
+  # commercial call, where the question was not asked.
+  misplaced <- which(rs %in% c(1L, 2L) & df$medicaid == 0L)
+
+  if (length(contradictory)) {
+    gate_fail("medicaid guard",
+              sprintf("%d record(s) are on the Medicaid arm but answer medicaid_status = 3 ", length(contradictory)),
+              "(\"NA as this was a Blue Cross/Blue Shield call\").\n  record_id: ",
+              paste(utils::head(df$record_id[contradictory], 15), collapse = ", "),
+              "\n\n  The dropdown code and the caller's own answer disagree about which arm this\n",
+              "  call was. Resolve in REDCap; do not pick one here.")
+  }
+  if (length(misplaced)) {
+    message(sprintf("  [warn] medicaid guard        %d commercial-arm record(s) carry a substantive ",
+                    length(misplaced)),
+            "medicaid_status answer;\n                              the question is not asked on that arm. record_id: ",
+            paste(utils::head(df$record_id[misplaced], 10), collapse = ", "))
+  }
+
+  # Print the 2x2 so that a substitution is visible rather than merely prevented: the arm
+  # column is 400/400 by design, the reported column never is.
+  tab <- table(arm = ifelse(df$medicaid == 1L, "Medicaid arm", "Commercial arm"),
+               reported = ifelse(is.na(rs), "(blank)", as.character(rs)))
+  message("  [info] medicaid guard        arm (design) x medicaid_status (outcome):")
+  print(tab)
+  gate_pass("medicaid guard", "arm derived from the dropdown code; outcome renamed")
+  df
+}

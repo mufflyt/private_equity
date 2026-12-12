@@ -118,3 +118,7 @@ outputs/
 rehearsal/output/
 !data/covariates/ruca_tract.csv
 !docs/evidence/SYNTHETIC_sensitivity_evidence.csv
+
+# Generated Table 1 Word files (make_table1.R). Not versioned: they are rebuilt on demand, carry
+# the local username in their document properties, and summarise licensed sources.
+manuscript/table1_*.docx

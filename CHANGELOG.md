@@ -3,6 +3,35 @@
 All notable changes to this project. Dates are absolute. This is a research repo,
 so entries are grouped by date rather than semantic version.
 
+## 2026-12-12
+
+Pull request #54. Baseline description only; no outcome model has been run and `SAP.lock` is
+unchanged.
+
+### Added
+
+- **Table 1 of physician characteristics, private equity vs. private practice.** `R/table1.R`
+  holds one gathering function per external source, the frame builder and the table builder;
+  `build_table1_covariates.R` gathers (needs the external drive) and `make_table1.R` writes
+  `manuscript/table1_fielded.docx` (400 clinicians, 200 per arm) and
+  `manuscript/table1_analytic.docx` (312 clinicians, 156 per arm). The analytic table is
+  refused unless its pair count equals `analytic_population_n_pairs` in `SAP.lock`. The Word
+  files are gitignored: they are rebuilt on demand, carry the local username in their document
+  properties and summarise licensed sources.
+- **`guard_medicaid_status()`** in `R/analysis_gates.R` and **`recompute_fielded_churn.R`**,
+  both recovered from a dropped stash. The guard is not yet called by any pipeline.
+- **`test-medicaid-guard.R` and `test-table1-gather.R` are blocking** and run in CI, which now
+  runs 30 files.
+
+### Known limits
+
+- Table 1 P values are independent-samples tests on matched pairs and are descriptive.
+- Age is missing for 10 private-equity clinicians; address staffing and churn are missing for
+  76 private-equity and 119 private-practice clinicians. Each affected row states its count.
+- For this table one certified nurse midwife is counted as DO and four unrecorded credentials
+  as MD. All five are ineligible, so only the fielded table is affected.
+- The Medicaid roster row rests on rosters from a few states.
+
 ## 2026-12-11
 
 Pull requests #42 to #49 and the freeze of the statistical analysis plan. The December amendments
