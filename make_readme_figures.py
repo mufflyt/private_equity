@@ -1,7 +1,8 @@
 """Build the three README figures from the committed fielded-sample artifact.
 
 Usage:  python make_readme_figures.py
-Writes: figures/fig_readme_{sampling_funnel,fielded_geography,covariate_balance}.png
+Writes: figures/fig_readme_{sampling_funnel,fielded_geography}.png and figures 6 to 7
+        (figure 3, covariate balance, is built by make_balance_figure.R)
 
 Every number plotted here is read from pe_obgyn_final_calling_sheet_200_dedup.csv or
 from row counts of the committed pipeline artifacts. Nothing is simulated.
@@ -79,58 +80,8 @@ ax.tick_params(axis="x", length=0)
 fig.savefig(OUT + "/fig_readme_fielded_geography.png", dpi=200); plt.close(fig)
 
 # ───────────────────────── 3. covariate balance ─────────────────────────
-# CDC_SVI is deliberately ABSENT. The values carried in this artifact are the simulated
-# draws documented in Appendix S2 / R/analysis_gates.R (gate_provenance); the real measure
-# (CDC_SVI_real) exists for only 153 of the 400 fielded clinicians. Plotting the simulated
-# column as though it were measured is the exact defect this repository's gates exist to stop.
-COVS = [("Medicaid_Fee_Index","Medicaid-to-Medicare fee index"),
-        ("PE_Concentration_15mi","PE clinic density within 15 mi"),
-        ("HQ_Distance_Miles","Distance to platform HQ"),
-        ("Tract_Pct_Female_Private","Tract % female, private ins."),
-        ("Tract_Pct_Female_Medicaid","Tract % female, Medicaid"),
-        ("Tract_Pct_Female_Medicare","Tract % female, Medicare"),
-        ("Tract_Pct_Female_Uninsured","Tract % female, uninsured"),
-        ("County_OBGYN_Count","County OB/GYN count"),
-        ("County_Medicare_Enrollment","County Medicare enrollment"),
-        ("County_Medicaid_Enrollment","County Medicaid enrollment")]
-def arm(col, a):
-    out = []
-    for r in rows:
-        if r["PE_or_Not"] != a: continue
-        try: out.append(float(r.get(col, "")))
-        except ValueError: pass
-    return out
-smds = []
-for col, lab in COVS:
-    a, b = arm(col, "PE"), arm(col, "Non-PE")
-    p = ((st.pstdev(a)**2 + st.pstdev(b)**2) / 2) ** 0.5
-    smds.append((lab, (st.mean(a) - st.mean(b)) / p if p else 0.0))
-smds.sort(key=lambda kv: abs(kv[1]))
-fig, ax = frame(9.2, 5.0,
-    "Covariate balance after 1:1 propensity-score matching",
-    "Committed covariates only. CDC SVI is excluded: its values here are simulated (Appendix S2).",
-    top=0.845, left=0.265, bottom=0.135)
-ys = list(range(len(smds)))
-for y, (lab, v) in zip(ys, smds):
-    over = abs(v) > 0.1
-    ax.plot([0, v], [y, y], color=CTL if over else CTL_SOFT, linewidth=2,
-            zorder=2, solid_capstyle="round")
-    ax.plot(v, y, "o", markersize=9, color=CTL if over else PE,
-            markeredgecolor=SURF, markeredgewidth=2, zorder=3)
-ax.axvline(0, color=INK3, linewidth=1, zorder=1)
-for t in (-0.1, 0.1):
-    ax.axvline(t, color="#d5d3cc", linewidth=1.2, linestyle=(0, (4, 3)), zorder=1)
-ax.set_yticks(ys); ax.set_yticklabels([l for l, _ in smds], fontsize=9.5, color=INK)
-ax.set_xlabel("Standardized mean difference  (PE − control)", fontsize=9.5)
-ax.set_xlim(-0.30, 0.30); ax.set_ylim(-0.8, len(smds) - 0.2)
-# worst value labelled to the RIGHT of its dot, inside the plot, clear of the y labels
-wlab, wval = max(smds, key=lambda kv: abs(kv[1]))
-ax.text(wval, smds.index((wlab, wval)) + 0.30, f"{wval:+.2f}", fontsize=9.5,
-        fontweight="bold", color=CTL, va="bottom", ha="center", zorder=4)
-ax.text(0.115, -0.62, "±0.10 balance threshold", fontsize=8.5, color=INK3, ha="left", va="center")
-ax.xaxis.grid(True, color=GRID, linewidth=0.8, zorder=0); ax.set_axisbelow(True)
-ax.spines["left"].set_visible(False); ax.tick_params(axis="y", length=0)
-fig.savefig(OUT + "/fig_readme_covariate_balance.png", dpi=200); plt.close(fig)
+# Built by make_balance_figure.R (R, ggplot2) since 2026-12-12, from the corrected roster and
+# without any covariate the manifest marks unreliable. It is no longer drawn here.
 
 # ───────────────────── 4. comparator status of the fielded controls ─────────────────────
 # Every count read from data/comparator/comparator_adjudication.csv, the artifact
