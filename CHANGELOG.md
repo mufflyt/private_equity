@@ -72,6 +72,19 @@ unchanged.
 - **`PE_Concentration_15mi` is marked unreliable** and its row is removed from Table 1. The
   column reproduces exactly from the coordinates that belong to other clinicians, and it counts
   duplicated roster rows.
+### Changed
+
+- **Staleness of results files is decided by content, not by modification date.** The guard in
+  `test-artifact-vintage.R` compared each `*_results.csv` date with the roster's, so a clone, a
+  branch switch or a covariate correction failed it with no input changed, and it was being
+  passed by resetting dates. `config/artifact_inputs.csv` now records the sha256 of each
+  results file and of every input it was generated from; `R/artifact_inputs.R` checks them and
+  `run_new_power_analysis.R` records them when it runs. `test-artifact-inputs.R` (blocking,
+  runs in CI) shows that a fresh copy passes, that changing only dates changes nothing, and
+  that a changed input, a hand-edited output or an unregistered results file is reported. The
+  baseline was recorded without re-running the power analysis: both results files and the
+  script were last changed together in 999bc3a, and the only change since is the two lines
+  that record inputs.
 
 ### Known limits
 

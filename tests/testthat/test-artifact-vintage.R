@@ -18,8 +18,6 @@ n_pool   <- length(unique(pool[["Matched Pair ID"]]))
 n_field  <- length(unique(sheet[["Matched Pair ID"]]))
 n_states <- length(unique(sheet$State))
 
-mtime <- function(f) if (file.exists(p(f))) file.info(p(f))$mtime else NA
-cohort_time <- mtime("pe_obgyn_final_calling_sheet_200_dedup.csv")
 
 # ---------------------------------------------------------------- BVA (3)
 
@@ -102,27 +100,23 @@ test_that("semantic: the Methods states the number of states actually fielded", 
 
 # ---------------------------------------------------------------- adversarial (4)
 
-test_that("adversarial: the stale analysis artifacts are exactly the four already known", {
-  # CONTRACT CHANGED, pinned rather than denied. These four are power and sensitivity results
-  # computed against an earlier cohort: they predate the SVI reconstruction, the taxonomy fix
-  # and the real ACS covariates, and one of them predates the fielded cohort's recovery
-  # entirely. They are genuinely stale and re-running them is a separate piece of work, so the
-  # set is named here. A FIFTH stale artifact, or a new one, fails this test.
-  # The original list named four. Enumerating the directory rather than a hand-written list
-  # found eight, including both dry-run analysis outputs -- so the check had been looking at
-  # half the problem. Dates run from 5 July to 10 August; the fielded cohort was recovered and
-  # corrected on 23-24 August.
+test_that("adversarial: every results file is the output of its recorded inputs", {
+  # CONTRACT CHANGED 2026-12-12. This compared each results file's modification date with the
+  # roster's. A clone, a branch switch or a covariate correction moves dates without changing
+  # an input, so it failed on unchanged science and was being passed by resetting dates. It is
+  # now decided by content: config/artifact_inputs.csv records the sha256 of each results file
+  # and of every input it was generated from (R/artifact_inputs.R; test-artifact-inputs.R
+  # proves the behaviour in CI). The seven names below are results computed against an earlier
+  # cohort and never regenerated; they are gitignored, exempt where they still exist, and a new
+  # unregistered results file fails. power_analysis_new_results.csv left this list: it is
+  # tracked and now registered.
+  source(p("R", "artifact_inputs.R"))
   KNOWN_STALE <- c("dry_run_analysis_results.csv", "dry_run_sap_revision_results.csv",
                    "geographic_sensitivity_results.csv", "obtainment_power_results.csv",
-                   "power_analysis_new_results.csv", "power_interaction_75_results.csv",
-                   "power_maineffect_results.csv", "simr_power_results.csv")
-  stale <- character(0)
-  for (f in list.files(root, pattern = "_results[.]csv$")) {
-    t <- mtime(f)
-    if (!is.na(t) && t < cohort_time) stale <- c(stale, basename(f))
-  }
-  expect_setequal(stale, intersect(KNOWN_STALE, stale))
-  expect_length(setdiff(stale, KNOWN_STALE), 0L)
+                   "power_interaction_75_results.csv", "power_maineffect_results.csv",
+                   "simr_power_results.csv")
+  expect_identical(artifact_problems(read_artifact_ledger(root), root, known_stale = KNOWN_STALE),
+                   character(0))
 })
 
 test_that("adversarial: no figure asserts an outcome that has not been measured", {

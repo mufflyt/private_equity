@@ -132,4 +132,6 @@ if (length(run_pairs) && file.exists(OUT_FILE)) {
   results <- results[order(match(results$Scenario, names(IRR_SCENARIOS)), results$SD, results$Pairs), ]
 }
 write.csv(results, OUT_FILE, row.names = FALSE)
+# Record what this file was generated from, so staleness is decided by content, not by date.
+source("R/artifact_inputs.R"); record_artifact_inputs(OUT_FILE, "run_new_power_analysis.R")
 cat("\nPower analysis complete.\n")
