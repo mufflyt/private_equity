@@ -6,7 +6,6 @@ source(file.path(root, "R", "table1.R"))
 testthat::skip_if_not_installed("duckdb")
 
 con <- DBI::dbConnect(duckdb::duckdb())
-withr::defer(DBI::dbDisconnect(con, shutdown = TRUE), testthat::teardown_env())
 npis <- c("1111111111", "2222222222", "3333333333")
 
 test_that("age takes Doximity birth year, then Trilliant, then years in practice + 26", {
@@ -50,3 +49,5 @@ test_that("hospitals: one row per clinician, for-profit outranks non-profit", {
   expect_equal(h$hosp_n[h$NPI == "2222222222"], 1)               # the home health row is not a hospital
   expect_equal(h$hosp_ownership[h$NPI == "2222222222"], "Non-profit")
 })
+
+DBI::dbDisconnect(con, shutdown = TRUE)
