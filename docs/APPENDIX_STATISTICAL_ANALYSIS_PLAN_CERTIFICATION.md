@@ -242,7 +242,9 @@ The file's existence on 2026-12-06, before the 2026-12-11 amendments, does not b
 - Table 1: 137 of the 400 fielded clinicians have no matching-database record, so their gender,
   years in practice and Open Payments years are Unknown.
 - Figure 3: `manuscript/strobe_diagram.R` stops on the unresolved "De-clustered (1/Office)" stage.
-- Two files the tests need are not tracked by git: `inst/frozen/geo_reference_fielded_cohort.csv`
-  and `pe_obgyn_study_database.provenance.txt`.
+- One file the tests need is kept outside git: `inst/frozen/geo_reference_fielded_cohort.csv`
+  (custody and retrieval in `inst/frozen/PROVENANCE.md`). The other file formerly listed here,
+  `pe_obgyn_study_database.provenance.txt`, has been tracked since pull request #51. See
+  `docs/APPENDIX_MYSTERYCALL_1_7_1_AND_POST_FREEZE_HOUSEKEEPING.md`.
 - `manuscript/generate_figures.R` still labels the two SIMULATED placeholder figures "No calls
   have been placed; no outcome data exists."

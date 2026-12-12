@@ -495,7 +495,8 @@ whichever sheet happens to be on disk.
 
 **The frozen coordinate reference does not cover the cohort it is named for.**
 `inst/frozen/geo_reference_fielded_cohort.csv` holds 918 NPIs — the 459-pair matched pool — and
-is treated as immutable because it is the coordinate set the 10-mile caliper actually used. It
+is treated as immutable because it is the coordinate set the 10-mile caliper actually used. The file is
+kept outside git; `inst/frozen/PROVENANCE.md` gives its checksum and how to retrieve it. It
 covers 227 of the fielded 400. The same 227 are the fielded clinicians present in
 `pe_obgyn_matched_calling_list.csv`. So 173 of the cohort being called are not in the matched
 pool the frozen reference documents, and their caliper provenance is not established by it.
@@ -706,6 +707,7 @@ gender inference. Paths are hardcoded — adjust for your machine.
 | [S3](manuscript/appendix_comparator_validation.md) | Comparator validation against Medicare enrollment records |
 | [S4](manuscript/appendix_analytic_provenance.md) | Analytic output provenance and model diagnostics |
 | [Certification](docs/APPENDIX_STATISTICAL_ANALYSIS_PLAN_CERTIFICATION.md) | Certification of the statistical analysis plan: amendments, chronology, SYNTHETIC rehearsal evidence, roster quantities, open items |
+| [mysterycall 1.7.1 and housekeeping](docs/APPENDIX_MYSTERYCALL_1_7_1_AND_POST_FREEZE_HOUSEKEEPING.md) | Power curve identical under mysterycall 1.7.0 and 1.7.1; the provenance sidecar is tracked; the frozen geographic reference is recovered and kept outside git |
 
 ## Changelog
 
