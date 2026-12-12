@@ -47,7 +47,7 @@ flowchart LR
 
 ## Figures
 
-Figures 1 to 3 and 6 to 7 are rebuilt from committed artifacts by `make_readme_figures.py`; figures 4 and 5 by `make_contract_figures.py`. No simulated
+Figures 1, 2, 6 and 7 are rebuilt from committed artifacts by `make_readme_figures.py`, figure 3 by `make_balance_figure.R`; figures 4 and 5 by `make_contract_figures.py`. No simulated
 column is plotted anywhere in them, and no figure hard-codes a number it displays: every value is counted from the repository at build time. `test-readme-figures.R`
 requires every figure the README references to exist and to be no older than the artifact it is drawn from.
 
@@ -61,7 +61,7 @@ requires every figure the README references to exist and to be no older than the
 
 ### 3. Covariate balance after matching
 ![Covariate balance](figures/fig_readme_covariate_balance.png)
-*Figure 3: Standardized mean differences on the committed covariates. County- and platform-level covariates balance well; the four census-tract payer-mix measures exceed ±0.10, which is what the pair random effect and the frozen covariate set are there to absorb. CDC SVI is **excluded from this figure** — see [Known issues](#known-issues).*
+*Figure 3: Standardized mean differences between the 200 private equity and 200 private practice clinicians, from `make_balance_figure.R`; the numbers behind it are in [`figures/fig_readme_covariate_balance.md`](figures/fig_readme_covariate_balance.md). County measures and the state fee index are balanced. Five measures fall outside ±0.10: tract women with Medicare (−0.22), with Medicaid (−0.19) and with private insurance (0.15), the CDC Social Vulnerability Index (−0.15) and nearby private equity clinicians (−0.11). Matching used credential, gender, years in practice and Open Payments years only, so these were not balanced by design; the pair random effect and `svi_z` are what the frozen models use for them. `HQ_Distance_Miles` is not shown because it is marked unreliable.*
 
 ### 4. Six frozen contracts, each checked on every commit
 ![Contract map](figures/fig_readme_contract_map.svg)
@@ -196,10 +196,17 @@ Calls excluded under the instrument's approved exclusion codes are removed by on
 reported step (`apply_call_exclusions()`), and exposure timing reads acquisition years from
 `pe_obgyn_providers_active.csv` with a flagged platform-level fill.
 
+Because the cohort files are not in the repository, CI cannot run the data-dependent files.
+`Rscript tests/write_verification_receipt.R` runs the complete suite locally and records the
+commit, the sha256 of every input file and each file's result in
+[`docs/verification/`](docs/verification/). The logic those files apply to the cohort (roster
+linkage, results-file staleness, covariate balance, Table 1) is also unit-tested in CI on
+made-up data.
+
 The blocking subset is listed in [`tests/BLOCKING`](tests/BLOCKING) with promotion as a one-line
-edit. CI runs the data-independent subset (1332 expectations passed across 32 files on
+edit. CI runs the data-independent subset (1344 expectations passed across 33 files on
 2026-12-12) because most cohort CSVs are gitignored; the full set runs locally through
-`hooks/pre-commit` (2008 passed, 0 failed, 32 skipped across 49 files on 2026-12-12).
+`hooks/pre-commit` (2020 passed, 0 failed, 32 skipped across 50 files on 2026-12-12).
 
 ### Six frozen contracts
 
@@ -327,7 +334,8 @@ analysis reads. See [`docs/APPENDIX_REDCAP_QC.md`](docs/APPENDIX_REDCAP_QC.md).
 
 `make_figures.R`, `make_figures2.R`, `make_polish.R`, `fig3_simr.R` build the study figures
 into `figures/` using the `mysterycall` package's Green Journal styling.
-`make_readme_figures.py` builds design figures 1-3 above (needs `matplotlib`);
+`make_readme_figures.py` builds design figures 1-2 above (needs `matplotlib`);
+`make_balance_figure.R` builds figure 3 (R, `ggplot2`);
 `make_contract_figures.py` builds figures 4-5 as stdlib-only SVG. `manuscript/` holds the
 pandoc-sourced manuscript; see `manuscript/README.md`.
 
@@ -692,7 +700,8 @@ SAP.lock              the frozen analysis plan; changing it changes the study
 
 ```bash
 pip install -r requirements.txt        # pandas, requests, beautifulsoup4, websocket-client, duckdb
-python make_readme_figures.py          # rebuild the three figures above (matplotlib)
+python make_readme_figures.py          # rebuild figures 1, 2, 6 and 7 (matplotlib)
+Rscript make_balance_figure.R          # rebuild figure 3, covariate balance (ggplot2)
 Rscript tests/run_blocking.R           # blocking gates, needs the local data
 Rscript tests/run_blocking.R --no-data # the data-independent subset CI runs
 Rscript dry_run_analysis.R --rehearsal # SYNTHETIC end-to-end rehearsal in a temp copy

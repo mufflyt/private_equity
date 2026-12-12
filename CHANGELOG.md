@@ -94,6 +94,18 @@ unchanged.
 - Method, per-source counts and acceptance rules:
   `docs/APPENDIX_GEOGRAPHIC_CERTIFICATION.md`.
 
+### Figure and receipts
+
+- **README Figure 3 (covariate balance) is rebuilt in R** by `make_balance_figure.R` with
+  `ggplot2`, from the corrected roster. It leaves out any covariate the manifest marks
+  unreliable, now includes the real CDC SVI and the recomputed PE concentration, and writes the
+  numbers it plots to `figures/fig_readme_covariate_balance.md`. Five measures fall outside
+  ±0.10 (tract Medicare −0.22, tract Medicaid −0.19, tract private insurance 0.15, SVI −0.15,
+  PE concentration −0.11). The matplotlib version is removed from `make_readme_figures.py`.
+- **`tests/write_verification_receipt.R`** runs the complete blocking suite where the cohort
+  files exist and writes a receipt to `docs/verification/`: time, commit, sha256 of every input
+  file and the result for each test file. It refuses a failing suite or an uncommitted tree.
+
 ### Changed
 
 - **Staleness of results files is decided by content, not by modification date.** The guard in
