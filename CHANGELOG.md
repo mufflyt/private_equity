@@ -25,6 +25,17 @@ so entries are grouped by date rather than semantic version.
 - The pull request that froze the release (#62) was merged without remote CI because billing
   stopped the workflows on the private repository. That exception stands as recorded.
 
+### Added: POST HOC model-standardized (counterfactual) estimates
+
+- `posthoc_counterfactual.R`, requested by the PI on 2026-12-13 after the primary results were
+  known. Not in `SAP.lock`. It refits nothing: it standardizes the frozen primary obtainment
+  model over the analysed Medicaid calls with ownership set each way.
+- Obtainment 73.2% if every clinician were PE-backed and 80.7% if non-PE; difference -7.5 points
+  (95% interval -17.2 to 2.9), agreeing with the primary absolute difference. For the 148 calls
+  to PE clinicians, about 11 more appointments under the non-PE scenario (-3 to 21).
+- Reported in the submission manuscript's post hoc paragraph and Appendix 6, with the caveat
+  that the estimates are counterfactual only under assumptions the design cannot support.
+
 ### Added: journal-format submission for Obstetrics & Gynecology
 
 - `manuscript/submission/og_manuscript.md` is the condensed submission text: 2,083 words of
