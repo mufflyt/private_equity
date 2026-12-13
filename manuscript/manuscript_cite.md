@@ -17,7 +17,7 @@
 
 ## Précis
 
-Private equity ownership of generalist OB-GYN practices is associated with a [31.5]-percentage-point reduction in Medicaid acceptance and a near-doubling of the insurance-based scheduling wait-time gap.
+PENDING: the study's findings will be stated here once the frozen analysis has been run.
 
 ## Abstract
 
@@ -25,9 +25,9 @@ Private equity ownership of generalist OB-GYN practices is associated with a [31
 
 **Methods:** We conducted a simulated-patient (mystery caller) crossover audit of [200] matched clinician pairs ([400] clinicians) across 26 states. Trained callers requested new-patient gynecology appointments, presenting either Medicaid or commercial preferred-provider-organization (PPO) insurance. Co-primary outcomes were the appointment obtainment rate and the wait time in business days. The primary obtainment comparison was PE vs. independent ownership among Medicaid calls, estimated with a matched-pair mixed-effects logistic model; wait times were modeled with a negative-binomial generalized linear mixed model (GLMM) testing the ownership-by-insurance interaction.
 
-**Results:** Commercial insurance was accepted nearly universally, with no difference by ownership ([98.5]% independent vs. [99.0]% PE, [p = 0.68]). Medicaid acceptance was substantially lower at PE-backed than independent clinics ([41.0]% vs. [72.5]%; absolute difference [-31.5]%; OR [0.26], 95% CI [0.17 to 0.40], [p < 0.001]). Among clinics that scheduled an appointment, the insurance wait-time gap was wider at PE-backed clinics ([22.3] vs. [11.3] business days; interaction IRR [1.31], 95% CI [1.07 to 1.56], [p = 0.008]).
+**Results:** PENDING. No outcome analysis has been run. The primary obtainment contrast will be reported as an odds ratio with the absolute difference in obtainment, and the primary wait-time contrast as an incidence rate ratio for the ownership-by-insurance interaction with adjusted mean waits in business days, each with a 95% confidence interval and unadjusted and Holm-adjusted *P* values.
 
-**Conclusion:** Private equity ownership of generalist OB-GYN practices is associated with lower Medicaid acceptance and a widened wait-time disparity between publicly and commercially insured patients.
+**Conclusion:** PENDING.
 
 ## Introduction
 
@@ -41,7 +41,7 @@ Medicaid finances approximately 41% of births in the United States and is a corn
 
 ### Study Design
 
-We conducted a simulated-patient (mystery caller) crossover audit. Trained callers contacted generalist OB-GYN clinics posing as new patients. Each clinic was called twice: once presenting Medicaid and once presenting commercial Blue Cross Blue Shield (BCBS) PPO coverage. To minimize temporal and seasonal confounding, all calls were completed within a single week in July 2026. The Colorado Multiple Institutional Review Board (COMIRB) approved the protocol (No. [XXXXX]) under a waiver of patient and provider consent, consistent with established audit-study methodology.[@bisgaier2011auditing]
+We conducted a simulated-patient (mystery caller) crossover audit. Trained callers contacted generalist OB-GYN clinics posing as new patients. Each clinic was called twice: once presenting Medicaid and once presenting commercial Blue Cross Blue Shield (BCBS) PPO coverage. Calls were placed on weekdays between August 24 and September 29, 2026, about three quarters of them by the end of August. The Colorado Multiple Institutional Review Board (COMIRB) approved the protocol (No. [XXXXX]) under a waiver of patient and provider consent, consistent with established audit-study methodology.[@bisgaier2011auditing]
 
 ### Cohort Identification and Matching
 
@@ -49,7 +49,7 @@ PE-backed OB-GYN clinics were identified using the PitchBook financial database 
 
 Three eligibility rules were applied to the PE roster before matching. First, five platforms were excluded because their business model cannot supply the appointment the study requests: four fertility practices, which are subspecialty referral settings, and one obstetric hospitalist group, which has no outpatient clinic. This is a platform-level rule rather than a specialty-code filter, because a clinician at a fertility platform can carry a generalist OB-GYN taxonomy. Second, clinicians not observed practising within two years of the most recent year covered by the CMS activity file were excluded as likely to have left the practice. Third, clinicians identified as non-physicians on verification against the practice's own website were excluded. Clinicians removed from the treated arm by these rules remained ineligible as controls, so that an excluded PE clinician could not re-enter the study as an independent comparator.
 
-Each PE clinician was then matched 1-to-1 to a control drawn from the same state, of the same gender, and within a 10-mile radius, requiring at least two eligible candidates inside that radius so that the selected control was chosen among alternatives rather than taken as the only option. Among those candidates, the control with the closest propensity score was selected. Propensity scores came from a logistic model of PE status on credential (MD vs. DO), gender, years in practice, and Open Payments activity as a proxy for industry engagement; state, gender, and the 10-mile radius were enforced as hard constraints on the candidate pool, while credential, years in practice, and Open Payments entered through the score rather than as separate calipers. To limit within-office clustering, exactly one clinician was randomly selected per physical office location, defined by a normalized street address. From a matched pool of 459 pairs across 26 U.S. states, we fielded 200 pairs (400 clinicians), and the 259 unfielded pairs were retained as a replacement pool. Address-level de-duplication does not guarantee independent scheduling: the 400 fielded clinicians are reached through 400 distinct registered telephone numbers but only 385 distinct practice lines, because 12 lines are centralized scheduling numbers serving 27 clinicians across multiple sites. In two matched pairs the PE clinician and the matched control share a practice line, and no fielded pair shares a street address. These relationships are recorded as analytic variables and addressed in prespecified sensitivity analyses (Supplementary Appendix S2). Because PE ownership was geographically concentrated, most heavily in Florida, the fielded sample was drawn to maximize representation across states rather than by simple random selection, so that no single market dominated the cohort.
+Each PE clinician was then matched 1-to-1 to a control drawn from the same state and within a 10-mile radius, requiring at least two eligible candidates inside that radius so that the selected control was chosen among alternatives rather than taken as the only option. Among those candidates, the control with the closest propensity score was selected. Propensity scores came from a logistic model of PE status on credential (MD vs. DO), gender, years in practice, and Open Payments activity as a proxy for industry engagement; state and the 10-mile radius were enforced as hard constraints on the candidate pool, while credential, gender, years in practice, and Open Payments entered through the score rather than as separate calipers. Gender was therefore balanced through the score and not matched exactly: 126 of the 200 fielded pairs, and 97 of the 156 analysed pairs, are of the same gender. To limit within-office clustering, exactly one clinician was randomly selected per physical office location, defined by a normalized street address. From a matched pool of 459 pairs across 26 U.S. states, we fielded 200 pairs (400 clinicians), and the 259 unfielded pairs were retained as a replacement pool. Address-level de-duplication does not guarantee independent scheduling: the 400 fielded clinicians are reached through 398 distinct registered telephone numbers but only 387 distinct practice lines, because 11 lines are shared scheduling numbers serving 24 clinicians. In three matched pairs the PE clinician and the matched control share a practice line, and no fielded pair shares a street address. These relationships are recorded as analytic variables and addressed in prespecified sensitivity analyses (Supplementary Appendix S2). Because PE ownership was geographically concentrated, most heavily in Florida, the fielded sample was drawn to maximize representation across states rather than by simple random selection, so that no single market dominated the cohort.
 
 ### Contextual Covariates and Geographic Linkage
 
@@ -99,31 +99,25 @@ The minimum interaction detectable with 80% power at the fielded design, before 
 
 Baseline characteristics of the 400 fielded clinicians (200 PE-employed, 200 independent controls) are shown in Table 1. The arms did not differ significantly in credential (DO 14.0% vs. 9.0%; *P* = 0.12) or gender (female 69.0% vs. 63.0%; *P* = 0.21). PE-employed clinicians were younger (median age 47 vs. 50 years; *P* = 0.001), had fewer years in practice (median 18 vs. 23; *P* < 0.001) and fewer years with Open Payments records (median 6 vs. 7; *P* < 0.001). These comparisons are descriptive and do not account for the matched design.
 
-### Appointment Obtainment (Medicaid Acceptance) (Table 2)
+### Appointment Obtainment (Table 2)
 
-Across the [800] calls ([400] independent, [400] PE-backed), commercial BCBS PPO coverage was accepted nearly universally, with no difference by ownership: [98.5]% ([197]/[200]) at independent clinics vs. [99.0]% ([198]/[200]) at PE-backed clinics ([p = 0.68]). Medicaid acceptance, however, differed markedly: [72.5]% (145/[200]) at independent clinics vs. only [41.0]% (82/[200]) at PE-backed clinics, an absolute reduction of [-31.5]% (95% CI [-40.5]% to [-22.5]%, [p < 0.001]) under corporate ownership (Table 2).
+PENDING. No outcome analysis has been run.
 
 ### Scheduling Wait Times (Table 3)
 
-Among clinics that scheduled new-patient gynecology appointments, Medicaid patients waited longer than commercially insured patients, and this disparity was amplified under PE ownership (Table 3). At independent practices, Medicaid patients waited on average [11.3] days longer than commercially insured patients; at PE-backed practices the gap was [22.3] days, a near-doubling. The negative-binomial GLMM confirmed a significant ownership-by-insurance interaction, indicating expansion of the wait-time gap at corporate offices (IRR [1.31], 95% CI [1.07 to 1.56], [p = 0.008]). These wait times are conditional on the clinic offering an appointment, and the conditioning is heaviest in the PE Medicaid cell, where only [82] of [200] calls yielded a scheduled date.
+PENDING.
 
 ### Mixed-Effects Regression (Table 4)
 
-Table 4 presents odds ratios for obtainment and incidence rate ratios for wait time from the adjusted regression models.
+PENDING.
 
 ## Discussion
 
-This mystery-caller audit provides among the first empirical evidence that corporate, private equity ownership of generalist OB-GYN practices is associated with restricted access for publicly insured patients. We observed a *dual-barrier* effect: PE-backed clinics were substantially less likely to accept Medicaid patients, and when they did, they imposed scheduling delays roughly twice as long as those at matched independent practices. The magnitude of the Medicaid access gap is consistent with prior secret-shopper work documenting large public-versus-private disparities in appointment availability and wait time across specialties.[@bisgaier2011auditing; @asplin2005insurance]
-
-These findings align with the incentives embedded in the PE model and with a broadening literature linking PE ownership to higher costs and mixed-to-worse quality and outcomes across health-care settings.[@borsa2023systematic; @bruch2020hospital; @kannan2023adverse] Operating under substantial debt and compressed investment horizons, corporate managers are incentivized to pursue "payer-mix optimization," for example by capping monthly Medicaid slots or routing public-insurance scheduling through centralized call centers that add administrative friction, to prioritize higher-reimbursement commercial volume. While such strategies may improve corporate margins, they can exacerbate systemic inequities: Medicaid enrollees seeking evaluation for abnormal uterine bleeding may face delayed diagnosis of endometrial hyperplasia or malignancy, or be displaced to emergency and hospital-based settings that raise total system cost.
-
-### Policy and Clinical Implications
-
-Our results bear directly on intensifying federal and state scrutiny of health-care consolidation. As the Federal Trade Commission and state legislatures examine PE acquisitions, evidence that ownership structure degrades access for publicly insured populations may inform remedies such as Medicaid-acceptance conditions or transparency requirements for scheduling wait times as a condition of corporate acquisition.
+PENDING. The interpretation, its relation to prior work and the policy implications will be written from the results of the frozen analysis, whatever their direction.
 
 ### Limitations
 
-This study has limitations. First, the audit used a single clinical vignette (AUB) and a single calling week, which may not capture seasonal variation or access for other presentations. Second, although controls were closely matched on geography and physician characteristics, unmeasured local-market factors could influence scheduling. Third, PE ownership is geographically concentrated: Florida contributed a disproportionate share of eligible pairs, so despite balancing efforts the cohort over-represents a small number of markets, and findings may not generalize to states without corporate consolidation. Fourth, wait time can only be measured at clinics that offered an appointment, and willingness to offer one differed by both insurance and ownership. The wait-time comparison is therefore made within a selected subgroup, and the selection is strongest exactly where the effect is largest: the PE Medicaid cell contributed the fewest scheduled appointments. If the clinics that decline Medicaid are also those that would have quoted the longest waits, the conditional analysis understates the true access gap. We report an unconditional access analysis among Medicaid calls, in which failure to obtain an appointment is ranked as the worst outcome, to keep this selection visible rather than implicit. Fifth, although each matched pair comprises clinicians at distinct street addresses, 12 centralized scheduling lines serve 27 fielded clinicians, and in two pairs both arms are reached through the same line; the clinician is therefore not everywhere the unit of independence, and we report sensitivity analyses excluding those pairs and clustering on the practice line. Sixth, the neighborhood social vulnerability covariate was reconstructed from practice addresses before fielding after a provenance audit; 32 of 400 clinicians, predominantly controls, carry a ZIP-approximate rather than an address-level census tract linkage, and 6 carry no value, so geographic precision is not uniform across arms even though missingness is. Seventh, the study is powered at approximately 68% for the primary wait-time interaction at the 156 analysed pairs once obtainment censoring is accounted for, so a null wait-time interaction should not be read as evidence of no effect. Finally, mystery-caller designs capture scheduling behavior at the point of contact and cannot observe downstream care quality.
+This study has limitations. First, the audit used a single clinical vignette (AUB) and a single five-week calling period, which may not capture seasonal variation or access for other presentations. Second, although controls were closely matched on geography and physician characteristics, unmeasured local-market factors could influence scheduling. Third, PE ownership is geographically concentrated: Florida contributed a disproportionate share of eligible pairs, so despite balancing efforts the cohort over-represents a small number of markets, and findings may not generalize to states without corporate consolidation. Fourth, wait time can only be measured at clinics that offered an appointment, and willingness to offer one may differ by insurance and by ownership. The wait-time comparison is therefore made within a selected subgroup. If the clinics that decline Medicaid are also those that would have quoted the longest waits, the conditional analysis understates the true access gap. We report an unconditional access analysis among Medicaid calls, in which failure to obtain an appointment is ranked as the worst outcome, to keep this selection visible rather than implicit. Fifth, although each matched pair comprises clinicians at distinct street addresses, 11 shared scheduling lines serve 24 fielded clinicians, and in three pairs both arms are reached through the same line; the clinician is therefore not everywhere the unit of independence, and we report sensitivity analyses excluding those pairs and clustering on the practice line. Sixth, the neighborhood social vulnerability covariate was reconstructed from practice addresses before fielding after a provenance audit; 6 of 400 clinicians carry a ZIP-approximate rather than an address-level census tract linkage and 2 carry no value, and the index describes the NPPES practice address, which for some clinicians is not the office that was called. Seventh, the study is powered at approximately 68% for the primary wait-time interaction at the 156 analysed pairs once obtainment censoring is accounted for, so a null wait-time interaction should not be read as evidence of no effect. Finally, mystery-caller designs capture scheduling behavior at the point of contact and cannot observe downstream care quality.
 
 ## References
 
@@ -148,45 +142,45 @@ This study has limitations. First, the audit used a single clinical vignette (AU
 
 *Note:* Values are from the certified Table 1 of all 400 fielded clinicians (`make_table1.R`, checked cell by cell by `validate_table1.R`); the full table and the version for the 156 analysed pairs are supplementary. *P* values are chi-square and Wilcoxon rank-sum tests that do not account for matching, and are descriptive. One certified nurse midwife is counted as DO and four clinicians with no recorded credential as MD; all five are ineligible and are not in the analysed pairs.
 
-**Table 2. Appointment Obtainment (Medicaid Acceptance) Rates (Dummy)**
+**Table 2. Appointment Obtainment by Ownership and Payer (Analysed Pairs)**
 
-| Payer Type | Independent (N = [200]) | PE-Backed (N = [200]) | Risk Difference (95% CI) | p-value |
+| Payer Type | Independent, n/N (%) | PE-Backed, n/N (%) | Adjusted Difference (95% CI) | p-value |
 |:--|:--:|:--:|:--:|:--:|
-| Commercial BCBS PPO | [98.5]% ([197]/[200]) | [99.0]% ([198]/[200]) | [+0.5]% ([-1.8]% to [+2.8]%) | [0.68] |
-| Medicaid | [72.5]% (145/[200]) | [41.0]% (82/[200]) | [-31.5]% ([-40.5]% to [-22.5]%) | [<0.001] |
+| Commercial BCBS PPO | PENDING | PENDING | PENDING | PENDING |
+| Medicaid (co-primary) | PENDING | PENDING | PENDING | PENDING |
 
-**Table 3. New-Patient GYN Appointment Wait Times (Business Days) (Dummy)**
+**Table 3. New-Patient GYN Appointment Wait Times (Business Days)**
 
-| Group / Payer | Commercial BCBS PPO (N = [395]) | Medicaid (N = [227]) | Wait-Time Gap (95% CI) |
+| Group / Payer | Commercial BCBS PPO | Medicaid | Wait-Time Gap (95% CI) |
 |:--|:--:|:--:|:--:|
-| Independent Practice | [12.1] days (SD [6.8]) | [23.4] days (SD [11.2]) | [11.3] days ([9.4] to [13.2]) |
-| PE-Backed Practice | [14.5] days (SD [8.2]) | [36.8] days (SD [18.4]) | [22.3] days ([17.8] to [26.8]) |
+| Independent Practice | PENDING | PENDING | PENDING |
+| PE-Backed Practice | PENDING | PENDING | PENDING |
 
-**Table 4. Mixed-Effects Regression Outcomes for Obtainment and Wait Times (Dummy)**
+**Table 4. Mixed-Effects Regression Outcomes for Obtainment and Wait Times**
 
 | Outcome / Variable | OR (Obtainment) | 95% CI | p-value | IRR (Wait Time) | 95% CI | p-value |
 |:--|:--:|:--:|:--:|:--:|:--:|:--:|
-| **Primary obtainment:** PE vs. independent, Medicaid calls only | **[0.26]** | **[0.17] to [0.40]** | **[<0.001]** | not applicable | | |
-| **Primary wait time:** payer × ownership interaction | not applicable | | | **[1.31]** | **[1.07] to [1.56]** | **[0.008]** |
-| Payer (Medicaid vs. BCBS) | [0.04] | [0.01] to [0.13] | [<0.001] | [1.93] | [1.56] to [2.39] | [<0.001] |
-| Ownership (PE vs. independent) | [1.51] | [0.25] to [9.12] | [0.65] | [1.20] | [0.94] to [1.53] | [0.14] |
-| *Secondary obtainment:* payer × ownership interaction | [0.17] | [0.02] to [1.30] | [0.10] | not applicable | | |
+| **Primary obtainment:** PE vs. independent, Medicaid calls only | PENDING | PENDING | PENDING | not applicable | | |
+| **Primary wait time:** payer × ownership interaction | not applicable | | | PENDING | PENDING | PENDING |
+| Payer (Medicaid vs. BCBS) | PENDING | PENDING | PENDING | PENDING | PENDING | PENDING |
+| Ownership (PE vs. independent) | PENDING | PENDING | PENDING | PENDING | PENDING | PENDING |
+| *Secondary obtainment:* payer × ownership interaction | PENDING | PENDING | PENDING | not applicable | | |
 
-*Note:* Fixed effects are ownership, payer, their interaction where shown, and the standardized Social Vulnerability Index; the models adjust for no other covariate. Random intercepts for matched pair and individual clinician, except in the primary obtainment model, which contains a matched-pair intercept only because each clinician contributes a single Medicaid call. Placeholder effect sizes in this table are the quantities implied by the cell values in Tables 2 and 3, so that the dummy tables remain internally consistent; the secondary interaction is shown with the imprecision the design actually delivers.
+*Note:* Fixed effects are ownership, payer, their interaction where shown, and the standardized Social Vulnerability Index; the models adjust for no other covariate. Random intercepts for matched pair and individual clinician, except in the primary obtainment model, which contains a matched-pair intercept only because each clinician contributes a single Medicaid call. The two co-primary *P* values are reported unadjusted and Holm-adjusted.
 
-**Supplemental Table 1. Intraclass Correlation Coefficients (ICC) for Wait-Time GLMM (Dummy, Exploratory)**
+**Supplemental Table 1. Intraclass Correlation Coefficients (ICC) for Wait-Time GLMM (Exploratory)**
 
 | Model Parameter | Variance Estimate | Residual Variance | ICC |
 |:--|:--:|:--:|:--:|
-| Clinician level (NPI) | [0.082] | [0.354] | [18.8]% |
-| Matched-pair level | [0.054] | [0.354] | [12.4]% |
+| Clinician level (NPI) | PENDING | PENDING | PENDING |
+| Matched-pair level | PENDING | PENDING | PENDING |
 
-*Note:* ICC is computed as the level-specific variance divided by the sum of that variance and the residual variance. These components are reported as exploratory. Each clinician contributes at most two calls and each matched pair at most four, so the variance components are weakly identified; in simulation under the anticipated design the matched-pair variance was not reliably distinguishable from zero. They are presented to characterize the correlation structure, not as estimates the study is powered to support.
+*Note:* ICC is computed as the level-specific variance divided by the sum of that variance and the residual variance. These components are reported as exploratory.
 
 ### Figure Legends
 
-**Figure 1.** Appointment obtainment (Medicaid acceptance) rates by ownership group. Bar chart of the percentage of successful new-patient appointment offers for commercial BCBS PPO vs. Medicaid across independent private practices and PE-backed clinics (dummy placeholders).
+**Figure 1.** Appointment obtainment by ownership group and payer. PENDING.
 
-**Figure 2.** Distribution of new-patient gynecology wait times (business days) by payer. Density curves for commercial BCBS PPO vs. Medicaid at independent vs. PE-backed clinics (dummy placeholders).
+**Figure 2.** Distribution of new-patient gynecology wait times (business days) by payer and ownership. PENDING.
 
 **Figure 3.** STROBE flow diagram of clinic inclusion and exclusion, showing the sampling and matching pathway for PE-backed clinics and independent matched controls.

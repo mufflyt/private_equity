@@ -211,9 +211,9 @@ linkage, results-file staleness, covariate balance, Table 1) is also unit-tested
 made-up data.
 
 The blocking subset is listed in [`tests/BLOCKING`](tests/BLOCKING) with promotion as a one-line
-edit. CI runs the data-independent subset (1356 expectations passed across 33 files on
+edit. CI runs the data-independent subset (1352 expectations passed across 33 files on
 2026-12-12) because most cohort CSVs are gitignored; the full set runs locally through
-`hooks/pre-commit` (2095 passed, 0 failed, 32 skipped across 51 files on 2026-12-12).
+`hooks/pre-commit` (2108 passed, 0 failed, 35 skipped across 51 files on 2026-12-13).
 
 ### Six frozen contracts
 

@@ -44,6 +44,7 @@ CROSSWALK_PATH  <- env_path("PE_CROSSWALK",     file.path(root, "redcap", "redca
 SHEET_PATH      <- env_path("PE_ROSTER",        file.path(root, "pe_obgyn_final_calling_sheet_200_dedup.csv"))
 ORG_PATH        <- env_path("PE_ORG_SIZE",      file.path(root, "data", "covariates", "control_org_classification.csv"))
 RUCA_PATH       <- env_path("PE_RUCA",          file.path(root, "data", "covariates", "ruca_tract.csv"))
+RETIRED_PATH    <- env_path("PE_RETIRED_RECORDS", file.path(root, "config", "redcap_retired_records.csv"))
 OUT_PATH        <- env_path("PE_IMPORT_OUT",    file.path(root, "pe_obgyn_fielded_call_outcomes.csv"))
 REPORT_PATH     <- sub("\\.csv$", "_import_report.md", OUT_PATH)
 
@@ -69,6 +70,55 @@ ruca      <- read_csv(RUCA_PATH,       show_col_types = FALSE, col_types = cols(
 
 cat(sprintf("Raw REDCap export: %d rows. Crosswalk: %d NPIs. Fielded sheet: %d clinicians.\n",
             nrow(raw), nrow(crosswalk), nrow(sheet)))
+
+# ---------------------------------------------------------------------------- the slot is the key
+#
+# REDCap's record_id is an autonumber and says nothing about the clinician. The call slot (1-800,
+# which the crosswalk resolves to clinician and payer) is the code of the `physician_name`
+# dropdown. Found 2026-12-12 on the first real export: 804 records, record_id equal to the slot
+# on 4 of them. Joined on record_id, every outcome lands on another clinician
+# (docs/APPENDIX_REDCAP_MIGRATION.md says the same). From here on `record_id` IS the slot and
+# the autonumber is kept as `redcap_record_id`.
+blank <- function(x) is.na(x) | !nzchar(trimws(x))
+if (!"physician_name" %in% names(raw) || any(blank(raw$physician_name)))
+  gate_fail("redcap merge", "The export has no slot (`physician_name`) on ",
+            if ("physician_name" %in% names(raw)) sum(blank(raw$physician_name)) else nrow(raw),
+            " record(s). The slot, not record_id, identifies the clinician and payer.")
+raw <- raw %>% mutate(redcap_record_id = as.character(record_id), record_id = trimws(physician_name))
+
+# A record is set aside only by an explicit, signed entry in the retired-records ledger; the
+# import never chooses between two records for one slot.
+retired <- if (file.exists(RETIRED_PATH))
+  read_csv(RETIRED_PATH, show_col_types = FALSE, col_types = cols(.default = "c")) else
+  data.frame(redcap_record_id = character(0), slot = character(0), reason = character(0),
+             decided_by = character(0), decided_on = character(0))
+if (nrow(retired)) {
+  hit <- match(retired$redcap_record_id, raw$redcap_record_id)
+  if (anyNA(hit) || any(raw$record_id[hit] != retired$slot) || any(blank(retired$reason)) ||
+      any(blank(retired$decided_by)) || any(blank(retired$decided_on)))
+    gate_fail("redcap merge", "config/redcap_retired_records.csv names a record that is not in the ",
+              "export on that slot, or an entry lacks a reason, a name or a date.")
+  cat(sprintf("Records set aside by the retired-records ledger: %d\n", nrow(retired)))
+  print(as.data.frame(retired), row.names = FALSE)
+  raw <- raw[!raw$redcap_record_id %in% retired$redcap_record_id, ]
+}
+dup_slots <- unique(raw$record_id[duplicated(raw$record_id)])
+if (length(dup_slots))
+  gate_fail("redcap merge", length(dup_slots), " slot(s) are held by more than one record: ",
+            paste(vapply(dup_slots, function(s) sprintf("slot %s (records %s)", s,
+              paste(raw$redcap_record_id[raw$record_id == s], collapse = ", ")), ""), collapse = "; "),
+            "\n\n  One encounter would be counted twice. Retire one copy in REDCap, or list the record",
+            "\n  to set aside in config/redcap_retired_records.csv with the investigator's reason.",
+            "\n  The import does not choose.")
+
+# Records loaded from the callers' spreadsheet have no call TIME, so `calldate1` is blank and
+# the call date is in `source_call_date` (docs/APPENDIX_REDCAP_MIGRATION.md). The wait is
+# counted in business days from the call DATE, so either source serves; which one is recorded.
+if ("source_call_date" %in% names(raw))
+  raw <- raw %>% mutate(
+    call_date_source = ifelse(!blank(calldate1), "calldate1",
+                              ifelse(!blank(source_call_date), "source_call_date", NA_character_)),
+    calldate1 = ifelse(blank(calldate1), source_call_date, calldate1))
 
 # ---------------------------------------------------------------------------- record_id -> NPI
 #
@@ -173,8 +223,9 @@ tr <- mysterycall::mysterycall_decode_redcap_transfers(merged$transfers)
 # the source/eligible/analytic distinction stays auditable rather than collapsing to only the
 # analytic rows.
 study_db <- merged %>%
-  transmute(record_id, NPI, pair_id, ownership, payer,
+  transmute(record_id, redcap_record_id, NPI, pair_id, ownership, payer,
            synthetic        = if ("synthetic" %in% names(merged)) synthetic else NULL,
+           call_date_source = if ("call_date_source" %in% names(merged)) call_date_source else NULL,
            call_date       = calldate1,
            appointment_date = appdate,
            hold_time        = suppressWarnings(as.numeric(holdtime)) / 60,

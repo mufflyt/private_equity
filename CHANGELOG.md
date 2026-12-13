@@ -25,9 +25,52 @@ so entries are grouped by date rather than semantic version.
 - The pull request that froze the release (#62) was merged without remote CI because billing
   stopped the workflows on the private repository. That exception stands as recorded.
 
+### Fixed: the REDCap import was keyed on the wrong field
+
+- **`build_study_database_from_redcap.R` joined the export to the crosswalk on `record_id`.**
+  In production `record_id` is an autonumber; the call slot (1 to 800) is the code of the
+  `physician_name` dropdown. On the first real export (804 records, pulled 2026-12-12) the two
+  agree on 4 records, so every outcome would have been attached to another clinician. The
+  import stopped only because record numbers above 800 exist. It now keys on the slot and
+  keeps the autonumber as `redcap_record_id`. The synthetic generator had written the slot
+  into `record_id`, which is why no rehearsal noticed; it now mirrors production.
+- **Two records on one slot stop the import.** It names them and does not choose. A record is
+  set aside only by a signed row in `config/redcap_retired_records.csv` (record, slot, reason,
+  who, when), which the import checks and prints. The ledger is empty.
+- **Call date.** Records loaded from the callers' spreadsheet have no call time, so `calldate1`
+  is blank and the date is in `source_call_date`; the import uses it and records which source
+  each call date came from.
+- Tests for all three in `test-adversarial-import-integration.R` (85 expectations).
+
+### Manuscript, from the records
+
+- **Gender was not a matching constraint.** In the matching code as it stood when the cohort
+  was drawn, gender entered the propensity score only. The Methods now say so and give the
+  count: 126 of 200 fielded pairs, 97 of the 156 analysed, are same-gender.
+- **Calling dates.** The export's call dates run from 2026-08-24 to 2026-09-29, all weekdays.
+  "A single week in July 2026" is removed.
+- **Practice lines.** From the roster: 398 dialed numbers, 387 practice lines, 11 lines
+  serving 24 clinicians, 3 pairs sharing a line. The Methods and Limitations now agree with the
+  Statistical Analysis.
+- **Every hypothetical result is replaced by PENDING**: Précis, Abstract results and
+  conclusion, the outcome Results, the Discussion's interpretation, Tables 2 to 4, the
+  supplemental table and Figures 1 and 2. Eight registered placeholder claims are retired.
+- CONTRACT CHANGES, at the investigator's direction: `test-manuscript-claims.R` and
+  `test-manuscript-provenance.R` required the bracketed placeholders to remain; they now forbid
+  any of those values before the Introduction. `test-estimand-drift.R` skips its two label
+  checks while the manuscript prints no estimate, and requires the Abstract to name both
+  planned scales. `test-prespecified-analyses.R` no longer looks for a sentence stating the
+  result's direction.
+
 ### Open
 
-- The Methods say each pair is matched on gender. In the fielded cohort 126 of 200 pairs (97 of
+- The real export does not pass data acceptance: four slots hold two records each, seven
+  records carry no exclusion code, one refusal carries an appointment date. These are for the
+  investigator to settle in REDCap. No analysis database has been accepted and no outcome
+  analysis has been run.
+- The Methods describe three eligibility rules as applied before matching. In the fielded
+  cohort they are applied at analysis (45 fielded clinicians are ineligible).
+- ~~The Methods say each pair is matched on gender.~~ Corrected above. Originally: In the fielded cohort 126 of 200 pairs (97 of
   the 156 analysed) are same-gender. The sentence is not changed here; it needs the
   investigator's wording.
 - `private_equity_manuscript.qmd` still builds its Table 1 from `pe_obgyn_study_database.csv`,

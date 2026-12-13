@@ -92,21 +92,17 @@ test_that("no outcome result is stated in prose while no outcome export exists",
   # whole document collides with Table 1: 63 of 200 male clinicians is 31.5%, which is also the
   # placeholder for the obtainment difference. A guard that fires on a true baseline statistic
   # trains people to ignore it.
+  # CONTRACT CHANGED 2026-12-13, at the investigator's direction: the bracketed hypothetical
+  # results were removed and replaced by PENDING. The rule is now stricter. Until an outcome
+  # export exists, none of the former placeholder values may appear before the Introduction at
+  # all, bracketed or bare, and the Abstract must say PENDING.
   abstract <- sub("(?s)\n## Introduction.*", "", ms, perl = TRUE)
   CLAIMS <- c("41.0", "72.5", "0.26", "1.31", "98.5", "99.0", "22.3", "11.3", "31.5")
-  checked <- 0L
-  for (claim in CLAIMS) {
-    bracketed <- gregexpr(sprintf("\\[\\Q%s\\E\\]", claim), abstract, perl = TRUE)[[1]]
-    bare      <- gregexpr(sprintf("(?<!\\[)\\Q%s\\E(?!\\])", claim), abstract, perl = TRUE)[[1]]
-    n_brack <- if (bracketed[1] == -1L) 0L else length(bracketed)
-    n_bare  <- if (bare[1] == -1L) 0L else length(bare)
-    if (n_brack + n_bare == 0L) next
-    checked <- checked + 1L
-    expect_equal(n_bare, 0L,
-                 info = sprintf("outcome value %s appears %d time(s) unbracketed in the prose; it is a placeholder, not a result",
-                                claim, n_bare))
-  }
-  expect_gt(checked, 3L)
+  for (claim in CLAIMS)
+    expect_false(grepl(claim, abstract, fixed = TRUE),
+                 info = sprintf("hypothetical outcome value %s appears before the Introduction", claim))
+  expect_true(grepl("**Results:** PENDING", abstract, fixed = TRUE))
+  expect_true(grepl("**Conclusion:** PENDING", abstract, fixed = TRUE))
 })
 
 # ---------------------------------------------------------------- counts trace to the cohort

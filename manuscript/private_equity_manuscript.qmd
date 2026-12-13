@@ -389,11 +389,12 @@ clinicians not observed practising within two years of the most recent year cove
 activity file were excluded as likely to have left the practice. Third, clinicians identified as
 non-physicians on verification against the practice's own website were excluded.
 
-Each PE clinician was matched 1-to-1 to a control drawn from the same state, of the same gender,
+Each PE clinician was matched 1-to-1 to a control drawn from the same state
 and within a 10-mile radius, requiring at least two eligible candidates inside that radius.
 Propensity scores came from a logistic model of PE status on credential (MD vs. DO), gender, years
-in practice, and Open Payments activity as a proxy for industry engagement; state, gender, and the
-10-mile radius were enforced as hard constraints on the candidate pool. To limit within-office
+in practice, and Open Payments activity as a proxy for industry engagement; state and the
+10-mile radius were enforced as hard constraints on the candidate pool, and gender entered through
+the score (126 of the 200 fielded pairs are of the same gender). To limit within-office
 clustering, exactly one clinician was randomly selected per physical office location. From a
 matched pool of candidate pairs across `r S$n_states` U.S. states, we fielded `r S$n_pairs`
 pairs (`r S$n_total` clinicians).
@@ -565,7 +566,7 @@ carried in the prior draft (`manuscript/manuscript_cite.md`), must be rewritten 
 results above once they exist — not carried over verbatim, since the prior draft's Discussion
 asserted specific directional findings (a Medicaid access gap, a widened wait-time gap) that were
 placeholders, not yet observed data. Reuse `manuscript_cite.md`'s Limitations section largely as
-written; its content (single vignette, single calling week, geographic concentration, conditional
+written; its content (single vignette, single five-week calling period, geographic concentration, conditional
 wait-time selection, clustering on shared practice lines, non-uniform SVI geocoding precision,
 power at the anchored effect size as computed in the Power paragraph above) describes real, already-established design properties of
 this study and does not depend on the results.]
