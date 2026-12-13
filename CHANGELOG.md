@@ -25,6 +25,18 @@ so entries are grouped by date rather than semantic version.
 - The pull request that froze the release (#62) was merged without remote CI because billing
   stopped the workflows on the private repository. That exception stands as recorded.
 
+### Added: journal-format submission for Obstetrics & Gynecology
+
+- `manuscript/submission/og_manuscript.md` is the condensed submission text: 2,083 words of
+  text, a 294-word abstract, three tables and two figures. `build_og_submission.py` checks the
+  journal's limits, generates the online appendixes (`og_appendix.md`) from the full-length
+  manuscript so they cannot drift from it, and writes the Word files. It fits nothing.
+- **Corrected: the eligibility rules were misdescribed.** The manuscript listed a practice-
+  activity rule and a website-verification rule. `SAP.lock` defines eligibility as an MD or DO
+  credential, an OB-GYN primary taxonomy and a non-excluded platform. The text now says that.
+- Cover letter rewritten for the actual, inconclusive result. Cover letter, title page and
+  manuscript carry an AI-use disclosure for the investigators to confirm, as the journal requires.
+
 ### Changed: final manuscript preparation (investigator rulings of 2026-12-13)
 
 - Table 1 is now the 312 analysed clinicians; all 400 fielded clinicians are Supplemental
