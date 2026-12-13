@@ -180,7 +180,9 @@ test_that("adversarial: no unresolved claim has lost its brackets", {
   front <- sub("(?s)\n## Introduction.*", "", artifact_text("manuscript_cite.md"), perl = TRUE)
   for (v in c("41.0", "72.5", "98.5", "99.0", "0.26", "22.3", "11.3", "1.31"))
     expect_false(grepl(v, front, fixed = TRUE), info = sprintf("retired hypothetical value %s is back", v))
-  expect_true(grepl("PENDING", front, fixed = TRUE))
+  # CONTRACT CHANGED 2026-12-13 (second change): the frozen analysis has been run on the accepted
+  # database, so the Abstract reports actual results and must no longer say PENDING.
+  expect_false(grepl("PENDING", front, fixed = TRUE))
   for (i in seq_len(nrow(unres))) {
     txt <- artifact_text(unres$artifact[i])
     expect_true(grepl(unres$match_string[i], txt, fixed = TRUE),

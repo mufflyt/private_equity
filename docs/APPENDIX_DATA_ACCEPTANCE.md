@@ -153,3 +153,20 @@ minutes 1.
 Deviations, all retained (calls / clinicians): order reverse of assignment 366 / 183; same day
 14 / 7; under 48 hours 20 / 10; no call time 525 / 322; outside the calling window 56 / 52; no
 caller recorded 525 / 322.
+
+## 8. The frozen analysis was run (2026-12-13)
+
+After acceptance, `primary_analysis.Rmd` was rendered unmodified on the accepted database at
+commit `286513d`, under `SAP.lock` sha256 `cdb6da72…2f03`. Every gate passed. Call-level outputs
+stay out of the repository.
+
+| Analysis | Estimate (95% CI) | *P* | Holm *P* | Calls | Pairs |
+|---|---|---|---|---|---|
+| Primary obtainment, Medicaid calls, OR for PE | 0.65 (0.37 to 1.16) | 0.15 | 0.29 | 276 | 154 |
+| Primary wait time, ownership-by-insurance IRR | 1.07 (0.78 to 1.46) | 0.68 | 0.68 | 495 | 156 |
+| Secondary obtainment interaction | not estimable (every commercial call to a PE clinician obtained an appointment) | | | 562 | 156 |
+
+The supplementary and post hoc analyses (`supplementary_sensitivity.R`) were run afterwards and
+are reported in the manuscript under those labels. The call-order adjustment is not reported:
+the Medicaid call was first for all 393 clinicians whose calls fell on different days, so order
+cannot be separated from insurance type.

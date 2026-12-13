@@ -17,7 +17,7 @@
 
 ## Précis
 
-PENDING: the study's findings will be stated here once the frozen analysis has been run.
+Among Medicaid callers, appointment obtainment and wait times did not differ significantly between private equity-backed and independent gynecology practices.
 
 ## Abstract
 
@@ -25,9 +25,9 @@ PENDING: the study's findings will be stated here once the frozen analysis has b
 
 **Methods:** We conducted a simulated-patient (mystery caller) crossover audit of [200] matched clinician pairs ([400] clinicians) across 26 states. Trained callers requested new-patient gynecology appointments, presenting either Medicaid or commercial preferred-provider-organization (PPO) insurance. Co-primary outcomes were the appointment obtainment rate and the wait time in business days. The primary obtainment comparison was PE vs. independent ownership among Medicaid calls, estimated with a matched-pair mixed-effects logistic model; wait times were modeled with a negative-binomial generalized linear mixed model (GLMM) testing the ownership-by-insurance interaction.
 
-**Results:** PENDING. No outcome analysis has been run. The primary obtainment contrast will be reported as an odds ratio with the absolute difference in obtainment, and the primary wait-time contrast as an incidence rate ratio for the ownership-by-insurance interaction with adjusted mean waits in business days, each with a 95% confidence interval and unadjusted and Holm-adjusted *P* values.
+**Results:** The analysis included 156 pairs in which both clinicians were eligible. An appointment was offered on 108 of 148 Medicaid calls (73.0%) to PE-backed clinicians and 103 of 128 (80.5%) to independent clinicians (odds ratio [OR] 0.65, 95% CI 0.37 to 1.16; *P* = 0.15; Holm-adjusted *P* = 0.29); the absolute difference in obtainment was −7.5 percentage points (95% CI −17.5 to 2.4). Among calls that obtained an appointment, adjusted mean waits in business days were 26.9 (Medicaid) and 25.6 (commercial) at PE-backed practices and 26.7 and 27.1 at independent practices; the ownership-by-insurance interaction was not significant (incidence rate ratio [IRR] 1.07, 95% CI 0.78 to 1.46; *P* = 0.68; Holm-adjusted *P* = 0.68). The Medicaid call always preceded the commercial call, so insurance type is confounded with call order.
 
-**Conclusion:** PENDING.
+**Conclusion:** In this audit, Medicaid callers were offered appointments somewhat less often at PE-backed than at independent practices, but the difference was not statistically significant and the confidence interval includes both no difference and a substantially lower odds of obtainment. Wait times did not differ by ownership or insurance. The study could not exclude clinically important differences.
 
 ## Introduction
 
@@ -61,7 +61,7 @@ Reconstruction recovered SVI for 198 of 200 PE clinicians and 200 of 200 control
 
 ### Call Protocol and Vignette
 
-Callers followed a standardized script requesting a new-patient appointment for abnormal uterine bleeding (AUB), a common gynecologic complaint that warrants timely evaluation without constituting an emergency. Each caller presented either as a Medicaid enrollee or as a commercial BCBS PPO enrollee. The order of the two insurance presentations was assigned at random for each clinician, with a planned minimum interval of 48 hours between the two calls to reduce recognition. The assigned order was not followed: for every clinician whose two calls fell on different days (391 of 400) the Medicaid call was placed first, usually two days before the commercial call, and the remaining nine clinicians received both calls on one day. Insurance type is therefore confounded with call order. Adherence to the 48-hour interval and to the calling hours was also incomplete. Deviations are quantified in the Results and no call was excluded for one, because none was a prespecified exclusion. Outcomes were recorded in a REDCap database in which ownership was not visible to the caller, either directly or in a spreadsheet that was later loaded into it; a call time and the caller's identity were recorded only for calls entered directly. To ensure data integrity, clinician phone numbers were cross-referenced against three independent sources (NPPES, CMS billing records, and platform websites); of the numbers checked, 69.0% matched across two or more sources and 100% matched at least one registry.
+Callers followed a standardized script requesting a new-patient appointment for abnormal uterine bleeding (AUB), a common gynecologic complaint that warrants timely evaluation without constituting an emergency. Each caller presented either as a Medicaid enrollee or as a commercial BCBS PPO enrollee. The order of the two insurance presentations was assigned at random for each clinician, with a planned minimum interval of 48 hours between the two calls to reduce recognition. The assigned order was not followed: for every clinician whose two calls fell on different days (393 of 400) the Medicaid call was placed first, usually two days before the commercial call, and the remaining seven clinicians received both calls on one day. Insurance type is therefore confounded with call order. Adherence to the 48-hour interval and to the calling hours was also incomplete. Deviations are quantified in the Results and no call was excluded for one, because none was a prespecified exclusion. Outcomes were recorded in a REDCap database in which ownership was not visible to the caller, either directly or in a spreadsheet that was later loaded into it; a call time and the caller's identity were recorded only for calls entered directly. To ensure data integrity, clinician phone numbers were cross-referenced against three independent sources (NPPES, CMS billing records, and platform websites); of the numbers checked, 69.0% matched across two or more sources and 100% matched at least one registry.
 
 ### Primary and Secondary Outcomes
 
@@ -101,23 +101,33 @@ Baseline characteristics of the 400 fielded clinicians (200 PE-employed, 200 ind
 
 ### Protocol Adherence
 
-PENDING. For the final data set this section will report, by ownership and payer: calls made in the reverse of the assigned insurance order; pairs of calls less than 48 hours apart, and on the same day; calls outside the calling hours; calls with no recorded time; and calls with no recorded caller. All such calls were retained.
+All 800 planned calls were made, to 400 clinicians. No outcome could be determined for 147 calls (77 PE, 70 independent; *P* = 0.58): 129 reached a number that did not correspond to the expected office or specialty, 5 reached a closed medical system, 2 were not answered, 1 went to voicemail, 1 exceeded five minutes on hold, and 9 were excluded by the principal investigator because the record was incomplete or internally contradictory (7 with no exclusion code and 2 with contradictory fields). The caller was not available to resolve data queries; these 9 exclusions and the choice between duplicate records for 4 calls were made by rules set before any outcome was examined by ownership. The analytic population comprised 562 calls with an outcome (276 Medicaid, 286 commercial) from 288 clinicians in 156 pairs; 154 pairs contributed at least one Medicaid call and 122 contributed both.
+
+Protocol deviations were common and all affected calls were retained. Among all 800 calls, the insurance order was the reverse of the assignment for 183 clinicians (366 calls: 170 PE, 196 independent); because the Medicaid call was always first, these are the clinicians assigned to receive the commercial call first. The two calls were made on the same day for 7 clinicians and less than 48 hours apart for 10. No call time was recorded for 525 calls (240 PE, 285 independent), and the caller was not recorded for the same 525. Of the 275 calls with a recorded time, 56 (36 PE, 20 independent) were outside the planned calling hours.
 
 ### Appointment Obtainment (Table 2)
 
-PENDING. No outcome analysis has been run.
+Among commercial calls, an appointment was offered on 154 of 154 calls (100%) to PE-backed clinicians and 130 of 132 (98.5%) to independent clinicians. Among Medicaid calls, an appointment was offered on 108 of 148 (73.0%) and 103 of 128 (80.5%), respectively. In the primary model the odds of obtaining a Medicaid appointment at a PE-backed practice were 0.65 times those at an independent practice (95% CI 0.37 to 1.16; *P* = 0.15; Holm-adjusted *P* = 0.29), an absolute difference of −7.5 percentage points (95% CI −17.5 to 2.4). In the prespecified unconditional access analysis, 71.6% of Medicaid calls to PE-backed clinicians and 75.0% of those to independent clinicians led to an appointment within 90 days (difference −3.4 percentage points, 95% CI −13.7 to 6.9).
+
+The secondary ownership-by-insurance interaction for obtainment could not be estimated: every commercial call to a PE-backed clinician obtained an appointment, and the model did not yield finite estimates.
 
 ### Scheduling Wait Times (Table 3)
 
-PENDING.
+Among the 495 calls that obtained an appointment, the median wait was 25 business days (commercial) and 26 (Medicaid) at PE-backed practices, and 24 and 22 at independent practices. Adjusted mean waits were 25.6 and 26.9 business days at PE-backed practices and 27.1 and 26.7 at independent practices. The ratio of Medicaid to commercial waits was 1.05 (95% CI 0.85 to 1.30) at PE-backed practices and 0.98 (95% CI 0.79 to 1.23) at independent practices; the interaction was not significant (IRR 1.07, 95% CI 0.78 to 1.46; *P* = 0.68; Holm-adjusted *P* = 0.68).
 
 ### Mixed-Effects Regression (Table 4)
 
-PENDING.
+Neither co-primary contrast was statistically significant before or after the Holm adjustment (Table 4). The nine model-based sensitivity analyses gave obtainment estimates in the same direction as the primary analysis (OR 0.29 to 0.67) and none was statistically significant. Repeating the analysis on all 200 fielded pairs gave an OR of 0.63 (95% CI 0.37 to 1.07; *P* = 0.09) and an interaction IRR of 1.00 (95% CI 0.74 to 1.34). Excluding pairs whose control belonged to a large organisation left 52 pairs and gave an OR of 0.29 (95% CI 0.08 to 1.12; *P* = 0.07) and an interaction IRR of 1.77 (95% CI 0.93 to 3.36; *P* = 0.08). Omitting one PE platform at a time gave ORs from 0.50 to 1.01; the estimate was most sensitive to one platform, without which the OR was 1.01. The platform-level bootstrap interval for the OR was 0.30 to 1.69.
+
+In supplementary analyses that were not prespecified, restricting to clinicians whose two calls were at least 48 hours apart gave an OR of 0.64 (95% CI 0.36 to 1.15) and an interaction IRR of 1.08 (95% CI 0.79 to 1.47); restricting to clinicians whose assigned order was the order used gave an OR of 0.76 (95% CI 0.36 to 1.62) and an IRR of 1.23 (95% CI 0.79 to 1.90). An effect of call order could not be estimated separately from insurance type. In a post hoc analysis that counted calls reaching an incorrect telephone number as failures to obtain an appointment, in place of excluding them, the OR was 1.23 (95% CI 0.75 to 2.03; *P* = 0.42).
 
 ## Discussion
 
-PENDING. The interpretation, its relation to prior work and the policy implications will be written from the results of the frozen analysis, whatever their direction.
+In this matched audit of private equity-backed and independent gynecology practices, neither prespecified hypothesis was supported. Medicaid callers were offered an appointment at 73.0% of PE-backed and 80.5% of independent practices; the difference was in the hypothesized direction but was not statistically significant, and the confidence interval is compatible with no difference and with a reduction in the odds of obtainment of nearly two thirds. Among callers who obtained an appointment, waits were about 26 business days regardless of ownership or insurance, and the ownership-by-insurance interaction was close to null.
+
+These results should be read as inconclusive, not as evidence of equivalence. The analysed sample was smaller than planned: one call in six reached a number that did not correspond to the expected office, and the eligibility rules reduced the cohort to 156 pairs. The obtainment estimate was sensitive to analytic choices that could not be resolved by the data. It moved away from the null when controls in large organisations were excluded, toward the null when one PE platform was omitted, and reversed direction when calls to incorrect numbers were counted as failed access, because such numbers were not equally distributed between arms in the analysed pairs (24 of 156 Medicaid calls to independent clinicians and 2 of 156 to PE-backed clinicians). The primary estimate is therefore conditional on reaching the intended office, and reaching it was less likely in the independent arm. None of these estimates was statistically significant.
+
+Commercially insured callers were offered appointments almost universally in both arms, consistent with prior audit studies showing that Medicaid enrollees face more appointment denials than commercially insured patients. Because the Medicaid call always preceded the commercial call, this comparison between payers is confounded with call order and is descriptive only.
 
 ### Limitations
 
@@ -150,41 +160,41 @@ This study has limitations. First, the audit used a single clinical vignette (AU
 
 | Payer Type | Independent, n/N (%) | PE-Backed, n/N (%) | Adjusted Difference (95% CI) | p-value |
 |:--|:--:|:--:|:--:|:--:|
-| Commercial BCBS PPO | PENDING | PENDING | PENDING | PENDING |
-| Medicaid (co-primary) | PENDING | PENDING | PENDING | PENDING |
+| Commercial BCBS PPO | 130/132 (98.5) | 154/154 (100) | not estimable | |
+| Medicaid (co-primary) | 103/128 (80.5) | 108/148 (73.0) | −7.5 points (−17.5 to 2.4) | 0.15 |
 
 **Table 3. New-Patient GYN Appointment Wait Times (Business Days)**
 
-| Group / Payer | Commercial BCBS PPO | Medicaid | Wait-Time Gap (95% CI) |
+| Group / Payer | Commercial BCBS PPO | Medicaid | Ratio, Medicaid to Commercial (95% CI) |
 |:--|:--:|:--:|:--:|
-| Independent Practice | PENDING | PENDING | PENDING |
-| PE-Backed Practice | PENDING | PENDING | PENDING |
+| Independent Practice | 27.1 (22.9 to 32.2); median 24; n = 130 | 26.7 (22.0 to 32.4); median 22; n = 103 | 0.98 (0.79 to 1.23) |
+| PE-Backed Practice | 25.6 (21.9 to 29.9); median 25; n = 154 | 26.9 (22.4 to 32.2); median 26; n = 108 | 1.05 (0.85 to 1.30) |
 
 **Table 4. Mixed-Effects Regression Outcomes for Obtainment and Wait Times**
 
 | Outcome / Variable | OR (Obtainment) | 95% CI | p-value | IRR (Wait Time) | 95% CI | p-value |
 |:--|:--:|:--:|:--:|:--:|:--:|:--:|
-| **Primary obtainment:** PE vs. independent, Medicaid calls only | PENDING | PENDING | PENDING | not applicable | | |
-| **Primary wait time:** payer × ownership interaction | not applicable | | | PENDING | PENDING | PENDING |
-| Payer (Medicaid vs. BCBS) | PENDING | PENDING | PENDING | PENDING | PENDING | PENDING |
-| Ownership (PE vs. independent) | PENDING | PENDING | PENDING | PENDING | PENDING | PENDING |
-| *Secondary obtainment:* payer × ownership interaction | PENDING | PENDING | PENDING | not applicable | | |
+| **Primary obtainment:** PE vs. independent, Medicaid calls only | 0.65 | 0.37 to 1.16 | 0.15 (Holm 0.29) | not applicable | | |
+| **Primary wait time:** payer × ownership interaction | not applicable | | | 1.07 | 0.78 to 1.46 | 0.68 (Holm 0.68) |
+| Payer (Medicaid vs. BCBS), independent practices | not estimable | | | 0.98 | 0.79 to 1.23 | 0.89 |
+| Ownership (PE vs. independent), commercial calls | not estimable | | | 0.94 | 0.76 to 1.17 | 0.59 |
+| *Secondary obtainment:* payer × ownership interaction | not estimable | | | not applicable | | |
 
 *Note:* Fixed effects are ownership, payer, their interaction where shown, and the standardized Social Vulnerability Index; the models adjust for no other covariate. Random intercepts for matched pair and individual clinician, except in the primary obtainment model, which contains a matched-pair intercept only because each clinician contributes a single Medicaid call. The two co-primary *P* values are reported unadjusted and Holm-adjusted.
 
 **Supplemental Table 1. Intraclass Correlation Coefficients (ICC) for Wait-Time GLMM (Exploratory)**
 
-| Model Parameter | Variance Estimate | Residual Variance | ICC |
-|:--|:--:|:--:|:--:|
-| Clinician level (NPI) | PENDING | PENDING | PENDING |
-| Matched-pair level | PENDING | PENDING | PENDING |
+| Model Parameter | Variance Estimate | ICC |
+|:--|:--:|:--:|
+| Clinician level (NPI) | 0.110 | 0.156 |
+| Matched-pair level | 0.087 | 0.123 |
 
-*Note:* ICC is computed as the level-specific variance divided by the sum of that variance and the residual variance. These components are reported as exploratory.
+*Note:* Random-intercept variances on the log scale from the primary wait-time model, with the intraclass correlation reported by the analysis. These components are reported as exploratory.
 
 ### Figure Legends
 
-**Figure 1.** Appointment obtainment by ownership group and payer. PENDING.
+**Figure 1.** Appointment obtainment by ownership group and payer, analysed pairs.
 
-**Figure 2.** Distribution of new-patient gynecology wait times (business days) by payer and ownership. PENDING.
+**Figure 2.** Distribution of new-patient gynecology wait times (business days) by payer and ownership, among calls that obtained an appointment.
 
 **Figure 3.** STROBE flow diagram of clinic inclusion and exclusion, showing the sampling and matching pathway for PE-backed clinics and independent matched controls.
