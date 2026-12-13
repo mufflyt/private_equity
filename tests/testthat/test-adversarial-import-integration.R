@@ -188,6 +188,29 @@ test_that("two records on one slot stop the import; a signed ledger entry sets o
   unlink(tmp, recursive = TRUE)
 })
 
+test_that("a signed adjudication entry excludes a call and keeps the REDCap code; unsigned is refused", {
+  tmp <- stage_import()
+  ex <- file.path(tmp, "rehearsal_input", "SYNTHETIC_redcap_export.csv")
+  slot <- with(utils::read.csv(ex, colClasses = "character"), physician_name[which(nzchar(appdate) & exclusions == "0")[1]])
+  led <- file.path(tmp, "config", "redcap_adjudicated_exclusions.csv")
+  dir.create(dirname(led), showWarnings = FALSE)
+  writeLines(c("slot,reason,decided_by,decided_on", sprintf("%s,contradictory fields,,2026-12-13", slot)), led)
+  r <- run_import(tmp)                                          # nobody signed it
+  expect_false(r$ok); expect_match(r$log, "lacks a reason, a name or a date")
+  writeLines(c("slot,reason,decided_by,decided_on", sprintf("%s,contradictory fields,PI,2026-12-13", slot)), led)
+  r <- run_import(tmp)
+  expect_true(r$ok, info = r$log)
+  d <- utils::read.csv(r$out, colClasses = "character", check.names = FALSE)
+  k <- d$record_id == slot
+  expect_equal(d$exclusions[k], "99"); expect_equal(d$exclusions_redcap[k], "0")
+  expect_true(is.na(d$obtained[k]) || d$obtained[k] == "")
+  expect_true(is.na(d$business_days_until_appointment[k]) || d$business_days_until_appointment[k] == "")
+  expect_identical(d$exclusions[!k], d$exclusions_redcap[!k])
+  utils::capture.output(g <- suppressMessages(gate_outcome_inputs(utils::read.csv(r$out, check.names = FALSE, colClasses = c(NPI = "character")))))
+  expect_gte(g$excluded, 1L)                                    # the analysis gate accepts it as an excluded call
+  unlink(tmp, recursive = TRUE)
+})
+
 test_that("a spreadsheet-sourced record takes its call date from source_call_date", {
   tmp <- stage_import()
   ex <- file.path(tmp, "rehearsal_input", "SYNTHETIC_redcap_export.csv")

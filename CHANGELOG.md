@@ -25,6 +25,18 @@ so entries are grouped by date rather than semantic version.
 - The pull request that froze the release (#62) was merged without remote CI because billing
   stopped the workflows on the private repository. That exception stands as recorded.
 
+### Added: adjudicated exclusions, and the database accepted
+
+- The caller could not be reached for the data queries. The principal investigator ruled on
+  them on 2026-12-13, before any outcome was examined by ownership
+  (`docs/APPENDIX_DATA_ACCEPTANCE.md`, section 7).
+- `build_study_database_from_redcap.R` reads a signed adjudicated-exclusions ledger
+  (`PE_ADJUDICATED_EXCLUSIONS`). A listed call takes code 99 in `exclusions`; the REDCap code is
+  kept in `exclusions_redcap`. Unsigned entries are refused. The real ledgers are not in the
+  repository.
+- The database was built from the export of 2026-12-12 and passed acceptance: 800 slots, 400
+  clinicians, 200 pairs; 653 calls with an outcome, 573 with a wait time.
+
 ### Fixed: the analysis document decided pair eligibility after removing excluded calls
 
 - **`primary_analysis.Rmd` removed excluded calls and then kept pairs whose remaining rows were
