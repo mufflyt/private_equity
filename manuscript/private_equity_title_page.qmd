@@ -38,9 +38,9 @@ wc_body     <- wc_between("^# Introduction", "^# References")
 
 # Title Page
 
-**Full title:** Association of Private Equity Ownership With Medicaid and Commercial Insurance Appointment Access in Obstetrics and Gynecology: A Matched Mystery Caller Study
+**Full title:** Private Equity Ownership and Medicaid Appointment Access in Obstetrics and Gynecology
 
-**Short title / running head:** Private Equity Ownership and OB-GYN Access
+**Short title / running head:** Private Equity and Medicaid Appointment Access
 
 **Authors:**
 
@@ -63,20 +63,18 @@ and patient consent" in an earlier manuscript draft -- **this discrepancy must b
 against the real COMIRB determination letter, and the protocol number filled in, before
 submission.**
 
-**Précis:** [Must be written from real results once they exist; the current placeholder in
-`private_equity_manuscript.qmd` states a specific directional finding that has not yet been
-observed and must not be copied here as though it were.]
+**Précis:** Medicaid appointment access did not differ conclusively between private equity–backed and other gynecology practices and varied widely among private equity platforms.
 
-**Condensation:** [One sentence, no more than 25 words, stating what this study adds to the
-literature -- per this journal's own convention, written from the real result once it exists,
-not from the study question alone.]
+**Word counts:** Abstract, 294 words. Main text (Introduction through Discussion), 2,083 words.
+Counted by `manuscript/submission/build_og_submission.py`, which refuses to build over the
+journal's limits.
 
-**Word counts:** Abstract, `r if (is.na(wc_abstract)) "not computable (private_equity_manuscript.qmd not found)" else wc_abstract` words.
-Main text, `r if (is.na(wc_body)) "not computable" else wc_body` words. (Approximate; computed
-the same way as the submission-checklist callout in `private_equity_manuscript.qmd`, not
-independently recounted.)
+**Tables:** 3. **Figures:** 2. **Supplemental digital content:** Appendixes 1 to 5.
 
-**Tables:** 4 (plus one supplemental). **Figures:** 3.
+**Use of artificial intelligence:** [INVESTIGATOR TO CONFIRM] Claude (Anthropic; Claude Code,
+model Claude Fable 5.2) was used to write and test analysis code, to check data provenance, and
+to draft and edit the text and tables. The authors reviewed all output and are responsible for
+the content.
 
 **Keywords:** private equity; mystery caller; Medicaid; appointment access; obstetrics and
 gynecology; health disparities.
