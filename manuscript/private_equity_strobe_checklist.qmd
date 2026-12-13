@@ -25,9 +25,9 @@ audit studies, so the **cross-sectional checklist** is used, as each clinician's
 status and covariates are fixed at the time of calling and the two insurance-arm calls are
 outcomes of that single fixed exposure rather than repeated measures over time. Item numbers,
 section names, and item text follow the published STROBE cross-sectional checklist verbatim.
-The "Reported" column cites the section of `private_equity_manuscript.qmd` (or this document)
-that addresses each item, not a page number, since the manuscript has not yet been paginated
-for a specific journal template.
+The "Reported" column cites the section, table or figure of the manuscript
+(`manuscript_cite.md`) that addresses each item. Sections are cited in place of page numbers
+because the journal re-paginates the submitted file.
 
 ```{r setup, include=FALSE}
 root <- normalizePath("..", mustWork = TRUE)
@@ -38,38 +38,38 @@ knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
 
 | Item | Section/Topic | STROBE item | Reported |
 |:--:|:--|:--|:--|
-| 1a | Title and abstract | Indicate the study's design with a commonly used term in the title or the abstract | Title ("A Mystery Caller Audit Study"); Abstract Methods ("simulated-patient (mystery caller) crossover audit") |
+| 1a | Title and abstract | Indicate the study's design with a commonly used term in the title or the abstract | Title ("A Matched Mystery Caller Study"); Abstract, Methods |
 | 1b | Title and abstract | Provide in the abstract an informative and balanced summary of what was done and what was found | Abstract (Objective/Methods/Results/Conclusion) |
 | 2 | Introduction: Background/rationale | Explain the scientific background and rationale for the investigation being reported | Introduction, ¶1--3 |
 | 3 | Introduction: Objectives | State specific objectives, including any prespecified hypotheses | Introduction, final paragraph (two prespecified hypotheses) |
 | 4 | Methods: Study design | Present key elements of study design early in the paper | Methods > Study Design |
-| 5 | Methods: Setting | Describe the setting, locations, and relevant dates, including periods of recruitment, exposure, follow-up, and data collection | Methods > Study Design (calling week); Methods > Cohort Identification and Matching (26 states) |
-| 6a | Methods: Participants | Give the eligibility criteria, and the sources and methods of selection of participants | Methods > Cohort Identification and Matching; SAP.lock's 2026-08-24 analytic-population amendment (eligibility: MD/DO credential, OB/GYN taxonomy, non-excluded platform) |
+| 5 | Methods: Setting | Describe the setting, locations, and relevant dates, including periods of recruitment, exposure, follow-up, and data collection | Methods > Study Design (calling dates, 24 August to 29 September 2026); Methods > Cohort Identification and Matching (26 states) |
+| 6a | Methods: Participants | Give the eligibility criteria, and the sources and methods of selection of participants | Methods > Cohort Identification and Matching (three eligibility rules, applied at analysis); Results > Protocol Adherence (41 PE and 4 non-PE clinicians removed) |
 | 6b | Methods: Participants | For matched studies, give matching criteria and number of exposed/unexposed | Methods > Cohort Identification and Matching (state, gender, 10-mile radius, propensity score); Methods > Cohort-Compliant Backup Protocol |
 | 7 | Methods: Variables | Clearly define all outcomes, exposures, predictors, potential confounders, and effect modifiers; give diagnostic criteria, if applicable | Methods > Primary and Secondary Outcomes; Methods > Contextual Covariates and Geographic Linkage (SVI); SAP.lock (formulas, estimands) |
 | 8 | Methods: Data sources/measurement | For each variable of interest, give sources of data and details of methods of assessment (measurement); describe comparability of assessment methods if more than one group | Methods > Call Protocol and Vignette (standardized script, REDCap); Methods > Contextual Covariates and Geographic Linkage (CDC/ATSDR SVI, census geocoder) |
-| 9 | Methods: Bias | Describe any efforts to address potential sources of bias | Methods > Call Protocol and Vignette (randomized presentation order, ≥48h interval, blinded record numbering; see `docs/APPENDIX_RECORD_BLINDING.md`); Methods > Cohort-Compliant Backup Protocol |
-| 10 | Methods: Study size | Explain how the study size was arrived at | Methods > Sample Size and Power (simulation-based; not yet ported into this document -- see `manuscript/manuscript_cite.md`'s Sample Size and Power section and `manuscript/appendix_power.md`) |
+| 9 | Methods: Bias | Describe any efforts to address potential sources of bias | Methods > Call Protocol and Vignette (assigned order not followed; ownership not visible to the caller); Methods > Statistical Analysis (sensitivity analyses); Discussion > Limitations |
+| 10 | Methods: Study size | Explain how the study size was arrived at | Methods > Sample Size and Power; Supplementary Appendix S1 |
 | 11 | Methods: Quantitative variables | Explain how quantitative variables were handled in the analyses; describe which groupings were chosen and why | Methods > Statistical Analysis (SVI as a standardized z-score; business days as a count outcome) |
 | 12a | Methods: Statistical methods | Describe all statistical methods, including those used to control for confounding | Methods > Statistical Analysis |
 | 12b | Methods: Statistical methods | Describe any methods used to examine subgroups and interactions | Methods > Statistical Analysis (ownership-by-insurance interaction, both as primary wait-time estimand and secondary obtainment estimand) |
-| 12c | Methods: Statistical methods | Explain how missing data were addressed | `R/analysis_gates.R`'s `gate_missingness()`/`analysis_preflight()`; sensitivity 5 (complete-case) in Methods > Statistical Analysis |
+| 12c | Methods: Statistical methods | Explain how missing data were addressed | Methods > Statistical Analysis (median fill of the index; complete-case sensitivity analysis); Results > Protocol Adherence (calls without an outcome, adjudicated exclusions) |
 | 12d | Methods: Statistical methods | If applicable, describe analytical methods taking account of sampling strategy | Methods > Statistical Analysis (matched-pair random intercept; clustering sensitivities 1--2) |
 | 12e | Methods: Statistical methods | Describe any sensitivity analyses | Methods > Statistical Analysis (all ten SAP.lock sensitivities enumerated: seven prespecified, three added by amendment) |
-| 13a | Results: Participants | Report numbers of individuals at each stage of the study | Figure 3 (STROBE flow diagram, `manuscript/strobe_diagram.R`) [not currently reproducible -- see note below] |
-| 13b | Results: Participants | Give reasons for non-participation at each stage | Figure 3; SAP.lock's analytic-population amendment (43 ineligible clinicians and why) |
+| 13a | Results: Participants | Report numbers of individuals at each stage of the study | Results > Protocol Adherence (800 calls, 147 without an outcome, 562 analysed calls in 156 pairs); Figure 3 [see note below] |
+| 13b | Results: Participants | Give reasons for non-participation at each stage | Results > Protocol Adherence (reasons for calls without an outcome; eligibility exclusions by ownership) |
 | 13c | Results: Participants | Consider use of a flow diagram | Figure 3 |
-| 14a | Results: Descriptive data | Give characteristics of study participants and information on exposures and potential confounders | Results > Baseline Cohort Demographics (Table 1) |
-| 14b | Results: Descriptive data | Indicate number of participants with missing data for each variable of interest | `gate_missingness()` output; not yet a standalone reported table in this document |
+| 14a | Results: Descriptive data | Give characteristics of study participants and information on exposures and potential confounders | Results > Baseline Cohort Demographics (Table 1, analysed pairs; Supplemental Table 3, all fielded clinicians) |
+| 14b | Results: Descriptive data | Indicate number of participants with missing data for each variable of interest | Table 1 (n shown where a value is missing); Methods > Contextual Covariates (index missing for 2 clinicians) |
 | 15 | Results: Outcome data | Report numbers of outcome events or summary measures | Results > Appointment Obtainment (Table 2); Results > Scheduling Wait Times (Table 3) |
-| 16a | Results: Main results | Give unadjusted estimates and, if applicable, confounder-adjusted estimates and their precision; make clear which confounders were adjusted for and why they were included | Results > Mixed-Effects Regression (Table 4/`@tbl-results`) |
+| 16a | Results: Main results | Give unadjusted estimates and, if applicable, confounder-adjusted estimates and their precision; make clear which confounders were adjusted for and why they were included | Results > Appointment Obtainment (Table 2); Results > Scheduling Wait Times (Table 3); Table 4 (models adjust for the Social Vulnerability Index only) |
 | 16b | Results: Main results | Report category boundaries when continuous variables were categorized | Not applicable -- SVI is entered continuously (standardized z-score), not categorized |
-| 16c | Results: Main results | If relevant, translate estimates of relative risk into absolute risk for a meaningful time period | Results > Appointment Obtainment (absolute risk difference reported alongside the odds ratio) |
-| 17 | Results: Other analyses | Report other analyses done, e.g. subgroup and sensitivity analyses | Results (via `@tbl-results`, all seven sensitivities) |
-| 18 | Discussion: Key results | Summarize key results with reference to study objectives | Discussion [not yet written -- deferred until real results exist; see the bracketed placeholder in `private_equity_manuscript.qmd`'s Discussion section] |
+| 16c | Results: Main results | If relevant, translate estimates of relative risk into absolute risk for a meaningful time period | Results > Appointment Obtainment (absolute difference, with 95% CI) |
+| 17 | Results: Other analyses | Report other analyses done, e.g. subgroup and sensitivity analyses | Results > Mixed-Effects Regression (ten sensitivity analyses; Supplemental Table 2; supplementary and post hoc analyses labelled as such) |
+| 18 | Discussion: Key results | Summarize key results with reference to study objectives | Discussion, first paragraph |
 | 19 | Discussion: Limitations | Discuss limitations of the study, taking into account sources of potential bias or imprecision; discuss both direction and magnitude of any potential bias | Discussion > Limitations [not yet written here -- `manuscript/manuscript_cite.md`'s Limitations section describes real, already-established design properties (single vignette, single calling week, geographic concentration, conditional wait-time selection, shared practice lines, non-uniform SVI precision, ~68% power at the 156 analysed pairs) and does not depend on results; still needs to be ported in] |
-| 20 | Discussion: Interpretation | Give a cautious overall interpretation considering objectives, limitations, multiplicity of analyses, results from similar studies, and other relevant evidence | Discussion [not yet written -- deferred until real results exist] |
-| 21 | Discussion: Generalisability | Discuss the generalisability (external validity) of the study results | Discussion > Limitations [not yet written here; see the geographic-concentration point already established in `manuscript_cite.md`] |
+| 20 | Discussion: Interpretation | Give a cautious overall interpretation considering objectives, limitations, multiplicity of analyses, results from similar studies, and other relevant evidence | Discussion (inconclusive result, platform heterogeneity, two definitions of access) |
+| 21 | Discussion: Generalisability | Discuss the generalisability (external validity) of the study results | Discussion > Limitations (geographic concentration; eight platforms) |
 | 22 | Other information: Funding | Give the source of funding and the role of the funders for the present study | Title page / manuscript disclosure line: "Funding/Financial Support: None" |
 
 : STROBE checklist for cross-sectional studies, applied to this mystery-caller audit.

@@ -10,7 +10,7 @@
 
 **Target Journal:** *Obstetrics & Gynecology* (The Green Journal)
 
-**Word Count (Text Only):** [XXXX] · **Abstract Word Count:** [XXX] · **Tables:** 4 · **Figures:** 2
+**Word Count (Text Only):** [XXXX] · **Abstract Word Count:** [XXX] · **Tables:** 4 · **Figures:** 3
 **Funding/Financial Support:** None.
 **Conflict of Interest:** The authors have no conflicts of interest to disclose.
 **IRB Approval:** Approved by the Colorado Multiple Institutional Review Board (COMIRB Protocol No. [XXXXX]) with a waiver of provider and patient consent.
@@ -25,9 +25,9 @@ Among Medicaid callers, appointment obtainment and wait times did not differ sig
 
 **Methods:** We conducted a simulated-patient (mystery caller) crossover audit of [200] matched clinician pairs ([400] clinicians) across 26 states. Trained callers requested new-patient gynecology appointments, presenting either Medicaid or commercial preferred-provider-organization (PPO) insurance. Co-primary outcomes were the appointment obtainment rate and the wait time in business days. The primary obtainment comparison was PE vs. non-PE ownership among Medicaid calls, estimated with a matched-pair mixed-effects logistic model; wait times were modeled with a negative-binomial generalized linear mixed model (GLMM) testing the ownership-by-insurance interaction.
 
-**Results:** The analysis included 156 pairs in which both clinicians were eligible. An appointment was offered on 108 of 148 Medicaid calls (73.0%) to PE-backed clinicians and 103 of 128 (80.5%) to non-PE clinicians (odds ratio [OR] 0.65, 95% CI 0.37 to 1.16; *P* = 0.15; Holm-adjusted *P* = 0.29); the absolute difference in obtainment was −7.5 percentage points (95% CI −17.5 to 2.4). Among calls that obtained an appointment, adjusted mean waits in business days were 26.9 (Medicaid) and 25.6 (commercial) at PE-backed practices and 26.7 and 27.1 at non-PE practices; the ownership-by-insurance interaction was not significant (incidence rate ratio [IRR] 1.07, 95% CI 0.78 to 1.46; *P* = 0.68; Holm-adjusted *P* = 0.68). Counting every Medicaid call that was placed, including those that reached a wrong number or specialty, an appointment was offered on 114 of 194 calls (58.8%) to PE-backed and 130 of 193 (67.4%) to non-PE clinicians among all 200 fielded pairs. The estimate was sensitive to the exclusion of one PE platform. The Medicaid call always preceded the commercial call, so insurance type is confounded with call order.
+**Results:** The analysis included 156 pairs in which both clinicians were eligible. An appointment was offered on 108 of 148 Medicaid calls (73.0%) to PE-backed clinicians and 103 of 128 (80.5%) to non-PE clinicians (odds ratio [OR] 0.65, 95% CI 0.37 to 1.16; *P* = 0.15; Holm-adjusted *P* = 0.29); the absolute difference in obtainment was −7.5 percentage points (95% CI −17.5 to 2.4). Among calls that obtained an appointment, adjusted mean waits in business days were 26.9 (Medicaid) and 25.6 (commercial) at PE-backed practices and 26.7 and 27.1 at non-PE practices; the ownership-by-insurance interaction was not significant (incidence rate ratio [IRR] 1.07, 95% CI 0.78 to 1.46; *P* = 0.68; Holm-adjusted *P* = 0.68). Counting every Medicaid call that was placed, including those that reached a wrong number or specialty, an appointment was offered on 114 of 194 calls (58.8%) to PE-backed and 130 of 193 (67.4%) to non-PE clinicians among all 200 fielded pairs. Obtainment differed among PE platforms, and the estimate changed when either of the two largest was excluded. The Medicaid call always preceded the commercial call, so insurance type is confounded with call order.
 
-**Conclusion:** In this audit, Medicaid callers were offered appointments less often at PE-backed than at non-PE practices, with a confidence interval that includes no difference and a substantially lower odds of obtainment. Wait times were similar by ownership and insurance. The findings are inconclusive and depended on one PE platform; they do not establish that ownership affects access.
+**Conclusion:** In this audit, Medicaid callers were offered appointments less often at PE-backed than at non-PE practices, with a confidence interval that includes no difference and a substantially lower odds of obtainment. Wait times were similar by ownership and insurance. The findings are inconclusive and varied among PE platforms; they do not establish that ownership affects access.
 
 ## Introduction
 
@@ -65,21 +65,21 @@ Callers followed a standardized script requesting a new-patient appointment for 
 
 ### Primary and Secondary Outcomes
 
-The two co-primary outcomes were (1) the appointment obtainment rate, a binary indicator of whether a scheduling date was offered, and (2) the appointment wait time, measured in business days from the call date to the first available appointment. Secondary outcomes included administrative barriers to scheduling (for example, required upfront copayment, primary-care referral, or prior authorization).
+The two co-primary outcomes were (1) the appointment obtainment rate, a binary indicator of whether a scheduling date was offered, and (2) the appointment wait time, measured in business days from the call date to the first available appointment.
 
 ### Statistical Analysis
 
-Analyses follow a pre-specified hierarchy, fixed before any call was placed.
+The hypotheses, outcomes and primary models were fixed before any call was placed. The analytic population was defined by amendment on the first day of calling, and three sensitivity analyses were added after data collection and before any outcome was examined by ownership; each is identified where it is reported.
 
 All primary and secondary models are fitted on the analytic population: the 156 matched pairs in which both clinicians are eligible (statistical analysis plan amendment of 2026-08-24). The 44 pairs with an ineligible member were called but enter only the sensitivity analysis that repeats the primary analyses on all 200 pairs. The two co-primary estimands, the Medicaid obtainment odds ratio and the wait-time interaction, form one family and are adjusted for multiplicity together by the Holm method at a two-sided α of 0.05; unadjusted and Holm-adjusted *P* values are both reported. Secondary and sensitivity analyses are not adjusted.
 
-The primary obtainment estimand is the difference in appointment obtainment between PE-backed and non-PE clinicians among Medicaid calls only, estimated with a mixed-effects logistic model containing the reconstructed Social Vulnerability Index percentile and a random intercept for the matched pair. Because each clinician contributes exactly one Medicaid call, no clinician-level random effect is identifiable in this model. A McNemar test on discordant matched pairs is reported as a distribution-free confirmation, and the absolute risk difference is reported alongside the odds ratio.
+The primary obtainment estimand is the difference in appointment obtainment between PE-backed and non-PE clinicians among Medicaid calls only, estimated with a mixed-effects logistic model containing the reconstructed Social Vulnerability Index percentile and a random intercept for the matched pair. Because each clinician contributes exactly one Medicaid call, no clinician-level random effect is identifiable in this model. The absolute difference in obtainment is reported alongside the odds ratio.
 
 The primary wait-time estimand is the ownership-by-insurance interaction, estimated with a negative-binomial GLMM using the *lme4*[@bates2015lme4] and *glmmTMB*[@brooks2017glmmtmb] packages in R. Fixed effects are clinic ownership (PE vs. non-PE), insurance type (Medicaid vs. commercial), their interaction, and the reconstructed CDC/ATSDR Social Vulnerability Index percentile; random intercepts for the matched pair and the individual clinician account for correlation within pairs and repeated measures.
 
 The ownership-by-insurance interaction for obtainment is reported as a secondary analysis. Because commercial acceptance is nearly universal, that interaction is identified almost entirely from the Medicaid arm and is expected to be imprecise. In simulation under the anticipated cell proportions at 200 pairs, the primary Medicaid obtainment contrast reached essentially complete power, whereas the obtainment interaction reached approximately 40 percent and failed to return an estimable standard error in roughly one simulated dataset in eight.
 
-Seven sensitivity analyses were specified before fielding, five of which are described here; the sixth repeats the primary analyses on all 200 pairs and the seventh restricts eligibility to taxonomy alone. Three further sensitivity analyses were added by statistical analysis plan amendment after data collection was complete and before any outcome analysis by exposure was performed: excluding pairs whose control belongs to an organisation of more than 10 members, adjusting for practice size and rural-urban commuting area, and treating the private equity platform as a cluster. First, the primary wait-time model is refitted excluding the three matched pairs in which the PE clinician and the matched control share a practice telephone line, for which a caller reaches the same scheduling system in both arms. Second, inference is recalculated treating the normalized practice line rather than the individual clinician as the clustering unit (387 units rather than 400). Third, the analysis is restricted to the 192 pairs in which both members carry an address-level census tract linkage, and repeated with the linkage method entered as a precision indicator. Fourth, the primary estimand is reported without the SVI covariate, so that the contribution of the geographic reconstruction to the result is visible. Fifth, the analysis is restricted to pairs with complete validated covariate information, to quantify the effect of residual missingness; this is not offered as a remedy for the arm-dependent missingness in the original covariate, which was repaired at source.
+Seven sensitivity analyses were specified before fielding, five of which are described here; the sixth repeats the primary analyses on all 200 pairs and the seventh restricts eligibility to taxonomy alone. Three further sensitivity analyses were added by statistical analysis plan amendment after data collection was complete and before any outcome analysis by exposure was performed: excluding pairs whose control belongs to an organisation of more than 10 members, adjusting for practice size and rural-urban commuting area, and treating the private equity platform as a cluster. First, the primary wait-time model is refitted excluding the three matched pairs in which the PE clinician and the matched control share a practice telephone line, for which a caller reaches the same scheduling system in both arms. Second, inference is recalculated treating the normalized practice line rather than the individual clinician as the clustering unit (387 units rather than 400). Third, the analysis is restricted to the 192 pairs in which both members carry an address-level census tract linkage. Fourth, the primary estimand is reported without the SVI covariate, so that the contribution of the geographic reconstruction to the result is visible. Fifth, the analysis is restricted to pairs with complete validated covariate information, to quantify the effect of residual missingness; this is not offered as a remedy for the arm-dependent missingness in the original covariate, which was repaired at source.
 
 Wait time is defined conditional on obtaining an appointment. Because obtainment itself differs by insurance and by ownership, conditional wait-time comparisons are made within a selected subgroup, and the selection is heaviest in the PE Medicaid cell. We therefore pre-specify an unconditional access analysis among Medicaid calls in which failure to obtain an appointment is ranked as the worst access outcome rather than treated as missing data. Variance components and intraclass correlation coefficients are reported as exploratory: with two calls per clinician they are weakly identified. All tests were two-sided at α = 0.05.
 
@@ -97,7 +97,7 @@ The minimum interaction detectable with 80% power at the fielded design, before 
 
 ### Baseline Cohort Demographics (Table 1)
 
-Baseline characteristics of the 400 fielded clinicians (200 PE-employed, 200 non-PE controls) are shown in Table 1. The arms did not differ significantly in credential (DO 14.0% vs. 9.0%; *P* = 0.12) or gender (female 69.0% vs. 63.0%; *P* = 0.21). PE-employed clinicians were younger (median age 47 vs. 50 years; *P* = 0.001), had fewer years in practice (median 18 vs. 23; *P* < 0.001) and fewer years with Open Payments records (median 6 vs. 7; *P* < 0.001). These comparisons are descriptive and do not account for the matched design.
+Baseline characteristics of the 312 analysed clinicians (156 PE-employed, 156 non-PE controls) are shown in Table 1, and those of all 400 fielded clinicians in Supplemental Table 3. Among analysed clinicians the arms were similar in credential (DO 16.7% vs. 11.5%; *P* = 0.19) and gender (female 69.2% vs. 64.7%; *P* = 0.40). PE-employed clinicians were younger (median age 48 vs. 50 years; *P* = 0.02), had fewer years in practice (median 19 vs. 22; *P* = 0.01) and fewer years with Open Payments records (median 7 vs. 8; *P* = 0.02). These comparisons are descriptive and do not account for the matched design.
 
 ### Protocol Adherence
 
@@ -107,7 +107,7 @@ Protocol deviations were common and all affected calls were retained. Among all 
 
 ### Appointment Obtainment (Table 2)
 
-Among commercial calls, an appointment was offered on 154 of 154 calls (100%) to PE-backed clinicians and 130 of 132 (98.5%) to non-PE clinicians. Among Medicaid calls, an appointment was offered on 108 of 148 (73.0%) and 103 of 128 (80.5%), respectively. In the primary model the odds of obtaining a Medicaid appointment at a PE-backed practice were 0.65 times those at an non-PE practice (95% CI 0.37 to 1.16; *P* = 0.15; Holm-adjusted *P* = 0.29), an absolute difference of −7.5 percentage points (95% CI −17.5 to 2.4). These estimates describe conditional access: the likelihood of an appointment once the intended office was reached. In the prespecified unconditional access analysis, 71.6% of Medicaid calls to PE-backed clinicians and 75.0% of those to non-PE clinicians led to an appointment within 90 days (difference −3.4 percentage points, 95% CI −13.7 to 6.9).
+Among commercial calls, an appointment was offered on 154 of 154 calls (100%) to PE-backed clinicians and 130 of 132 (98.5%) to non-PE clinicians. Among Medicaid calls, an appointment was offered on 108 of 148 (73.0%) and 103 of 128 (80.5%), respectively. In the primary model the odds of obtaining a Medicaid appointment at a PE-backed practice were 0.65 times those at a non-PE practice (95% CI 0.37 to 1.16; *P* = 0.15; Holm-adjusted *P* = 0.29), an absolute difference of −7.5 percentage points (95% CI −17.5 to 2.4). These estimates describe conditional access: the likelihood of an appointment once the intended office was reached. In the prespecified unconditional access analysis, 71.6% of Medicaid calls to PE-backed clinicians and 75.0% of those to non-PE clinicians led to an appointment within 90 days (difference −3.4 percentage points, 95% CI −13.7 to 6.9).
 
 End-to-end access, which counts a call that reached a wrong number or specialty as a failure to obtain an appointment, was examined post hoc. In the analysed pairs, wrong numbers occurred on 24 of 156 Medicaid calls to non-PE clinicians and 2 of 156 to PE clinicians, and end-to-end obtainment was 103 of 152 (67.8%) and 108 of 150 (72.0%), respectively (OR 1.23, 95% CI 0.75 to 2.03). This imbalance arose from the eligibility rules and not from the directories: among all 200 fielded pairs wrong numbers were balanced (30 non-PE, 35 PE), and 33 of the 35 PE wrong numbers were calls to clinicians whom the eligibility rules later removed. Among all 200 fielded pairs, end-to-end obtainment was 130 of 193 (67.4%) for non-PE and 114 of 194 (58.8%) for PE clinicians, and conditional obtainment was 130 of 163 (79.8%) and 114 of 159 (71.7%).
 
@@ -133,6 +133,8 @@ The definition of access also mattered. The primary analysis measures conditiona
 
 Commercially insured callers were offered appointments almost universally in both arms, consistent with prior audit studies showing that Medicaid enrollees face more appointment denials than commercially insured patients. Because the Medicaid call always preceded the commercial call, this comparison between payers is confounded with call order and is descriptive only.
 
+In conclusion, in this matched mystery caller study private equity ownership was not conclusively associated with differences in Medicaid appointment access. Estimates were sensitive to the handling of unsuccessful telephone contacts and to the inclusion of individual private equity platforms. Substantial heterogeneity among platforms suggests that ownership classification alone may not adequately characterize organizational approaches to appointment scheduling. These findings should be interpreted in light of differential post-fielding exclusions, incomplete telephone directory provenance, and deviations from the intended randomized calling sequence.
+
 ### Limitations
 
 This study has limitations. First, the audit used a single clinical vignette (AUB) and a single five-week calling period, which may not capture seasonal variation or access for other presentations. Second, although controls were closely matched on geography and physician characteristics, unmeasured local-market factors could influence scheduling. Third, PE ownership is geographically concentrated: Florida contributed a disproportionate share of eligible pairs, so despite balancing efforts the cohort over-represents a small number of markets, and findings may not generalize to states without corporate consolidation. Fourth, the three eligibility rules were specified on the first day of calling and applied at analysis; they removed 41 PE and 4 non-PE clinicians, and although they rely on taxonomy, platform type and practice activity and not on call outcomes, a post-fielding exclusion that differs this much by ownership can bias the comparison. Fifth, wait time can only be measured at clinics that offered an appointment, and willingness to offer one may differ by insurance and by ownership. The wait-time comparison is therefore made within a selected subgroup. If the clinics that decline Medicaid are also those that would have quoted the longest waits, the conditional analysis understates the true access gap. We report an unconditional access analysis among Medicaid calls, in which failure to obtain an appointment is ranked as the worst outcome, to keep this selection visible rather than implicit. Sixth, although each matched pair comprises clinicians at distinct street addresses, 11 shared scheduling lines serve 24 fielded clinicians, and in three pairs both arms are reached through the same line; the clinician is therefore not everywhere the unit of independence, and we report sensitivity analyses excluding those pairs and clustering on the practice line. Seventh, the neighborhood social vulnerability covariate was reconstructed from practice addresses before fielding after a provenance audit; 6 of 400 clinicians carry a ZIP-approximate rather than an address-level census tract linkage and 2 carry no value, and the index describes the NPPES practice address, which for some clinicians is not the office that was called. Eighth, the study is powered at approximately 68% for the primary wait-time interaction at the 156 analysed pairs once obtainment censoring is accounted for, so a null wait-time interaction should not be read as evidence of no effect. Ninth, the randomized order of the two insurance presentations was not implemented: the Medicaid call always preceded the commercial call, so any effect of being the second call to an office cannot be separated from the effect of insurance type. The ownership-by-insurance interaction is affected only if such an order effect differs by ownership; a supplementary analysis restricted to clinicians whose assigned order was Medicaid first, a random half of the cohort, addresses the assignment but not the confounding. Finally, mystery-caller designs capture scheduling behavior at the point of contact and cannot observe downstream care quality.
@@ -144,21 +146,21 @@ This study has limitations. First, the audit used a single clinical vignette (AU
 
 ## Tables and Figures
 
-**Table 1. Baseline Clinician Characteristics (Fielded Cohort)**
+**Table 1. Baseline Clinician Characteristics (Analysed Pairs)**
 
-| Variable | Non-PE Practice (N = 200) | PE-Backed Corporate Practice (N = 200) | p-value |
+| Variable | Non-PE Practice (N = 156) | PE-Backed Practice (N = 156) | p-value |
 |:--|:--:|:--:|:--:|
-| **Credentials** | | | 0.12 |
-| MD | 182 (91.0%) | 172 (86.0%) | |
-| DO | 18 (9.0%) | 28 (14.0%) | |
-| **Gender** | | | 0.21 |
-| Female | 126 (63.0%) | 138 (69.0%) | |
-| Male | 74 (37.0%) | 62 (31.0%) | |
-| Age, years, median [IQR] | 50 [43 to 59] | 47 [36 to 57]; n = 190 | 0.001 |
-| Years in practice, median [IQR] | 23 [16 to 33] | 18 [10 to 30]; n = 187 | <0.001 |
-| Years with Open Payments records, median [IQR] | 7 [5 to 8] | 6 [2 to 8] | <0.001 |
+| **Credentials** | | | 0.19 |
+| MD | 138 (88.5%) | 130 (83.3%) | |
+| DO | 18 (11.5%) | 26 (16.7%) | |
+| **Gender** | | | 0.40 |
+| Female | 101 (64.7%) | 108 (69.2%) | |
+| Male | 55 (35.3%) | 48 (30.8%) | |
+| Age, years, median [IQR] | 50 [43 to 59] | 48 [36 to 58]; n = 155 | 0.02 |
+| Years in practice, median [IQR] | 22 [16 to 33] | 19 [10 to 31]; n = 153 | 0.01 |
+| Years with Open Payments records, median [IQR] | 8 [5 to 8] | 7 [3 to 8] | 0.02 |
 
-*Note:* Values are from the certified Table 1 of all 400 fielded clinicians (`make_table1.R`, checked cell by cell by `validate_table1.R`); the full table and the version for the 156 analysed pairs are supplementary. *P* values are chi-square and Wilcoxon rank-sum tests that do not account for matching, and are descriptive. One certified nurse midwife is counted as DO and four clinicians with no recorded credential as MD; all five are ineligible and are not in the analysed pairs.
+*Note:* The 312 clinicians in the 156 pairs in which both members are eligible, from the certified table (`make_table1.R`). *P* values are chi-square and Wilcoxon rank-sum tests that do not account for matching, and are descriptive. The same characteristics for all 400 fielded clinicians are in Supplemental Table 3.
 
 **Table 2. Appointment Obtainment by Ownership and Payer (Analysed Pairs)**
 
@@ -176,15 +178,15 @@ This study has limitations. First, the audit used a single clinical vignette (AU
 
 **Table 4. Mixed-Effects Regression Outcomes for Obtainment and Wait Times**
 
-| Outcome / Variable | OR (Obtainment) | 95% CI | p-value | IRR (Wait Time) | 95% CI | p-value |
-|:--|:--:|:--:|:--:|:--:|:--:|:--:|
-| **Primary obtainment:** PE vs. non-PE, Medicaid calls only | 0.65 | 0.37 to 1.16 | 0.15 (Holm 0.29) | not applicable | | |
-| **Primary wait time:** payer × ownership interaction | not applicable | | | 1.07 | 0.78 to 1.46 | 0.68 (Holm 0.68) |
-| Payer (Medicaid vs. BCBS), non-PE practices | not estimable | | | 0.98 | 0.79 to 1.23 | 0.89 |
-| Ownership (PE vs. non-PE), commercial calls | not estimable | | | 0.94 | 0.76 to 1.17 | 0.59 |
-| *Secondary obtainment:* payer × ownership interaction | not estimable | | | not applicable | | |
+| Model and term | Measure | Estimate (95% CI) | p-value |
+|:------------------------------------|:---------:|:--------------------:|:----------------:|
+| **Primary obtainment:** PE vs. non-PE, Medicaid calls only | OR | 0.65 (0.37 to 1.16) | 0.15 (Holm 0.29) |
+| **Primary wait time:** payer × ownership interaction | IRR | 1.07 (0.78 to 1.46) | 0.68 (Holm 0.68) |
+| Wait time: Medicaid vs. commercial, non-PE practices | IRR | 0.98 (0.79 to 1.23) | 0.89 |
+| Wait time: PE vs. non-PE, commercial calls | IRR | 0.94 (0.76 to 1.17) | 0.59 |
+| *Secondary obtainment:* payer × ownership interaction | OR | not estimable | |
 
-*Note:* Fixed effects are ownership, payer, their interaction where shown, and the standardized Social Vulnerability Index; the models adjust for no other covariate. Random intercepts for matched pair and individual clinician, except in the primary obtainment model, which contains a matched-pair intercept only because each clinician contributes a single Medicaid call. The two co-primary *P* values are reported unadjusted and Holm-adjusted.
+*Note:* OR, odds ratio; IRR, incidence rate ratio. The payer and ownership terms of the wait-time model are conditional effects at the reference level of the other factor. The corresponding obtainment terms come from the secondary model and were not estimable. Fixed effects are ownership, payer, their interaction where shown, and the standardized Social Vulnerability Index; the models adjust for no other covariate. Random intercepts for matched pair and individual clinician, except in the primary obtainment model, which contains a matched-pair intercept only because each clinician contributes a single Medicaid call. The two co-primary *P* values are reported unadjusted and Holm-adjusted.
 
 **Supplemental Table 1. Intraclass Correlation Coefficients (ICC) for Wait-Time GLMM (Exploratory)**
 
@@ -197,8 +199,8 @@ This study has limitations. First, the audit used a single clinical vignette (AU
 
 **Supplemental Table 2. Leave-One-Platform-Out Sensitivity Analysis (Prespecified)**
 
-| Platform omitted | Medicaid calls in platform, obtained/with outcome | Medicaid calls remaining | Pairs remaining | Obtainment OR (95% CI) | Wait-time interaction IRR (95% CI) |
-|:--|:--:|:--:|:--:|:--:|:--:|
+| Platform omitted | Its Medicaid calls, obtained / total | Calls left | Pairs left | Obtainment OR (95% CI) | Interaction IRR (95% CI) |
+|:------------------|:------------:|:--------:|:--------:|:--------------------:|:--------------------:|
 | None (primary analysis) | | 276 | 154 | 0.65 (0.37 to 1.16) | 1.07 (0.78 to 1.46) |
 | Platform A | 28/46 | 189 | 107 | 1.01 (0.50 to 2.03) | 1.33 (0.91 to 1.95) |
 | Platform B | 38/43 | 194 | 108 | 0.50 (0.26 to 0.97) | 1.01 (0.69 to 1.46) |
@@ -209,7 +211,23 @@ This study has limitations. First, the audit used a single clinical vignette (AU
 | Platform G | 5/5 | 266 | 149 | 0.59 (0.32 to 1.07) | 1.04 (0.76 to 1.42) |
 | Platform H | 0/1 | 274 | 153 | 0.68 (0.38 to 1.21) | 1.07 (0.78 to 1.46) |
 
-*Note:* Each row refits the two frozen primary models without the pairs of one PE platform. Intervals are Wald intervals from each refit and are not adjusted for multiplicity. The platform-level cluster bootstrap interval for the full analysis was 0.30 to 1.69 for the OR and 0.84 to 1.49 for the IRR (173 and 189 of 200 resamples converged).
+*Note:* Each row refits the two frozen primary models without the pairs of one PE platform. "Its Medicaid calls" are the omitted platform's Medicaid calls with an outcome; calls and pairs left are those in the obtainment model. Intervals are Wald intervals from each refit and are not adjusted for multiplicity. The platform-level cluster bootstrap interval for the full analysis was 0.30 to 1.69 for the OR and 0.84 to 1.49 for the IRR (173 and 189 of 200 resamples converged).
+
+**Supplemental Table 3. Baseline Clinician Characteristics (All 400 Fielded Clinicians)**
+
+| Variable | Non-PE Practice (N = 200) | PE-Backed Corporate Practice (N = 200) | p-value |
+|:--|:--:|:--:|:--:|
+| **Credentials** | | | 0.12 |
+| MD | 182 (91.0%) | 172 (86.0%) | |
+| DO | 18 (9.0%) | 28 (14.0%) | |
+| **Gender** | | | 0.21 |
+| Female | 126 (63.0%) | 138 (69.0%) | |
+| Male | 74 (37.0%) | 62 (31.0%) | |
+| Age, years, median [IQR] | 50 [43 to 59] | 47 [36 to 57]; n = 190 | 0.001 |
+| Years in practice, median [IQR] | 23 [16 to 33] | 18 [10 to 30]; n = 187 | <0.001 |
+| Years with Open Payments records, median [IQR] | 7 [5 to 8] | 6 [2 to 8] | <0.001 |
+
+*Note:* Values are from the certified Table 1 of all 400 fielded clinicians (`make_table1.R`, checked cell by cell by `validate_table1.R`); the full certified tables for both cohorts are supplementary. *P* values are chi-square and Wilcoxon rank-sum tests that do not account for matching, and are descriptive. One certified nurse midwife is counted as DO and four clinicians with no recorded credential as MD; all five are ineligible and are not in the analysed pairs.
 
 ### Figure Legends
 

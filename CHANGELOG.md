@@ -25,6 +25,17 @@ so entries are grouped by date rather than semantic version.
 - The pull request that froze the release (#62) was merged without remote CI because billing
   stopped the workflows on the private repository. That exception stands as recorded.
 
+### Changed: final manuscript preparation (investigator rulings of 2026-12-13)
+
+- Table 1 is now the 312 analysed clinicians; all 400 fielded clinicians are Supplemental
+  Table 3. Platforms stay anonymous (A to H).
+- Table 4 restructured to four columns so that it renders in Word.
+- Methods no longer promise analyses that were never run or planned (a McNemar test,
+  administrative-barrier outcomes, a linkage precision indicator); none is in `SAP.lock`.
+- The computed manuscript (`.qmd`) says "non-PE" and prints its Conclusion and Discussion from
+  `manuscript_cite.md`, so the two cannot disagree. Its state count is the fielded cohort's.
+- STROBE checklist references updated to the current sections.
+
 ### Added: outcome figures and the complete leave-one-platform-out table
 
 - `make_outcome_figures.R` draws Figures 1 and 2 from `primary_analysis_results.rds` alone

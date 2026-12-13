@@ -148,6 +148,13 @@ wc_between <- function(start_re, end_re) {
 wc_abstract <- wc_between("^# Abstract", "^\\*\\*Keywords")
 wc_body     <- wc_between("^# Introduction", "^# References")
 
+## ---- interpretive text comes from manuscript_cite.md, so the two manuscripts cannot disagree ----
+.ms <- paste(readLines(file.path(root, "manuscript", "manuscript_cite.md"), warn = FALSE), collapse = "\n")
+MS_CONCLUSION <- sub("(?s).*\\*\\*Conclusion:\\*\\* (.*?)\n.*", "\\1", .ms, perl = TRUE)
+MS_DISCUSSION <- sub("(?s).*\n## Discussion\n(.*?)\n## References.*", "\\1", .ms, perl = TRUE)
+MS_DISCUSSION <- gsub("(?m)^### ", "## ", MS_DISCUSSION, perl = TRUE)
+stopifnot(nchar(MS_CONCLUSION) > 100, nchar(MS_CONCLUSION) < 1500, nchar(MS_DISCUSSION) > 2000, !grepl("## Abstract", MS_DISCUSSION))
+
 ## ---- load precomputed results (primary_analysis.Rmd is the only place that fits models) ----
 RESULTS_PATH <- file.path(root, "primary_analysis_results.rds")
 if (!file.exists(RESULTS_PATH)) {
@@ -197,7 +204,7 @@ match_cov <- read_csv(MATCH_PATH, show_col_types = FALSE, col_types = cols(NPI =
 # (1397 rows), so counts come from the roster and Table 1 is restricted to roster NPIs.
 ROSTER_PATH <- file.path(root, "pe_obgyn_final_calling_sheet_200_dedup.csv")
 roster <- read_csv(ROSTER_PATH, show_col_types = FALSE, col_types = cols(NPI = "c"))
-pool_states <- dplyr::n_distinct(match_cov$State)  # "matched pool ... across N states" is the pool
+pool_states <- dplyr::n_distinct(roster$State)  # "matched pool ... across N states" is the pool
 # Table 1 data: the fielded roster (one row per fielded clinician; Credentials and arm are roster
 # columns) joined by NPI to the matching database for Gender, Years_in_Practice and
 # Open_Payments_Years. checked_left_join() requires character keys, unique right-side keys and an
@@ -297,33 +304,31 @@ COMIRB determination letter before submission, not guessed here.**
 # Abstract
 
 **Objective:** To compare new-patient scheduling access and wait times for Medicaid versus
-commercially insured patients at private equity (PE)-backed and independent obstetrics and
+commercially insured patients at private equity (PE)-backed and non-PE obstetrics and
 gynecology (OB-GYN) practices.
 
 **Methods:** We conducted a simulated-patient (mystery caller) crossover audit of
 `r S$n_pairs` matched clinician pairs (`r S$n_total` clinicians). Trained callers requested
 new-patient gynecology appointments, presenting either Medicaid or commercial preferred-provider-
 organization (PPO) insurance. Co-primary outcomes were the appointment obtainment rate and the
-wait time in business days. The primary obtainment comparison was PE vs. independent ownership
+wait time in business days. The primary obtainment comparison was PE vs. non-PE ownership
 among Medicaid calls, estimated with a matched-pair mixed-effects logistic model; wait times were
 modeled with a negative-binomial generalized linear mixed model (GLMM) testing the
 ownership-by-insurance interaction.
 
 **Results:** Commercial insurance was accepted at `r pct(S$bcbs_indep$n_obtained, S$bcbs_indep$n)`
-(`r S$bcbs_indep$n_obtained`/`r S$bcbs_indep$n`) of independent-practice calls vs.
+(`r S$bcbs_indep$n_obtained`/`r S$bcbs_indep$n`) of non-PE-practice calls vs.
 `r pct(S$bcbs_pe$n_obtained, S$bcbs_pe$n)` (`r S$bcbs_pe$n_obtained`/`r S$bcbs_pe$n`) of PE-backed
 calls. Medicaid acceptance was `r pct(S$med_indep$n_obtained, S$med_indep$n)`
-(`r S$med_indep$n_obtained`/`r S$med_indep$n`) at independent clinics vs.
+(`r S$med_indep$n_obtained`/`r S$med_indep$n`) at non-PE clinics vs.
 `r pct(S$med_pe$n_obtained, S$med_pe$n)` (`r S$med_pe$n_obtained`/`r S$med_pe$n`) at PE-backed
 clinics (OR `r f2(S$ob_or)`, 95% CI `r f2(S$ob_lo)` to `r f2(S$ob_hi)`; *P* `r pv(S$ob_p)`; Holm-adjusted *P* `r pv(S$holm_ob)`). Among
 clinics that scheduled an appointment, the insurance wait-time gap was
-`r d0(S$gap_indep)` days at independent practices vs. `r d0(S$gap_pe)` days at PE-backed practices
+`r d0(S$gap_indep)` days at non-PE practices vs. `r d0(S$gap_pe)` days at PE-backed practices
 (interaction IRR `r f2(S$wt_irr)`, 95% CI `r f2(S$wt_lo)` to `r f2(S$wt_hi)`; *P* `r pv(S$wt_p)`;
 Holm-adjusted *P* `r pv(S$holm_wt)`).
 
-**Conclusion:** [Conclusion sentence must be written from the results above once they are real —
-not carried over from the prior placeholder draft, which asserted a specific directional finding
-that has not yet been observed.]
+**Conclusion:** `r MS_CONCLUSION`
 
 **Keywords:** private equity; mystery caller; Medicaid; appointment access; obstetrics and
 gynecology; health disparities.
@@ -356,7 +361,7 @@ commercially insured patients across specialties [@bisgaier2011auditing; @asplin
 Yet no study has examined whether the *ownership structure* of OB-GYN practices, namely corporate
 PE ownership versus traditional independent private practice, shapes these disparities. We
 addressed this gap with a mystery-caller audit testing two pre-specified hypotheses: (1) PE-backed
-generalist gynecology clinics decline new Medicaid patients more often than matched independent
+generalist gynecology clinics decline new Medicaid patients more often than matched non-PE
 practices; and (2) among practices that do schedule Medicaid patients, the wait-time gap between
 public and commercial insurance is wider at PE-backed clinics.
 
@@ -460,7 +465,7 @@ days from the call date to the first available appointment.
 ## Statistical Analysis
 
 The primary obtainment estimand is the difference in appointment obtainment between PE-backed and
-independent clinicians among Medicaid calls only, estimated with a mixed-effects logistic model
+non-PE clinicians among Medicaid calls only, estimated with a mixed-effects logistic model
 containing a random intercept for the matched pair (SAP.lock: `obtained ~ pe + svi_z + (1|pair)`).
 
 The primary wait-time estimand is the ownership-by-insurance interaction, estimated with a
@@ -538,15 +543,15 @@ to `r pw_at(pw_unc, 200, sd = 20)` at 200 pairs and `r pw_at(pw_unc, N_ANALYSED,
 ## Baseline Cohort Demographics (Table 1)
 
 @tbl-participants summarizes the `r S$n_total` fielded clinicians (`r S$n_pe` PE-employed,
-`r S$n_indep` independent controls).
+`r S$n_indep` non-PE controls).
 
 ## Appointment Obtainment (Medicaid Acceptance) (Table 2)
 
 Commercial BCBS PPO coverage was accepted in `r pct(S$bcbs_indep$n_obtained, S$bcbs_indep$n)`
-(`r S$bcbs_indep$n_obtained`/`r S$bcbs_indep$n`) of independent-practice calls vs.
+(`r S$bcbs_indep$n_obtained`/`r S$bcbs_indep$n`) of non-PE-practice calls vs.
 `r pct(S$bcbs_pe$n_obtained, S$bcbs_pe$n)` (`r S$bcbs_pe$n_obtained`/`r S$bcbs_pe$n`) of PE-backed
 calls. Medicaid acceptance was `r pct(S$med_indep$n_obtained, S$med_indep$n)`
-(`r S$med_indep$n_obtained`/`r S$med_indep$n`) at independent clinics vs.
+(`r S$med_indep$n_obtained`/`r S$med_indep$n`) at non-PE clinics vs.
 `r pct(S$med_pe$n_obtained, S$med_pe$n)` (`r S$med_pe$n_obtained`/`r S$med_pe$n`) at PE-backed
 clinics (primary obtainment OR `r f2(S$ob_or)`, 95% CI `r f2(S$ob_lo)` to `r f2(S$ob_hi)`;
 *P* `r pv(S$ob_p)`; Holm-adjusted *P* `r pv(S$holm_ob)`; @tbl-results).
@@ -554,7 +559,7 @@ clinics (primary obtainment OR `r f2(S$ob_or)`, 95% CI `r f2(S$ob_lo)` to `r f2(
 ## Scheduling Wait Times (Table 3)
 
 Among clinics that scheduled new-patient gynecology appointments, the insurance wait-time gap was
-`r d0(S$gap_indep)` business days at independent practices vs. `r d0(S$gap_pe)` business days at
+`r d0(S$gap_indep)` business days at non-PE practices vs. `r d0(S$gap_pe)` business days at
 PE-backed practices (interaction IRR `r f2(S$wt_irr)`, 95% CI `r f2(S$wt_lo)` to
 `r f2(S$wt_hi)`; *P* `r pv(S$wt_p)`; Holm-adjusted *P* `r pv(S$holm_wt)`;
 @tbl-results).
@@ -567,20 +572,10 @@ SAP.lock-specified models, alongside the `r num_word(S$n_sens_pre)` pre-specifie
 
 # Discussion
 
-[The Discussion, including the "dual-barrier" framing, policy implications, and limitations
-carried in the prior draft (`manuscript/manuscript_cite.md`), must be rewritten from the real
-results above once they exist — not carried over verbatim, since the prior draft's Discussion
-asserted specific directional findings (a Medicaid access gap, a widened wait-time gap) that were
-placeholders, not yet observed data. Reuse `manuscript_cite.md`'s Limitations section largely as
-written; its content (single vignette, single five-week calling period, geographic concentration, conditional
-wait-time selection, clustering on shared practice lines, non-uniform SVI geocoding precision,
-power at the anchored effect size as computed in the Power paragraph above) describes real, already-established design properties of
-this study and does not depend on the results.]
-
-The study has two primary outcomes, appointment obtainment among Medicaid calls and the
-ownership-by-insurance interaction for wait time; their P values were adjusted together by the
-Holm method, which controls the family-wise error rate across the two at 0.05, and secondary,
-sensitivity and exploratory results were not adjusted for multiplicity.
+```{r discussion-from-canonical-text, results='asis', echo=FALSE}
+# One source for the interpretive text: manuscript_cite.md. Printed here, never retyped.
+cat(MS_DISCUSSION)
+```
 
 # References
 
@@ -609,7 +604,7 @@ res <- data.frame(
              "Appointment obtainment (ownership x payer, secondary)",
              rep("Conditional wait (primary)", 1),
              paste("Sensitivity:", R$sensitivities$Outcome)),
-  Quantity = c("PE vs. independent", "Ownership x payer interaction",
+  Quantity = c("PE vs. non-PE", "Ownership x payer interaction",
               "Ownership x payer interaction",
               sapply(R$sensitivities$Sensitivity, function(s) s)),
   Measure = c("OR", "OR", "IRR", ifelse(grepl("^obtainment", R$sensitivities$Outcome), "OR", "IRR")),
