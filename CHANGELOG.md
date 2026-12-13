@@ -25,6 +25,17 @@ so entries are grouped by date rather than semantic version.
 - The pull request that froze the release (#62) was merged without remote CI because billing
   stopped the workflows on the private repository. That exception stands as recorded.
 
+### Changed: the live-person denominator is stated and used symmetrically
+
+- Lesson carried over from the peer review of the PI's urogynecology mystery caller study. A
+  call is scored only if the caller reached a live person at the intended office; the Methods,
+  Results, Table 2, both figures and the Abstract now say so.
+- Refusal rates for Medicaid and commercial calls use that same denominator (Medicaid 40 of 148
+  and 23 of 128; commercial 0 of 154 and 0 of 132), and the text states that the Medicaid
+  acceptance question was asked only on Medicaid calls.
+- Three clinician counts are stated separately: called (312), reached on at least one call
+  (288), offered at least one appointment (284). No estimate changed.
+
 ### Changed: platforms pooled; Figure 2 replaced (PI direction, 2026-12-13)
 
 - No platform-specific result is reported: several PE platforms contribute only a few
