@@ -145,7 +145,9 @@ outside the two the study presents, an NPI fails its checksum, or an included ca
 outcome. Calls excluded under the instrument's approved exclusion codes have no outcome by design;
 one explicit step removes them before every model and denominator and reports them by exclusion
 code, arm and payer, which leaves the analysed rows identical to the plan's definition (eligible
-calls are the non-excluded calls). Exposure timing is checked against the acquisition year of each
+calls are the non-excluded calls). The analytic population is a property of the pair (both
+members eligible), so the pairs are identified on every fielded call row before that step; a pair
+with an ineligible member stays out even when that member has no surviving call. Exposure timing is checked against the acquisition year of each
 PE clinician; a clinician without a year takes its platform's year where the platform has a
 single year (flagged), and any clinician whose timing remains unknown is reported and kept.
 

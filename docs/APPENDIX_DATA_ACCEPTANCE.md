@@ -94,10 +94,14 @@ run until the primary analysis has been run.
 - Caller queries: four duplicated slots, seven uncoded records, one refusal with an appointment
   date, two commercial calls with a Medicaid answer, and two further contradictions and fifteen
   date conflicts found against the spreadsheet.
-- **Order of operations in `primary_analysis.Rmd`.** It removes excluded calls and then keeps
-  the pairs in which every remaining row is eligible. A pair whose ineligible member has no
-  surviving call is thereby let in: 181 pairs on the trial build, where the plan's analytic
-  population is 156. The plan defines eligibility of the pair, so it must be decided before any
-  call is removed. Not changed yet; it needs the PI's go-ahead because it is the analysis
-  document.
 - Final export, checksum, reconciliation, signed checklist.
+
+## 6. Clarification of 2026-12-13: when pair eligibility is decided
+
+`primary_analysis.Rmd` removed excluded calls and then kept the pairs in which every remaining
+row was eligible. A pair whose ineligible member had no surviving call was thereby admitted: 181
+pairs on a trial build, where the plan's analytic population is 156. The principal investigator
+approved the correction on 2026-12-13: the document now identifies the eligible pairs on every
+fielded call row before the exclusion step. This clarifies how the frozen plan is carried out.
+`SAP.lock` (sha256 `cdb6da72…`), the analytic cohort of 156 pairs, and the tags
+`sap-freeze-2026-12-11` and `sap-freeze-2026-12-11-e1` are unchanged.
