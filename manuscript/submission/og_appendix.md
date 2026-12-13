@@ -54,19 +54,19 @@ Protocol deviations were common and all affected calls were retained. Among all 
 
 ## Appendix 3. Leave-One-Platform-Out Sensitivity Analysis
 
-| Platform omitted | Its Medicaid calls, obtained / total | Calls left | Pairs left | Obtainment OR (95% CI) | Interaction IRR (95% CI) |
-|:------------------|:------------:|:--------:|:--------:|:--------------------:|:--------------------:|
-| None (primary analysis) | | 276 | 154 | 0.65 (0.37 to 1.16) | 1.07 (0.78 to 1.46) |
-| Platform A | 28/46 | 189 | 107 | 1.01 (0.50 to 2.03) | 1.33 (0.91 to 1.95) |
-| Platform B | 38/43 | 194 | 108 | 0.50 (0.26 to 0.97) | 1.01 (0.69 to 1.46) |
-| Platform C | 14/17 | 246 | 137 | 0.59 (0.32 to 1.10) | 1.06 (0.76 to 1.47) |
-| Platform D | 13/16 | 250 | 138 | 0.61 (0.33 to 1.12) | 1.12 (0.81 to 1.53) |
-| Platform E | 5/11 | 256 | 143 | 0.81 (0.44 to 1.47) | 1.00 (0.73 to 1.38) |
-| Platform F | 5/9 | 257 | 143 | 0.58 (0.31 to 1.08) | 1.04 (0.76 to 1.43) |
-| Platform G | 5/5 | 266 | 149 | 0.59 (0.32 to 1.07) | 1.04 (0.76 to 1.42) |
-| Platform H | 0/1 | 274 | 153 | 0.68 (0.38 to 1.21) | 1.07 (0.78 to 1.46) |
+| Platform omitted | Calls left | Pairs left | Obtainment OR (95% CI) | Interaction IRR (95% CI) |
+|:------------------|:--------:|:--------:|:--------------------:|:--------------------:|
+| None (primary analysis) | 276 | 154 | 0.65 (0.37 to 1.16) | 1.07 (0.78 to 1.46) |
+| Platform A | 189 | 107 | 1.01 (0.50 to 2.03) | 1.33 (0.91 to 1.95) |
+| Platform B | 194 | 108 | 0.50 (0.26 to 0.97) | 1.01 (0.69 to 1.46) |
+| Platform C | 246 | 137 | 0.59 (0.32 to 1.10) | 1.06 (0.76 to 1.47) |
+| Platform D | 250 | 138 | 0.61 (0.33 to 1.12) | 1.12 (0.81 to 1.53) |
+| Platform E | 256 | 143 | 0.81 (0.44 to 1.47) | 1.00 (0.73 to 1.38) |
+| Platform F | 257 | 143 | 0.58 (0.31 to 1.08) | 1.04 (0.76 to 1.43) |
+| Platform G | 266 | 149 | 0.59 (0.32 to 1.07) | 1.04 (0.76 to 1.42) |
+| Platform H | 274 | 153 | 0.68 (0.38 to 1.21) | 1.07 (0.78 to 1.46) |
 
-*Note:* Each row refits the two frozen primary models without the pairs of one PE platform. "Its Medicaid calls" are the omitted platform's Medicaid calls with an outcome; calls and pairs left are those in the obtainment model. Intervals are Wald intervals from each refit and are not adjusted for multiplicity. The platform-level cluster bootstrap interval for the full analysis was 0.30 to 1.69 for the OR and 0.84 to 1.49 for the IRR (173 and 189 of 200 resamples converged).
+*Note:* Each row refits the two frozen primary models without the pairs of one PE platform. Calls and pairs left are those in the obtainment model. Platforms are lettered in order of size; several contributed few clinicians, and no platform-specific result is interpreted. Intervals are Wald intervals from each refit and are not adjusted for multiplicity. The platform-level cluster bootstrap interval for the full analysis was 0.30 to 1.69 for the OR and 0.84 to 1.49 for the IRR (173 and 189 of 200 resamples converged).
 
 ## Appendix 4. Supplementary and Post Hoc Analyses
 

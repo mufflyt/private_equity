@@ -25,6 +25,16 @@ so entries are grouped by date rather than semantic version.
 - The pull request that froze the release (#62) was merged without remote CI because billing
   stopped the workflows on the private repository. That exception stands as recorded.
 
+### Changed: platforms pooled; Figure 2 replaced (PI direction, 2026-12-13)
+
+- No platform-specific result is reported: several PE platforms contribute only a few
+  clinicians. Removed from the Abstract, Results, Discussion, precis, cover letter and the
+  platform column of the leave-one-platform-out table. The prespecified leave-one-platform-out
+  sensitivity analysis is still reported, as a range, because it is in `SAP.lock`.
+- The state map is withdrawn: too few states had calls. Figure 2 is now (A) what happened to
+  each of the 624 calls in the analyzed pairs and (B) cumulative access to an appointment by
+  business day, by insurance and ownership, platforms pooled.
+
 ### Added: participant flow and a state-and-platform figure
 
 - `make_flow_and_map_figures.R` draws Figure 1, the flow of the 800 calls through the study,
