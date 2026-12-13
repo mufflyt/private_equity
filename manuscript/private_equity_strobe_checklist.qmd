@@ -56,9 +56,9 @@ knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
 | 12c | Methods: Statistical methods | Explain how missing data were addressed | Methods > Statistical Analysis (median fill of the index; complete-case sensitivity analysis); Results > Protocol Adherence (calls without an outcome, adjudicated exclusions) |
 | 12d | Methods: Statistical methods | If applicable, describe analytical methods taking account of sampling strategy | Methods > Statistical Analysis (matched-pair random intercept; clustering sensitivities 1--2) |
 | 12e | Methods: Statistical methods | Describe any sensitivity analyses | Methods > Statistical Analysis (all ten SAP.lock sensitivities enumerated: seven prespecified, three added by amendment) |
-| 13a | Results: Participants | Report numbers of individuals at each stage of the study | Results > Protocol Adherence (800 calls, 147 without an outcome, 562 analysed calls in 156 pairs); Figure 3 [see note below] |
-| 13b | Results: Participants | Give reasons for non-participation at each stage | Results > Protocol Adherence (reasons for calls without an outcome; eligibility exclusions by ownership) |
-| 13c | Results: Participants | Consider use of a flow diagram | Figure 3 |
+| 13a | Results: Participants | Report numbers of individuals at each stage of the study | Results > Call Completion and Analytic Sample; Figure 1 (flow of calls, arithmetic checked by `mysterycall_flow_spec()`) |
+| 13b | Results: Participants | Give reasons for non-participation at each stage | Figure 1 (reason for every call that left the analysis); Results > Call Completion and Analytic Sample |
+| 13c | Results: Participants | Consider use of a flow diagram | Figure 1 |
 | 14a | Results: Descriptive data | Give characteristics of study participants and information on exposures and potential confounders | Results > Baseline Cohort Demographics (Table 1, analysed pairs; Supplemental Table 3, all fielded clinicians) |
 | 14b | Results: Descriptive data | Indicate number of participants with missing data for each variable of interest | Table 1 (n shown where a value is missing); Methods > Contextual Covariates (index missing for 2 clinicians) |
 | 15 | Results: Outcome data | Report numbers of outcome events or summary measures | Results > Appointment Obtainment (Table 2); Results > Scheduling Wait Times (Table 3) |
@@ -74,12 +74,11 @@ knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
 
 : STROBE checklist for cross-sectional studies, applied to this mystery-caller audit.
 
-**Note on Item 13/Figure 3.** `manuscript/strobe_diagram.R` currently `stop()`s rather than
-render: two of its six flow-diagram stages (the "OB-GYN Generalist Only" count and the
-de-clustered count) could not be reproduced from any committed artifact when last audited, and
-the script refuses to draw a plausible-but-unverified number rather than guess (see the script's
-own header comments and `docs/CANONICAL_SOURCES_AUDIT.md`, item A7). Items 13a--13c cannot be
-marked complete until that script runs and produces a real `figure3.png`.
+**Note on Item 13.** The flow diagram (Figure 1) starts at the 800 calls placed and is drawn by
+`make_flow_and_map_figures.R` from the accepted call-level database; every count is computed and
+the diagram is refused if its arithmetic does not close. The earlier diagram of the sampling and
+matching pathway (`manuscript/strobe_diagram.R`) still cannot be drawn, because one of its stage
+counts was never recorded, and it is not part of the submission.
 
 # Automated cross-check
 

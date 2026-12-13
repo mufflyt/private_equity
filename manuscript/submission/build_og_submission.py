@@ -60,6 +60,7 @@ appendix = "\n\n".join([
     "## Appendix 5. Baseline Characteristics of All 400 Called Clinicians",
     block("**Supplemental Table 3.", "### Figure Legends").split("\n", 1)[1].strip(),
     (HERE / "og_appendix_posthoc.md").read_text().strip(),      # written by hand from posthoc_counterfactual.R
+    (HERE / "og_appendix_figures.md").read_text().strip(),
     "## References\n\n::: {#refs}\n:::",
 ])
 for a, b in [("Supplemental Table 2", "Appendix 3"), ("Supplemental Table 3", "Appendix 5"),
