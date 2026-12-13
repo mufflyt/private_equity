@@ -127,3 +127,4 @@ nodata  test-geocode-checks.R
 nodata  test-artifact-inputs.R
 nodata  test-balance.R
 data    test-adversarial-import-integration.R
+nodata  test-seeds.R

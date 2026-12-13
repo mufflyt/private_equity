@@ -102,6 +102,7 @@ stability_res <- mysterycall_bootstrap_predictor_stability(
   outcome = "appt_obtained",
   predictors = c("PE_or_Not", "Tract_Pct_Female_Medicaid", "Tract_Pct_Female_Medicare"),
   n_boot = 50,
+  seed = 1234,
   p_threshold = 0.1,
   family = "binomial"
 )

@@ -56,6 +56,7 @@ test_that("adversarial: the provenance gate rejects a simulated covariate", {
 })
 
 test_that("adversarial: the provenance gate rejects an undeclared column", {
+  set.seed(20261213)
   d <- sheet; d$invented_score <- runif(nrow(d))
   expect_error(gate_provenance(d, "invented_score", man), "absent from analysis_manifest")
 })
@@ -88,6 +89,7 @@ test_that("adversarial: the missingness gate reproduces and rejects the original
   # which is not the fielded roster -- so this test was asserting a property of a cohort nobody
   # is calling, and it would have gone green for the wrong reason the moment that file changed.
   # The defect is historical; the gate that catches it must not be.
+  set.seed(20261213)
   d <- data.frame(PE_or_Not = rep(c("Non-PE", "PE"), each = 200),
                   shipped_svi = c(c(runif(106), rep(NA_real_, 94)), runif(200)))
   expect_error(gate_missingness(d, "shipped_svi"), "depends on PE_or_Not")

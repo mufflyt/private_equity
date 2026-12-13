@@ -25,6 +25,18 @@ so entries are grouped by date rather than semantic version.
 - The pull request that froze the release (#62) was merged without remote CI because billing
   stopped the workflows on the private repository. That exception stands as recorded.
 
+### Added: a seed before every random draw, enforced
+
+- Audit of every tracked R, R Markdown, Quarto and Python file. Every script already seeded
+  before its first draw, and the frozen analysis's two resampling steps (`platform_sensitivity`,
+  `access_contrast`) carry fixed default seeds, so no reported number changes.
+- Three test blocks drew random numbers under a seed set earlier in the file, or under none;
+  each now sets its own. Two bootstrap calls in exploratory scripts relied on the script's seed
+  because the package function's own seed defaults to NULL; each now passes one.
+- `tests/testthat/test-seeds.R` (blocking, runs in CI) scans every tracked source file: a file
+  that draws must set a seed, before its first top-level draw; a test block that draws must set
+  its own; a call to a package function with a NULL default seed must pass one.
+
 ### Fixed: two descriptive statements found by a full number audit
 
 - Every outcome number in the submission manuscript was recomputed from the accepted database
