@@ -25,6 +25,15 @@ so entries are grouped by date rather than semantic version.
 - The pull request that froze the release (#62) was merged without remote CI because billing
   stopped the workflows on the private repository. That exception stands as recorded.
 
+### Fixed: the analysis document decided pair eligibility after removing excluded calls
+
+- **`primary_analysis.Rmd` removed excluded calls and then kept pairs whose remaining rows were
+  all eligible.** A pair whose ineligible member had no surviving call was admitted: 181 pairs
+  on a trial build, against the 156 that `SAP.lock` declares. Eligibility is a property of the
+  pair, so the document now decides it on every fielded call row before the exclusion step.
+  Approved by the principal investigator on 2026-12-13 as a clarification. `SAP.lock`, its
+  checksum, the analytic cohort (156 pairs) and the freeze tags are unchanged.
+
 ### Fixed: the REDCap import was keyed on the wrong field
 
 - **`build_study_database_from_redcap.R` joined the export to the crosswalk on `record_id`.**

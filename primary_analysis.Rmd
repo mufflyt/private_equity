@@ -73,6 +73,11 @@ gate_outcome_inputs(db)
 # The ONE explicit step that removes calls excluded under approved codes (outcome NA by design)
 # before every model, sensitivity analysis and denominator table, with counts by code, arm and
 # payer. It removes exactly the rows a model would otherwise drop for obtained = NA.
+# SAP.lock: the analytic population is PAIRS in which both members are eligible. That is a
+# property of the pair, so it is decided here, on every fielded call row, BEFORE excluded calls
+# are removed. Decided afterwards, a pair whose ineligible member has no surviving call would be
+# admitted (clarification of 2026-12-13; SAP.lock and its freeze tags are unchanged).
+ANALYTIC_PAIRS <- unique(sap_restrict(db, read_sap())[["Matched Pair ID"]])
 db <- apply_call_exclusions(db)
 call_flow <- attr(db, "call_flow")
 cat(sprintf("Loaded %s: %d rows, %d columns. Proceeding with the real primary analysis.\n",
@@ -92,7 +97,7 @@ SVI_COL <- SAP[["svi_column"]]
 # The analytic-population restriction is a SAP.lock amendment (2026-08-24), applied here the
 # same way dry_run_analysis.R applies it: read from the plan, not re-decided in this script.
 db_all      <- db                       # sensitivity_6 needs the unrestricted 200 pairs
-db_eligible <- sap_restrict(db, SAP)    # primary analyses: 156 of 200 pairs
+db_eligible <- sap_restrict(db[db[["Matched Pair ID"]] %in% ANALYTIC_PAIRS, , drop = FALSE], SAP)   # 156 of 200 pairs
 
 # The clustering unit is read from the plan (SAP.lock: clustering_unit = npi), matched to the
 # database column case-insensitively because the fielded file spells it NPI.

@@ -3,4 +3,4 @@
 "SIMULATED_figure2_wait_times.png","NONE","NONE","generate_figures.R","simulated"
 "figure3.png","pe_obgyn_providers_active.csv; pe_obgyn_matched_calling_list.csv; pe_obgyn_final_calling_sheet_200_dedup.csv","69e3420e9f6fc4b315d45089672dd0103910ad156d7884893c429c2aa00b5264; 3cda9c2e0c1cc45ca06e065f151838023e61c111d28cc6d71c9406020f463bbc; 2755af6769e2e8655f4cf043a4081d6b8423a116947c6ff87732d2be4de08815","strobe_diagram.R","derived"
 "appendix_comparator_validation.md","data/comparator/comparator_adjudication.csv","d8665a35a89dae8f0bba1969c118e84ae57d3d9dfa78645f2f1d9bb93352a11e","pecos/build_comparator_adjudication.py","verified"
-"appendix_analytic_provenance.md","primary_analysis.Rmd","ec762263ccd51b5da0c0fa0ce3e4357092c6613dbb258ecd211ffdd3713f4185","manual, from the analysis document and SAP.lock","derived"
+"appendix_analytic_provenance.md","primary_analysis.Rmd","8fa10bc8308cfbf43a67319aab8eb96920bb28282d51765f8d5bafa18abb7476","manual, from the analysis document and SAP.lock","derived"

@@ -71,6 +71,20 @@ test_that("primary_analysis.Rmd applies the exclusion step once, before any fit"
   expect_lt(a, min(grep("glmmTMB\\(", rmd)))
   expect_lt(a, min(grep("db_all +<- db", rmd)))
   expect_gt(a, grep("^gate_outcome_inputs\\(db\\)", rmd))
+  # pair eligibility is decided on all rows, before the exclusion step, and is what restricts
+  p <- grep("^ANALYTIC_PAIRS <- unique\\(sap_restrict\\(db,", rmd)
+  expect_length(p, 1)
+  expect_lt(p, a)
+  expect_length(grep("^db_eligible <- sap_restrict\\(db\\[.*%in% ANALYTIC_PAIRS", rmd), 1)
+})
+
+test_that("deciding pair eligibility after calls are removed admits a pair the plan excludes", {
+  sap <- list(analytic_population_column = "Eligible")
+  d <- data.frame(`Matched Pair ID` = c(1, 1, 2, 2), Eligible = c(TRUE, TRUE, TRUE, FALSE),
+                  check.names = FALSE)
+  pairs <- function(x) unique(suppressMessages(sap_restrict(x, sap))[["Matched Pair ID"]])
+  expect_equal(pairs(d), 1)                 # before exclusions: the plan's answer
+  expect_equal(pairs(d[-4, ]), c(1, 2))     # after the ineligible member's call is removed
 })
 
 # ---------------------------------------------------------------- exposure timing
