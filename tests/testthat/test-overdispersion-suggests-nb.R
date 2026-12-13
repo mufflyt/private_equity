@@ -70,6 +70,7 @@ test_that("BVA: a threshold set below the true ratio still fails; above it, stil
 })
 
 test_that("adversarial: a non-count family (gaussian/binomial) is not applicable, not flagged", {
+  set.seed(2026)   # this block draws; it must not depend on the draws made above it
   fit_gaussian <- glm(rnorm(n) ~ x)
   expect_error(gate_overdispersion(fit_gaussian), NA,
                info = paste("this gate is specifically about Poisson-vs-NB; it must not",

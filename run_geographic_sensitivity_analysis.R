@@ -217,6 +217,7 @@ run_analysis <- function(data_subset, label) {
       outcome = "Accepted",
       predictors = c("PE_or_Not", "Payer"),
       n_boot = 50,
+      seed = 1978,
       p_threshold = 0.05,
       family = "binomial"
     )
