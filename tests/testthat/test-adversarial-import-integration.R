@@ -25,7 +25,7 @@ skip_if_not(file.exists(org_src),
 stage_import <- function() {
   tmp <- tempfile("pe_import_")
   files <- c("build_study_database_from_redcap.R", "R/pe_helpers.R", "R/analysis_gates.R",
-             "R/import_checks.R", "redcap/redcap_slot_crosswalk_400.csv",
+             "R/import_checks.R", "redcap/redcap_slot_crosswalk_400.csv", "redcap/redcap_call_schedule_800.csv",
              "pe_obgyn_final_calling_sheet_200_dedup.csv", "data/covariates/ruca_tract.csv",
              "rehearsal/make_synthetic_redcap_export.R", "analysis_manifest.csv", "SAP.lock")
   for (f in files) {
@@ -201,6 +201,52 @@ test_that("a spreadsheet-sourced record takes its call date from source_call_dat
   expect_true(all(d$call_date_source[m] == "source_call_date"))
   expect_true(all(d$call_date_source[!m] == "calldate1"))
   expect_false(anyNA(d$business_days_until_appointment[m]))   # the wait is still computed
+  unlink(tmp, recursive = TRUE)
+})
+
+test_that("protocol deviations are flagged on every call and nothing is dropped", {
+  # PI ruling 2026-12-13: reversed insurance order, short intervals, same-day calls, calls
+  # outside the window, missing call time and missing caller are retained, flagged and counted.
+  tmp <- stage_import()
+  ex <- file.path(tmp, "rehearsal_input", "SYNTHETIC_redcap_export.csv")
+  xw <- utils::read.csv(file.path(tmp, "redcap", "redcap_slot_crosswalk_400.csv"), colClasses = "character")
+  a <- xw[1, ]; b <- xw[2, ]; cc <- xw[3, ]
+  edit_csv(ex, function(d) {
+    d$initials <- "AB"
+    # clinician a: both calls on one day, one of them at 18:30 with no caller
+    d$calldate1[d$physician_name == a$medicaid_record_id] <- "2027-01-11 18:30"
+    d$calldate1[d$physician_name == a$bcbs_record_id]     <- "2027-01-11 09:00"
+    d$initials[d$physician_name == a$medicaid_record_id]  <- ""
+    # clinician b: one day apart
+    d$calldate1[d$physician_name == b$medicaid_record_id] <- "2027-01-11 09:00"
+    d$calldate1[d$physician_name == b$bcbs_record_id]     <- "2027-01-12 09:00"
+    # clinician c: four days apart, Medicaid first
+    d$calldate1[d$physician_name == cc$medicaid_record_id] <- "2027-01-11 09:00"
+    d$calldate1[d$physician_name == cc$bcbs_record_id]     <- "2027-01-15 09:00"
+    d })
+  r <- run_import(tmp)
+  expect_true(r$ok, info = r$log)
+  d <- utils::read.csv(r$out, colClasses = "character", check.names = FALSE)
+  expect_equal(nrow(d), 800L)                                   # nothing dropped
+  g <- function(npi, payer, col) d[[col]][d$NPI == npi & d$payer == payer]
+  expect_equal(g(a$NPI, "Medicaid", "dev_same_day"), "TRUE"); expect_equal(g(a$NPI, "Medicaid", "dev_under_48h"), "TRUE")
+  expect_equal(g(a$NPI, "Medicaid", "dev_outside_window"), "TRUE"); expect_equal(g(a$NPI, "BCBS", "dev_outside_window"), "FALSE")
+  expect_equal(g(a$NPI, "Medicaid", "dev_caller_missing"), "TRUE"); expect_equal(g(a$NPI, "BCBS", "dev_caller_missing"), "FALSE")
+  expect_true(is.na(g(a$NPI, "Medicaid", "order_actual_first")) || g(a$NPI, "Medicaid", "order_actual_first") == "")
+  expect_equal(g(b$NPI, "Medicaid", "dev_under_48h"), "TRUE"); expect_equal(g(b$NPI, "Medicaid", "dev_same_day"), "FALSE")
+  expect_equal(g(cc$NPI, "Medicaid", "interval_days"), "4"); expect_equal(g(cc$NPI, "Medicaid", "dev_under_48h"), "FALSE")
+  expect_equal(g(cc$NPI, "BCBS", "order_actual_first"), "Medicaid"); expect_equal(g(cc$NPI, "BCBS", "called_second"), "TRUE")
+  sch <- utils::read.csv(file.path(tmp, "redcap", "redcap_call_schedule_800.csv"), colClasses = "character")
+  assigned <- if (grepl("medicaid", tolower(sch$first_arm[sch$first_record_id %in% c(cc$medicaid_record_id, cc$bcbs_record_id)]))) "Medicaid" else "BCBS"
+  expect_equal(g(cc$NPI, "BCBS", "order_assigned_first"), assigned)
+  expect_equal(g(cc$NPI, "BCBS", "dev_order_reversed"), as.character(assigned != "Medicaid"))
+  led <- utils::read.csv(sub("\\.csv$", "_deviation_ledger.csv", r$out))
+  expect_setequal(led$deviation, c("dev_order_reversed", "dev_same_day", "dev_under_48h", "dev_call_time_missing",
+                                   "dev_outside_window", "dev_caller_missing"))
+  expect_true(all(led$disposition == "retained (PI ruling 2026-12-13)"))
+  # the synthetic calls fall on five weekdays, so other clinicians are same-day by chance too
+  expect_equal(led$calls[led$deviation == "dev_same_day"], sum(d$dev_same_day == "TRUE"))
+  expect_gte(led$calls[led$deviation == "dev_same_day"], 2L)
   unlink(tmp, recursive = TRUE)
 })
 
