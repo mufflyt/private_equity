@@ -25,6 +25,15 @@ so entries are grouped by date rather than semantic version.
 - The pull request that froze the release (#62) was merged without remote CI because billing
   stopped the workflows on the private repository. That exception stands as recorded.
 
+### Changed: submission Results rewritten in the house style of the PI's other mystery caller manuscripts
+
+- Subsections (participants, call completion, obtainment, Medicaid nonacceptance, wait time,
+  sensitivity, post hoc); call failures listed by stage; magnitudes stated in plain terms.
+- Added, as description only: why Medicaid calls were not offered an appointment (refused
+  outright on 40 of 148 calls to PE-backed and 23 of 128 to non-PE clinicians; two non-PE
+  calls not accepting new patients), and the overall wait distribution (median 24 business
+  days, IQR 10 to 39, range 1 to 179). No test, no model, no change to any estimate.
+
 ### Added: a seed before every random draw, enforced
 
 - Audit of every tracked R, R Markdown, Quarto and Python file. Every script already seeded
