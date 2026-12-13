@@ -25,6 +25,17 @@ so entries are grouped by date rather than semantic version.
 - The pull request that froze the release (#62) was merged without remote CI because billing
   stopped the workflows on the private repository. That exception stands as recorded.
 
+### Results: the frozen analysis was run and the manuscript reports it
+
+- `primary_analysis.Rmd` was rendered unmodified on the accepted database; every gate passed.
+  Neither co-primary contrast was statistically significant: obtainment among Medicaid calls,
+  OR 0.65 (95% CI 0.37 to 1.16; Holm *P* = 0.29); wait-time interaction, IRR 1.07 (95% CI 0.78
+  to 1.46; Holm *P* = 0.68). The secondary obtainment interaction was not estimable.
+- `manuscript/manuscript_cite.md` reports the actual results in place of every PENDING, with
+  the protocol deviations, the adjudicated exclusions and the supplementary and post hoc
+  analyses under their own labels. CONTRACT CHANGED: the tests that required PENDING in the
+  Abstract now require its absence.
+
 ### Added: adjudicated exclusions, and the database accepted
 
 - The caller could not be reached for the data queries. The principal investigator ruled on

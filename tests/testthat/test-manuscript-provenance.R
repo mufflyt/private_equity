@@ -101,8 +101,9 @@ test_that("no outcome result is stated in prose while no outcome export exists",
   for (claim in CLAIMS)
     expect_false(grepl(claim, abstract, fixed = TRUE),
                  info = sprintf("hypothetical outcome value %s appears before the Introduction", claim))
-  expect_true(grepl("**Results:** PENDING", abstract, fixed = TRUE))
-  expect_true(grepl("**Conclusion:** PENDING", abstract, fixed = TRUE))
+  # CONTRACT CHANGED 2026-12-13 (second change): the frozen analysis has been run on the accepted
+  # database, so the Abstract reports actual results and must no longer say PENDING.
+  expect_false(grepl("PENDING", abstract, fixed = TRUE))
 })
 
 # ---------------------------------------------------------------- counts trace to the cohort

@@ -126,3 +126,7 @@ rehearsal/output/
 # the local username in their document properties, and summarise licensed sources.
 manuscript/table1_*.docx
 *_import_report.md
+primary_analysis*.rds
+primary_analysis.html
+primary_analysis_effects.csv
+manuscript/private_equity_manuscript.docx
