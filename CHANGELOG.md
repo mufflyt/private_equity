@@ -25,6 +25,14 @@ so entries are grouped by date rather than semantic version.
 - The pull request that froze the release (#62) was merged without remote CI because billing
   stopped the workflows on the private repository. That exception stands as recorded.
 
+### Added: participant flow and a state-and-platform figure
+
+- `make_flow_and_map_figures.R` draws Figure 1, the flow of the 800 calls through the study,
+  with `mysterycall_flow_spec()` checking that the arithmetic closes, and Figure 2, Medicaid
+  obtainment by state (`mysterymaps_geographic_map()`) and by PE platform. Every count is
+  computed from the accepted database. Descriptive; nothing is fitted.
+- The earlier bar chart and box plot move to Appendix 7. Display items remain five.
+
 ### Changed: submission Results rewritten in the house style of the PI's other mystery caller manuscripts
 
 - Subsections (participants, call completion, obtainment, Medicaid nonacceptance, wait time,
