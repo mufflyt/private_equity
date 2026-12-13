@@ -6,6 +6,14 @@ authoritative. `docs/INDEX.md` says which other documents are current and which 
 
 ## 1. Confidentiality
 
+> **Update, 2026-12-13: the repository is public again, by the principal investigator's decision.**
+> Reasons given: private-equity ownership of a practice is public information, so the ownership
+> labels are not confidential and are not a matter for the IRB; and a private repository could
+> not run continuous integration on this account. Data collection was complete (2026-12-03)
+> before either change, so the record-id crosswalk no longer bears on caller blinding. The
+> history below is kept as the record of what happened on 2026-12-12. No outcome data, raw
+> export or caller identity is in the repository, and none may be added.
+
 **The repository was made private on 2026-12-12.** It had been public. Its own `.gitignore`
 comments describe it as private and single-owner, and on that assumption it tracks files
 restricted to the study team.

@@ -3,6 +3,36 @@
 All notable changes to this project. Dates are absolute. This is a research repo,
 so entries are grouped by date rather than semantic version.
 
+## 2026-12-13
+
+### Changed
+
+- **The repository is public again**, by the principal investigator's decision: ownership of a
+  practice by a private equity firm is public information, and a private repository could not
+  run CI on this account. `docs/APPENDIX_FIELDING_FREEZE.md` carries the dated note.
+- **`manuscript/manuscript_cite.md`, baseline and Methods corrections.**
+  - The Results no longer call baseline characteristics "well-balanced". They state what the
+    certified Table 1 shows: no significant difference in credential or gender; PE clinicians
+    younger, with fewer years in practice and fewer years with Open Payments records.
+  - The static Table 1 is replaced with the same variables from the certified table of all 400
+    fielded clinicians. The old values came from an earlier cohort and its *P* values were
+    placeholders.
+  - The Table 4 note no longer says the models adjust for gender, credentials, state and years
+    in practice. The frozen models adjust for the Social Vulnerability Index only.
+  - The Statistical Analysis now states the analytic population (156 pairs with both members
+    eligible), the Holm adjustment across the two co-primary estimands, and the index term in
+    the obtainment model, all as in `SAP.lock`.
+- The pull request that froze the release (#62) was merged without remote CI because billing
+  stopped the workflows on the private repository. That exception stands as recorded.
+
+### Open
+
+- The Methods say each pair is matched on gender. In the fielded cohort 126 of 200 pairs (97 of
+  the 156 analysed) are same-gender. The sentence is not changed here; it needs the
+  investigator's wording.
+- `private_equity_manuscript.qmd` still builds its Table 1 from `pe_obgyn_study_database.csv`,
+  which holds 263 of the 400 fielded clinicians (a later matching run than the one fielded).
+
 ## 2026-12-12
 
 Pull request #54. Baseline description only; no outcome model has been run and `SAP.lock` is
