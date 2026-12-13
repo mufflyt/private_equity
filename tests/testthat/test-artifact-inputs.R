@@ -72,3 +72,46 @@ test_that("the generator records its inputs, and no test decides staleness by da
                  info = basename(f))
   }
 })
+
+# ---------------------------------------------------------------- frozen artifacts
+
+freeze <- utils::read.csv(file.path(root, "config", "geographic_freeze.csv"), colClasses = "character")
+
+test_that("the tracked frozen artifacts match their checksums on this checkout", {
+  # The roster and the tracked covariate files. Private files are absent in CI and are checked
+  # where they exist (test-svi-provenance.R requires them).
+  expect_true(all(c("pe_obgyn_final_calling_sheet_200_dedup.csv", "data/covariates/ruca_tract.csv")
+                  %in% freeze$artifact[freeze$tracked == "yes"]))
+  expect_identical(frozen_artifact_problems(freeze, root), character(0))
+})
+
+test_that("a changed frozen artifact is reported; an absent private one only where it is required", {
+  d <- tempfile("frz"); dir.create(d); on.exit(unlink(d, recursive = TRUE))
+  writeLines("a,b", file.path(d, "roster.csv")); writeLines("x", file.path(d, "coords.csv"))
+  f <- data.frame(artifact = c("roster.csv", "coords.csv"), tracked = c("yes", "private"),
+                  sha256 = c(.sha256(file.path(d, "roster.csv")), .sha256(file.path(d, "coords.csv"))),
+                  stringsAsFactors = FALSE)
+  expect_identical(frozen_artifact_problems(f, d, require_private = TRUE), character(0))
+  Sys.setFileTime(file.path(d, "roster.csv"), as.POSIXct("2020-01-01", tz = "UTC"))
+  expect_identical(frozen_artifact_problems(f, d), character(0))                    # a date is not a change
+  writeLines("a,c", file.path(d, "roster.csv"))
+  expect_match(frozen_artifact_problems(f, d), "roster.csv differs from the frozen artifact")
+  writeLines("a,b", file.path(d, "roster.csv")); unlink(file.path(d, "coords.csv"))
+  expect_identical(frozen_artifact_problems(f, d), character(0))                    # CI: private file absent
+  expect_match(frozen_artifact_problems(f, d, require_private = TRUE), "coords.csv is missing")
+  unlink(file.path(d, "roster.csv"))
+  expect_match(frozen_artifact_problems(f, d), "roster.csv is missing")             # a tracked one never may be
+})
+
+test_that("the geocoding scripts refuse to run on frozen geography before they touch the network", {
+  for (f in c("build_svi_covariate.R", "build_pe_concentration.R")) {
+    src <- readLines(file.path(root, f), warn = FALSE); code <- ifelse(grepl("^\\s*#", src), "", src)
+    guard <- grep("stop_if_geography_frozen(", code, fixed = TRUE)
+    net <- grep("curl |geocoding.geo.census.gov|arcgis_geocode\\(", code)
+    expect_true(length(guard) == 1L && length(net) > 0L && guard < min(net), info = f)
+  }
+  d <- tempfile("frz"); dir.create(file.path(d, "config"), recursive = TRUE); on.exit(unlink(d, recursive = TRUE))
+  expect_true(stop_if_geography_frozen(d))                                           # nothing frozen yet
+  writeLines("artifact,sha256,tracked", file.path(d, "config", "geographic_freeze.csv"))
+  expect_error(stop_if_geography_frozen(d), "The geographic artifacts are frozen")
+})

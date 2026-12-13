@@ -15,6 +15,7 @@
 # count that adds city centroids. Definition and edge cases: pe_concentration() in
 # R/geocode_checks.R. Only this one column of the roster is rewritten, as text.
 
+source("R/artifact_inputs.R"); stop_if_geography_frozen()
 source("R/pe_helpers.R"); source("R/geocode_checks.R"); source("R/geocode_sources.R")
 WORK <- file.path("scratch", "pe_roster"); dir.create(WORK, showWarnings = FALSE, recursive = TRUE)
 rd <- function(f) read.csv(f, colClasses = "character", check.names = FALSE, na.strings = character(0))

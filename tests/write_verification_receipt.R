@@ -26,11 +26,18 @@ inputs <- c("pe_obgyn_final_calling_sheet_200_dedup.csv", "SAP.lock", "tests/BLO
             "data/covariates/tract_female_insurance.csv", "data/covariates/county_enrollment.csv",
             "data/covariates/county_obgyn_count.csv", "data/covariates/fielded_coordinates.csv",
             "data/covariates/pe_concentration_15mi.csv", "data/covariates/table1_covariates.csv",
-            "config/artifact_inputs.csv", "power_censored_results.csv", "power_analysis_new_results.csv",
+            "config/artifact_inputs.csv", "config/geographic_freeze.csv", "config/dependencies.lock",
+            "redcap/redcap_slot_crosswalk_400.csv", "power_censored_results.csv", "power_analysis_new_results.csv",
             "redcap/redcap_call_schedule_800.csv", "inst/frozen/geo_reference_fielded_cohort.csv")
 sha <- vapply(inputs, function(f) if (file.exists(f)) digest::digest(file = f, algo = "sha256") else "ABSENT", "")
 tracked <- vapply(inputs, function(f) length(git("ls-files", "--", f)) > 0, logical(1))
 files <- grep("^\\s+\\[(ok  |FAIL)\\] test-", out, value = TRUE)
+# Every package the lockfile names, at the version installed here.
+source("R/dependency_lock.R")
+lock <- read_lockfile("config/dependencies.lock")$deps
+lock <- lock[lock$source != "pypi", ]
+here <- vapply(lock$name, function(p) if (requireNamespace(p, quietly = TRUE))
+  as.character(utils::packageVersion(p)) else "not installed", "")
 stamp <- format(Sys.time(), "%Y-%m-%dT%H%M%SZ", tz = "UTC")
 md <- c(
   sprintf("# Private-data verification receipt, %s", stamp), "",
@@ -43,6 +50,12 @@ md <- c(
   sprintf("| R | %s |", paste(R.version$major, R.version$minor, sep = ".")),
   sprintf("| mysterycall | %s |", as.character(utils::packageVersion("mysterycall"))),
   sprintf("| Result | %s |", gsub("^=== | ===$", "", total)), "",
+  "## Environment", "",
+  sprintf("R %s on %s. `config/dependencies.lock` records R %s; CI runs that version.",
+          paste(R.version$major, R.version$minor, sep = "."), R.version$platform,
+          read_lockfile("config/dependencies.lock")$meta$r_version), "",
+  "| Package | Lockfile | Installed here |", "|---|---|---|",
+  sprintf("| %s | %s | %s |", lock$name, lock$version, here), "",
   "## Input files", "",
   "`private` files are gitignored and exist only on the study team's machines.", "",
   "| File | In repository | sha256 |", "|---|---|---|",

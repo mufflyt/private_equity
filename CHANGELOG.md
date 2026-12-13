@@ -94,6 +94,30 @@ unchanged.
 - Method, per-source counts and acceptance rules:
   `docs/APPENDIX_GEOGRAPHIC_CERTIFICATION.md`.
 
+### Release freeze
+
+- **The repository is private** (changed 2026-12-12). `docs/APPENDIX_FIELDING_FREEZE.md`
+  records what was publicly exposed and since when; history is not rewritten.
+- **Geographic artifacts are frozen by checksum** in `config/geographic_freeze.csv`: the roster
+  and tracked covariate files are checked in CI, the private coordinate and raw geocoder files
+  where they exist. `build_svi_covariate.R` and `build_pe_concentration.R` refuse to run
+  without `--regeocode`, because a new geocoder request is not expected to reproduce the
+  frozen values (two Census batch runs on one day matched 353 and 354 addresses).
+- **Clinicians whose NPPES address is not the office called** (12 in another state, all PE) are
+  documented with the variables that describe the NPPES address. Their values are kept and
+  flagged, not set to missing, which would make SVI missingness depend on exposure.
+- **mysterycall v1.7.1 is verified compatible**: the complete suite, the import rehearsal and
+  Table 1 give the same results under 1.7.0 and 1.7.1. The lockfile records 1.7.1.
+- **One rounding convention.** `validate_table1.R`, now committed, recomputes every Table 1
+  cell and P value as `n / N * 100` printed to one decimal, as the table does; the single
+  62.25% discrepancy is gone and both tables reconcile with no mismatch.
+- **The REDCap import is rehearsed record for record** on the certified roster with a
+  synthetic export (`test-adversarial-import-integration.R`, now blocking): 800 records, 400
+  clinicians, ownership and pairs equal to the roster, 156 analytic pairs and 312 clinicians.
+  The real analysis database is not built; the real export is not in this checkout.
+- `docs/INDEX.md` separates current documents from historical ones. The power appendix's
+  linkage paragraph is brought up to date.
+
 ### Figure and receipts
 
 - **README Figure 3 (covariate balance) is rebuilt in R** by `make_balance_figure.R` with

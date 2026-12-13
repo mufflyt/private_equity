@@ -115,3 +115,11 @@ test_that("adversarial: every geographic value on the roster belongs to the clin
   ru <- utils::read.csv(p("data", "covariates", "ruca_tract.csv"), colClasses = "character")
   expect_identical(roster_linkage_problems(s, ru$tract_geoid), character(0))
 })
+
+test_that("adversarial: the frozen geographic artifacts, private ones included, match their checksums", {
+  # Geocoders drift, so the accepted artifacts are frozen by sha256 rather than regenerated
+  # (config/geographic_freeze.csv). Here, where the cohort files exist, every one must be present.
+  source(p("R", "artifact_inputs.R"))
+  fz <- utils::read.csv(p("config", "geographic_freeze.csv"), colClasses = "character")
+  expect_identical(frozen_artifact_problems(fz, root, require_private = TRUE), character(0))
+})

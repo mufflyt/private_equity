@@ -67,14 +67,68 @@ test_that("baseline: real roster + synthetic export imports with all four covari
     expect_true(v %in% names(d), info = v)
   expect_true(all(d$Platform[d$PE_or_Not == "PE"] != ""))
   expect_true(all(d$org_size_resolved[d$PE_or_Not == "PE"] %in% c("", NA)))
-  expect_true(all(d$RUCA %in% c("metropolitan", "micropolitan", "small town", "rural")))
+  # CONTRACT CHANGED 2026-12-12. RUCA was complete because every clinician carried a tract,
+  # most of them another clinician's. After the linkage was rebuilt, the 7 clinicians whose
+  # address no geocoder matched have no tract and so no RUCA (the plan's ruca_missing_rule).
+  no_tract <- roster$NPI[is.na(roster$SVI_tract_fips) | !nzchar(roster$SVI_tract_fips)]
+  expect_equal(length(no_tract), 7L)
+  expect_true(all(d$RUCA[!d$NPI %in% no_tract] %in% c("metropolitan", "micropolitan", "small town", "rural")))
+  expect_true(all(d$RUCA[d$NPI %in% no_tract] %in% c("", NA)))
   rep <- paste(readLines(r$report), collapse = "\n")
-  expect_match(rep, "| RUCA (SVI_tract_fips) | 800 | 800 | 319 | 0 |", fixed = TRUE)
+  expect_match(rep, "| RUCA (SVI_tract_fips) | 800 | 800 | 343 | 1 | NA |", fixed = TRUE)
   expect_match(rep, "analytic_pairs: 156", fixed = TRUE)
   # The output is refused by production mode and accepted by rehearsal mode.
   db <- utils::read.csv(r$out, check.names = FALSE)
   expect_error(gate_analysis_mode(tmp, r$out, db, "production"), "rehearsal or temporary|synthetic")
   expect_true(gate_analysis_mode(tmp, r$out, db, "rehearsal"))
+  unlink(tmp, recursive = TRUE)
+})
+
+test_that("readiness: the database represents the frozen design, record for record", {
+  # Run before any real export is imported: the real import script, the certified roster, a
+  # SYNTHETIC export. Every outcome here is invented; what is checked is the structure.
+  tmp <- stage_import()
+  r <- run_import(tmp)
+  expect_true(r$ok, info = r$log)
+  d <- utils::read.csv(r$out, colClasses = "character", check.names = FALSE)
+  roster <- utils::read.csv(file.path(root, "pe_obgyn_final_calling_sheet_200_dedup.csv"),
+                            colClasses = "character", check.names = FALSE)
+  xw <- utils::read.csv(file.path(root, "redcap", "redcap_slot_crosswalk_400.csv"),
+                        colClasses = "character", check.names = FALSE)
+  # Record identifiers: exactly the 800 planned, once each, each resolving to the crosswalk's NPI.
+  expect_equal(anyDuplicated(d$record_id), 0L)
+  expect_setequal(d$record_id, c(xw$medicaid_record_id, xw$bcbs_record_id))
+  payer_of <- c(setNames(rep("medicaid", 400), xw$medicaid_record_id), setNames(rep("bcbs", 400), xw$bcbs_record_id))
+  npi_of <- c(setNames(xw$NPI, xw$medicaid_record_id), setNames(xw$NPI, xw$bcbs_record_id))
+  expect_identical(d$NPI, unname(npi_of[d$record_id]))
+  # Call assignments: every clinician has one Medicaid and one commercial record.
+  per <- table(d$NPI, tolower(d$payer))
+  expect_equal(dim(per), c(400L, 2L)); expect_true(all(per == 1L))
+  expect_identical(grepl("medicaid", tolower(d$payer)), unname(payer_of[d$record_id] == "medicaid"))
+  # Identity, ownership and pair: the roster's, for every record.
+  i <- match(d$NPI, roster$NPI)
+  expect_false(anyNA(i))
+  expect_identical(d$PE_or_Not, roster$PE_or_Not[i])
+  expect_identical(d$ownership, roster$PE_or_Not[i])
+  expect_identical(d[["Matched Pair ID"]], roster[["Matched Pair ID"]][i])
+  expect_equal(as.vector(table(roster$PE_or_Not)), c(200L, 200L))
+  # The certified covariates travel unchanged.
+  expect_identical(d$SVI_tract_fips, ifelse(nzchar(roster$SVI_tract_fips[i]), roster$SVI_tract_fips[i], NA))
+  expect_equal(as.numeric(d$CDC_SVI_real), as.numeric(roster$CDC_SVI_real[i]))
+  expect_identical(d$SVI_geocode_via, ifelse(nzchar(roster$SVI_geocode_via[i]), roster$SVI_geocode_via[i], NA))
+  # The analytic population: 156 pairs with both members eligible, 312 clinicians, 624 records.
+  both <- tapply(toupper(roster$Eligible) == "TRUE", roster[["Matched Pair ID"]], all)
+  analytic <- d[d[["Matched Pair ID"]] %in% names(both)[both], ]
+  expect_equal(sum(both), 156L)
+  expect_equal(length(unique(analytic$NPI)), 312L)
+  expect_equal(as.vector(table(roster$PE_or_Not[roster$NPI %in% analytic$NPI])), c(156L, 156L))
+  expect_equal(nrow(analytic), 624L)
+  # Missingness rules: an included call has an outcome; a wait time exists only where one was obtained.
+  expect_false(anyNA(d$obtained)); expect_true(all(d$obtained %in% c("0", "1")))
+  expect_true(all(is.na(d$business_days_until_appointment[d$obtained == "0"]) |
+                    d$business_days_until_appointment[d$obtained == "0"] == ""))
+  # Nothing here can pass as real: every row says so.
+  expect_true(all(d$synthetic == "SYNTHETIC - NOT RESEARCH FINDINGS"))
   unlink(tmp, recursive = TRUE)
 })
 
@@ -127,6 +181,7 @@ test_that("a tract absent from the RUCA file is reported as unmatched, not dropp
   expect_true(any(hit))
   expect_true(all(d$RUCA[hit] %in% c("", NA)))
   rep <- paste(readLines(r$report), collapse = "\n")
-  expect_match(rep, sprintf("| RUCA (SVI_tract_fips) | 800 | 800 | 318 | 1 | %s |", first), fixed = TRUE)
+  expect_match(rep, "| RUCA (SVI_tract_fips) | 800 | 800 | 342 | 2 |", fixed = TRUE)
+  expect_match(rep, first, fixed = TRUE)
   unlink(tmp, recursive = TRUE)
 })

@@ -47,3 +47,37 @@ record_artifact_inputs <- function(artifact, inputs, root = ".") {
   utils::write.csv(led[order(led$artifact, led$input), ], path, row.names = FALSE)
   invisible(new)
 }
+
+# ---------------------------------------------------------------- frozen artifacts
+#
+# config/geographic_freeze.csv lists the accepted roster and geographic artifacts with their
+# sha256. A tracked artifact must match wherever the repository is checked out; a private one
+# (gitignored, study machines only) must match where it exists. Re-geocoding is not expected to
+# reproduce them: external geocoders drift (one Census batch match differed between two runs
+# on 2026-12-12). What is reproducible is the frozen artifact, by checksum.
+
+#' Problems with the frozen artifacts under `root` (empty = none).
+#' @param freeze data frame: artifact, sha256, tracked ("yes" or "private")
+#' @param require_private TRUE where the private files are expected to exist
+frozen_artifact_problems <- function(freeze, root = ".", require_private = FALSE) {
+  out <- character(0)
+  for (i in seq_len(nrow(freeze))) {
+    f <- file.path(root, freeze$artifact[i]); private <- freeze$tracked[i] == "private"
+    if (!file.exists(f)) {
+      if (!private || require_private) out <- c(out, sprintf("%s is missing", freeze$artifact[i]))
+    } else if (!identical(.sha256(f), freeze$sha256[i]))
+      out <- c(out, sprintf("%s differs from the frozen artifact", freeze$artifact[i]))
+  }
+  out
+}
+
+#' Stop a script that would re-geocode, unless it was asked to on purpose.
+stop_if_geography_frozen <- function(root = ".") {
+  if (file.exists(file.path(root, "config", "geographic_freeze.csv")) &&
+      !"--regeocode" %in% commandArgs(trailingOnly = TRUE))
+    stop("The geographic artifacts are frozen (config/geographic_freeze.csv).\n",
+         "  Re-running sends the practice addresses to external geocoders again and is not\n",
+         "  expected to reproduce the frozen values exactly. To do it deliberately, pass\n",
+         "  --regeocode, then update the freeze and its tests in the same change.", call. = FALSE)
+  invisible(TRUE)
+}

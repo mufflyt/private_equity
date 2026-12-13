@@ -111,8 +111,11 @@ centroid sensitivity: Spearman 1.00, so the 13 uncounted roster clinicians and t
 index clinicians do not move the picture. Balance: standardized mean difference −0.11
 (Wilcoxon *P* = 0.49). The column is not in the frozen plan and was never used in matching.
 
-## 7. Not done
+## 7. Frozen, and not done
 
+- These artifacts are frozen by checksum and the geocoding scripts no longer run without
+  `--regeocode`; see `docs/APPENDIX_FIELDING_FREEZE.md`, which also covers the clinicians whose
+  NPPES address is not where they were called.
 - `HQ_Distance_Miles` is still marked unreliable and is not recomputed.
 - The stale `Latitude`/`Longitude` and both distance columns remain in the gitignored
   `pe_obgyn_study_database_with_churn.csv` and the superseded 300 and 200 sheets.
