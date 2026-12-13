@@ -382,7 +382,10 @@ than strictly independent: hospital-system and other large-organisation settings
 excluded, and organisation size was recorded only as a flag. A sensitivity analysis excludes pairs
 whose control belongs to a large organisation.
 
-Three eligibility rules were applied to the PE roster before matching. First, five platforms were
+Three eligibility rules define the analytic population. They were specified after the cohort had
+been matched and fielded (statistical analysis plan amendment of 2026-08-24) and are applied at
+analysis, not before matching; ineligible clinicians were called with the rest of the cohort.
+First, five platforms were
 excluded because their business model cannot supply the appointment the study requests: four
 fertility practices and one obstetric hospitalist group with no outpatient clinic. Second,
 clinicians not observed practising within two years of the most recent year covered by the CMS
@@ -437,8 +440,11 @@ and reconstruction methodology.
 
 Callers followed a standardized script requesting a new-patient appointment for abnormal uterine
 bleeding (AUB). Each caller presented either as a Medicaid enrollee or as a commercial BCBS PPO
-enrollee. Insurance-presentation order was randomized, with a minimum 48-hour interval between the
-two calls to a given office. Outcomes were recorded in a blinded REDCap database — record numbers
+enrollee. The order of the two insurance presentations was assigned at random, with a planned
+minimum 48-hour interval between the two calls to a given office; the assigned order was not
+followed (the Medicaid call was placed first for every clinician whose calls fell on different
+days), adherence to the interval and the calling hours was incomplete, deviations are reported with
+the results, and no call was excluded for one. Outcomes were recorded in a blinded REDCap database — record numbers
 were assigned to carry no information about ownership arm (see
 `docs/APPENDIX_RECORD_BLINDING.md`). To ensure data integrity, clinician phone numbers were
 cross-referenced against three independent sources (NPPES, CMS billing records, and platform

@@ -62,8 +62,26 @@ so entries are grouped by date rather than semantic version.
   planned scales. `test-prespecified-analyses.R` no longer looks for a sentence stating the
   result's direction.
 
+### Data acceptance rulings and deviation ledger
+
+- **PI rulings, 2026-12-13.** Calls with protocol deviations (reversed insurance order, under
+  48 hours apart, same day, outside the calling window, no call time, no caller) are retained;
+  none was a prespecified exclusion. The import flags each per call (`dev_*`, assigned and
+  actual order, interval) and writes a deviation ledger. Nothing is dropped.
+- **The randomised insurance order was not implemented.** The Medicaid call came first for all
+  391 clinicians whose calls fell on different days. The Methods and Limitations now say so, and
+  say the eligibility rules are applied at analysis, not before matching.
+- `supplementary_sensitivity.R` prepares the labelled supplementary (call order, interval,
+  assigned order) and post hoc (incorrect telephone numbers as failed access) analyses. It is
+  not part of `SAP.lock`, has not been run on study data, and refuses to run before the primary
+  analysis.
+- `docs/APPENDIX_DATA_ACCEPTANCE.md` records the linkage evidence (4 of 804 record numbers equal
+  the slot), the reconciliation of record, slot and exclusion counts, and the rulings.
+
 ### Open
 
+- **`primary_analysis.Rmd` decides pair eligibility after removing excluded calls**, which
+  admits 181 pairs on a trial build against the plan's 156. Not yet changed.
 - The real export does not pass data acceptance: four slots hold two records each, seven
   records carry no exclusion code, one refusal carries an appointment date. These are for the
   investigator to settle in REDCap. No analysis database has been accepted and no outcome

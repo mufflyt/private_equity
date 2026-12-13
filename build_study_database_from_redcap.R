@@ -44,6 +44,7 @@ CROSSWALK_PATH  <- env_path("PE_CROSSWALK",     file.path(root, "redcap", "redca
 SHEET_PATH      <- env_path("PE_ROSTER",        file.path(root, "pe_obgyn_final_calling_sheet_200_dedup.csv"))
 ORG_PATH        <- env_path("PE_ORG_SIZE",      file.path(root, "data", "covariates", "control_org_classification.csv"))
 RUCA_PATH       <- env_path("PE_RUCA",          file.path(root, "data", "covariates", "ruca_tract.csv"))
+SCHEDULE_PATH   <- env_path("PE_CALL_SCHEDULE",   file.path(root, "redcap", "redcap_call_schedule_800.csv"))
 RETIRED_PATH    <- env_path("PE_RETIRED_RECORDS", file.path(root, "config", "redcap_retired_records.csv"))
 OUT_PATH        <- env_path("PE_IMPORT_OUT",    file.path(root, "pe_obgyn_fielded_call_outcomes.csv"))
 REPORT_PATH     <- sub("\\.csv$", "_import_report.md", OUT_PATH)
@@ -282,6 +283,44 @@ stopifnot("source >= eligible >= analytic must hold" = n_source >= n_eligible &&
          n_eligible >= n_analytic)
 cat(sprintf("\nPopulations: %d source rows | %d eligible (logistic) | %d analytic (wait-time)\n",
            n_source, n_eligible, n_analytic))
+
+# ---------------------------------------------------------------------------- protocol deviations
+#
+# PI ruling, 2026-12-13: calls with these deviations are RETAINED. None was a prespecified
+# exclusion in SAP.lock. Each is flagged per call here and quantified in the deviation ledger;
+# nothing is dropped. Clock times are as stored (the local time zone is not resolved).
+schedule <- read_csv(SCHEDULE_PATH, show_col_types = FALSE, col_types = cols(.default = "c"))
+assigned_first <- setNames(ifelse(grepl("medicaid", tolower(schedule$first_arm)), "Medicaid", "BCBS"),
+                           crosswalk_long$NPI[match(schedule$first_record_id, crosswalk_long$record_id)])
+raw_time <- merged$calldate1[match(study_db$record_id, merged$record_id)]
+has_time <- !is.na(raw_time) & grepl("[0-9]{1,2}:[0-9]{2}", raw_time)
+hour <- suppressWarnings(as.integer(sub(".*[ T]([0-9]{1,2}):[0-9]{2}.*", "\\1", raw_time)))
+initials <- if ("initials" %in% names(merged)) merged$initials[match(study_db$record_id, merged$record_id)] else NA
+study_db <- study_db %>%
+  mutate(call_day = as.Date(substr(call_date, 1, 10))) %>%
+  group_by(NPI) %>%
+  mutate(interval_days = if (n() == 2 && !anyNA(call_day)) as.integer(abs(diff(call_day))) else NA_integer_,
+         order_actual_first = if (n() == 2 && !anyNA(call_day) && call_day[1] != call_day[2])
+           payer[which.min(call_day)] else NA_character_) %>%
+  ungroup() %>%
+  mutate(order_assigned_first = unname(assigned_first[NPI]),
+         dev_order_reversed   = !is.na(order_actual_first) & order_actual_first != order_assigned_first,
+         dev_same_day         = interval_days %in% 0L,
+         dev_under_48h        = !is.na(interval_days) & interval_days < 2L,
+         dev_call_time_missing = !has_time,
+         dev_outside_window   = has_time & (hour < 8L | hour >= 17L | hour == 12L),
+         dev_caller_missing   = is.na(initials) | !nzchar(trimws(initials)),
+         called_second        = !is.na(order_actual_first) & payer != order_actual_first) %>%
+  select(-call_day)
+dev_cols <- grep("^dev_", names(study_db), value = TRUE)
+dev_ledger <- do.call(rbind, lapply(dev_cols, function(v) data.frame(
+  deviation = v, calls = sum(study_db[[v]]), clinicians = n_distinct(study_db$NPI[study_db[[v]]]),
+  calls_pe = sum(study_db[[v]] & study_db$PE_or_Not == "PE"),
+  calls_non_pe = sum(study_db[[v]] & study_db$PE_or_Not != "PE"),
+  calls_medicaid = sum(study_db[[v]] & study_db$payer == "Medicaid"),
+  calls_commercial = sum(study_db[[v]] & study_db$payer != "Medicaid"), disposition = "retained (PI ruling 2026-12-13)")))
+write_csv(dev_ledger, sub("\\.csv$", "_deviation_ledger.csv", OUT_PATH))
+cat("\n--- Protocol deviations (all retained) ---\n"); print(as.data.frame(dev_ledger), row.names = FALSE)
 
 write_csv(study_db, OUT_PATH)
 write_import_report(REPORT_PATH, study_db, JOIN_LOG,
