@@ -46,6 +46,7 @@ ORG_PATH        <- env_path("PE_ORG_SIZE",      file.path(root, "data", "covaria
 RUCA_PATH       <- env_path("PE_RUCA",          file.path(root, "data", "covariates", "ruca_tract.csv"))
 SCHEDULE_PATH   <- env_path("PE_CALL_SCHEDULE",   file.path(root, "redcap", "redcap_call_schedule_800.csv"))
 RETIRED_PATH    <- env_path("PE_RETIRED_RECORDS", file.path(root, "config", "redcap_retired_records.csv"))
+ADJUDICATED_PATH <- env_path("PE_ADJUDICATED_EXCLUSIONS", file.path(root, "config", "redcap_adjudicated_exclusions.csv"))
 OUT_PATH        <- env_path("PE_IMPORT_OUT",    file.path(root, "pe_obgyn_fielded_call_outcomes.csv"))
 REPORT_PATH     <- sub("\\.csv$", "_import_report.md", OUT_PATH)
 
@@ -111,6 +112,26 @@ if (length(dup_slots))
             "\n\n  One encounter would be counted twice. Retire one copy in REDCap, or list the record",
             "\n  to set aside in config/redcap_retired_records.csv with the investigator's reason.",
             "\n  The import does not choose.")
+
+# Calls the investigator ruled out because the record cannot determine the outcome (no exclusion
+# code, or fields that contradict one another, and no caller to ask). The REDCap code is kept in
+# exclusions_redcap; the call takes ADJUDICATED_CODE, which is outside the include set, so every
+# downstream step treats it as an excluded call and reports it. Signed entries only.
+ADJUDICATED_CODE <- "99"
+raw$exclusions_redcap <- raw$exclusions
+adjudicated <- if (file.exists(ADJUDICATED_PATH))
+  read_csv(ADJUDICATED_PATH, show_col_types = FALSE, col_types = cols(.default = "c")) else
+  data.frame(slot = character(0), reason = character(0), decided_by = character(0), decided_on = character(0))
+if (nrow(adjudicated)) {
+  if (!all(adjudicated$slot %in% raw$record_id) || anyDuplicated(adjudicated$slot) ||
+      any(blank(adjudicated$reason)) || any(blank(adjudicated$decided_by)) || any(blank(adjudicated$decided_on)))
+    gate_fail("redcap merge", "The adjudicated-exclusions ledger names a slot that is not in the export, ",
+              "names one twice, or an entry lacks a reason, a name or a date.")
+  stopifnot(!as.integer(ADJUDICATED_CODE) %in% call_include_codes())
+  raw$exclusions[raw$record_id %in% adjudicated$slot] <- ADJUDICATED_CODE
+  cat(sprintf("Calls excluded by the adjudicated-exclusions ledger (code %s): %d\n", ADJUDICATED_CODE, nrow(adjudicated)))
+  print(as.data.frame(table(reason = adjudicated$reason)), row.names = FALSE)
+}
 
 # Records loaded from the callers' spreadsheet have no call TIME, so `calldate1` is blank and
 # the call date is in `source_call_date` (docs/APPENDIX_REDCAP_MIGRATION.md). The wait is
@@ -231,7 +252,8 @@ study_db <- merged %>%
            appointment_date = appdate,
            hold_time        = suppressWarnings(as.numeric(holdtime)) / 60,
            calltime_seconds = suppressWarnings(as.numeric(calltime)),
-           exclusions       = suppressWarnings(as.integer(exclusions))) %>%
+           exclusions       = suppressWarnings(as.integer(exclusions)),
+           exclusions_redcap = suppressWarnings(as.integer(exclusions_redcap))) %>%
   mutate(transfers = tr$transfers, transfers_censored = tr$transfers_censored) %>%
   checked_left_join(obtained_by_id, by = "record_id", label = "obtainment (record_id)") %>%
   checked_left_join(waittime_by_id, by = "record_id", label = "wait time (record_id)") %>%

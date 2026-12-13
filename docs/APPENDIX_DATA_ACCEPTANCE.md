@@ -105,3 +105,51 @@ approved the correction on 2026-12-13: the document now identifies the eligible 
 fielded call row before the exclusion step. This clarifies how the frozen plan is carried out.
 `SAP.lock` (sha256 `cdb6da72…`), the analytic cohort of 156 pairs, and the tags
 `sap-freeze-2026-12-11` and `sap-freeze-2026-12-11-e1` are unchanged.
+
+## 7. Adjudication without the caller (PI ruling, 2026-12-13)
+
+The person who made the calls could not be reached to answer the queries. The principal
+investigator set the rules below before any outcome was examined by ownership, and they were
+applied identically to both arms. Nothing was changed in REDCap; the export is the one of
+2026-12-12 (sha256 `053cc29d…0bc4`). The two signed ledgers are held with the confidential
+study files, not in this repository, because each row concerns one call.
+
+| Problem | Rule | Calls |
+|---|---|---|
+| Two records on one slot, identical | keep one copy | 1 slot |
+| Two records on one slot, one agrees with the original spreadsheet | keep that record | 2 slots |
+| Two records on one slot, neither fully agrees | exclude the call | 1 slot |
+| No exclusion code recorded | outcome not determinable; exclude the call | 6 further calls |
+| Fields that contradict one another (refusal with an appointment date; not reached with an appointment date) | exclude the call; the date is not counted | 2 calls |
+| Spreadsheet and REDCap disagree on outcome or dates | REDCap stands; conflicts are counted, not edited | 1 outcome, 15 and 29 dates |
+| Medicaid answer filled in on a commercial call | ignored; outcome unchanged | 2 calls |
+| Caller identity and call time | remain missing | 525 calls |
+
+Nine calls carry adjudication code 99 in `exclusions`, with the REDCap code kept in
+`exclusions_redcap`. Code 99 is outside the include set, so the analysis treats these as
+excluded calls and reports them.
+
+### Accepted database
+
+| Check | Result |
+|---|---|
+| 800 slots, each held by one record | pass |
+| Slots 1 to 400 Medicaid, commercial slot = Medicaid slot + 400 | pass |
+| 400 clinicians, one call per payer, arm as on the roster | pass |
+| 200 pairs, one PE and one control each | pass |
+| Outcome present exactly on include-coded calls; a wait time exactly where an appointment was obtained | pass |
+
+| Denominator | All fielded | Analytic population |
+|---|---|---|
+| Pairs | 200 | 156 (all with at least one included call) |
+| Calls with an outcome | 653 (322 Medicaid, 331 commercial) | 562 (276 Medicaid, 286 commercial) |
+| Calls with a wait time | 573 | 495 |
+| Pairs with both, one, no Medicaid call included | | 122, 32, 2 |
+
+Calls without an outcome: 147 (77 PE, 70 control; *P* = 0.58): wrong number or office 129,
+adjudicated 9, closed medical system 5, not answered or busy 2, voicemail 1, hold over five
+minutes 1.
+
+Deviations, all retained (calls / clinicians): order reverse of assignment 366 / 183; same day
+14 / 7; under 48 hours 20 / 10; no call time 525 / 322; outside the calling window 56 / 52; no
+caller recorded 525 / 322.
