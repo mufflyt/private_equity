@@ -38,8 +38,7 @@ wc_body     <- wc_between("^# Introduction", "^# References")
 
 # Title Page
 
-**Full title:** Access to Generalist Obstetrics and Gynecology Care at Private Equity-Backed vs.
-Independent Practices: A Mystery Caller Audit Study
+**Full title:** Association of Private Equity Ownership With Medicaid and Commercial Insurance Appointment Access in Obstetrics and Gynecology: A Matched Mystery Caller Study
 
 **Short title / running head:** Private Equity Ownership and OB-GYN Access
 

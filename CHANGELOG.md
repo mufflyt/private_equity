@@ -25,6 +25,16 @@ so entries are grouped by date rather than semantic version.
 - The pull request that froze the release (#62) was merged without remote CI because billing
   stopped the workflows on the private repository. That exception stands as recorded.
 
+### Added: outcome figures and the complete leave-one-platform-out table
+
+- `make_outcome_figures.R` draws Figures 1 and 2 from `primary_analysis_results.rds` alone
+  (`figures/fig_outcome_obtainment.png`, `figures/fig_outcome_wait_times.png`). It fits nothing.
+  The quarantined SIMULATED figures in `manuscript/` are unchanged.
+- The manuscript reports every leave-one-platform-out refit (Supplemental Table 2) with
+  denominators and Wald intervals, in place of naming one platform. All sixteen point estimates
+  were re-derived and match the frozen run.
+- The new title is carried into the cover letter and title page.
+
 ### Changed: manuscript interpretation after scientific review
 
 - Title and terminology: the comparison arm is "non-PE", not "independent". The Methods no
