@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
-# Figure 1 (participant flow) and Figure 2 (Medicaid appointment obtainment by state and by PE
-# platform) for the submission. Descriptive: counts and proportions from the accepted call-level
+# Figure 1 (participant flow) and Figure 2 (what happened to every call, and cumulative access
+# to an appointment) for the submission. Descriptive: counts and proportions from the accepted call-level
 # database; nothing is fitted. Every number in the flow is computed here, and the flow is
 # checked for arithmetic closure by mysterycall_flow_spec() before it is drawn.
 #
@@ -39,25 +39,37 @@ spec <- mysterycall_flow_spec(
 print(spec)
 mysterycall_strobe_diagram(spec, output_path = "figures/fig_flow.png", width = 11, height = 8.5, dpi = 300)
 
-# ---- Figure 2: Medicaid obtainment by state (A) and by PE platform (B), analysed scored Medicaid calls
-m <- scored[scored$payer == "Medicaid", ]
-MIN_CALLS <- 5L                                                 # states with fewer calls are shown without a rate
-st <- m %>% group_by(state = State) %>% summarise(calls = n(), rate = mean(obtained), .groups = "drop") %>%
-  mutate(rate = ifelse(calls >= MIN_CALLS, rate, NA_real_))
-pa <- mysterymaps::mysterymaps_geographic_map(st, outcome_col = "rate", fill_label = "Medicaid calls\noffered an\nappointment",
-                                               palette = "cividis", low_states_warn = 0L) + labs(tag = "A")
-wil <- function(x, n) { ci <- prop.test(x, n, correct = FALSE)$conf.int; data.frame(p = x / n, lo = ci[1], hi = ci[2]) }
-pl <- m %>% filter(PE_or_Not == "PE") %>% group_by(Platform) %>% summarise(x = sum(obtained), n = n(), .groups = "drop") %>%
-  arrange(desc(n)) %>% mutate(label = sprintf("Platform %s (%d/%d)", LETTERS[seq_len(n())], x, n))
-ref <- m %>% group_by(PE_or_Not) %>% summarise(x = sum(obtained), n = n()) %>%
-  mutate(label = sprintf("%s (%d/%d)", ifelse(PE_or_Not == "PE", "All PE-backed", "All non-PE"), x, n))
-pb_d <- bind_rows(cbind(group = "By PE platform", pl[, c("label", "x", "n")]), cbind(group = "Overall", ref[, c("label", "x", "n")]))
-pb_d <- cbind(pb_d, do.call(rbind, Map(wil, pb_d$x, pb_d$n))); pb_d$label <- factor(pb_d$label, levels = rev(pb_d$label))
-pb <- ggplot(pb_d, aes(p, label)) + geom_vline(xintercept = ref$x[ref$PE_or_Not != "PE"] / ref$n[ref$PE_or_Not != "PE"], linetype = 2, colour = "grey50") +
-  geom_errorbar(aes(xmin = lo, xmax = hi), width = 0.2, orientation = "y") + geom_point(aes(size = n), colour = "#0C5A30") +
-  facet_grid(group ~ ., scales = "free_y", space = "free_y") + scale_size_area(max_size = 5, guide = "none") +
-  scale_x_continuous(labels = function(x) paste0(round(100 * x), "%"), limits = c(0, 1)) +
-  labs(x = "Medicaid calls offered an appointment (95% CI)", y = NULL, tag = "B") + theme_minimal(base_size = 10) +
-  theme(panel.grid.major.y = element_blank(), strip.text.y = element_text(angle = 0))
-ggsave("figures/fig_medicaid_by_state_and_platform.png", pa / pb + plot_layout(heights = c(0.75, 1)), width = 7, height = 8, dpi = 300, bg = "white")
-cat("States shaded:", sum(!is.na(st$rate)), "of", nrow(st), "\n"); print(as.data.frame(st[order(-st$calls), ]), digits = 3); print(pb_d[, c("label", "p", "lo", "hi")], digits = 3)
+# ---- Figure 2: what happened to every call (A) and cumulative access to an appointment (B).
+# PE platforms are pooled: several contribute only a handful of clinicians, so nothing is shown
+# or estimated by platform.
+grp <- function(x) factor(paste0(ifelse(x$payer == "Medicaid", "Medicaid", "Commercial"), ", ", ifelse(x$PE_or_Not == "PE", "PE-backed", "non-PE")),
+                          levels = c("Commercial, non-PE", "Commercial, PE-backed", "Medicaid, non-PE", "Medicaid, PE-backed"))
+FATE <- c("Appointment offered", "Medicaid not accepted", "Not accepting new patients", "Did not reach the intended office")
+a$fate <- factor(ifelse(is.na(a$obtained), FATE[4], ifelse(a$obtained == 1, FATE[1], ifelse(a$exclusions == 9, FATE[3], FATE[2]))), levels = rev(FATE))
+a$group <- grp(a)
+fa <- a %>% count(group, fate) %>% group_by(group) %>% mutate(p = n / sum(n), N = sum(n)) %>% ungroup()
+stopifnot(all(fa$N == 156))
+pa <- ggplot(fa, aes(p, group, fill = fate)) + geom_col(width = 0.7, colour = "white") +
+  geom_text(aes(label = ifelse(n >= 8, n, "")), position = position_stack(vjust = 0.5), size = 3, colour = "white") +
+  scale_x_continuous(labels = function(x) paste0(round(100 * x), "%"), expand = c(0, 0.01)) +
+  scale_fill_manual(values = c("Appointment offered" = "#0C5A30", "Medicaid not accepted" = "#B03A2E",
+                               "Not accepting new patients" = "#D4A017", "Did not reach the intended office" = "#9AA5A8"),
+                    breaks = FATE, guide = guide_legend(nrow = 2)) +
+  labs(x = "Calls placed in the 156 analyzed pairs (156 per group)", y = NULL, fill = NULL, tag = "A") +
+  theme_minimal(base_size = 10) + theme(legend.position = "bottom", panel.grid.major.y = element_blank())
+
+HORIZON <- 90L                                                  # business days, as in the prespecified access analysis
+scored$group <- grp(scored)
+curve <- do.call(rbind, lapply(levels(scored$group), function(g) {
+  x <- scored[scored$group == g, ]; w <- x$business_days_until_appointment[x$obtained == 1]
+  data.frame(group = g, day = 0:HORIZON, p = vapply(0:HORIZON, function(t) sum(w <= t), 0) / nrow(x)) }))
+curve$group <- factor(curve$group, levels = levels(scored$group))
+pb <- ggplot(curve, aes(day, p, colour = group, linetype = group)) + geom_step(linewidth = 0.8) +
+  scale_y_continuous(labels = function(x) paste0(round(100 * x), "%"), limits = c(0, 1)) +
+  scale_x_continuous(breaks = seq(0, HORIZON, 10)) +
+  scale_colour_manual(values = c("Commercial, non-PE" = "#7F8C8D", "Commercial, PE-backed" = "#7F8C8D", "Medicaid, non-PE" = "#0C5A30", "Medicaid, PE-backed" = "#0C5A30")) +
+  scale_linetype_manual(values = c("Commercial, non-PE" = "dashed", "Commercial, PE-backed" = "solid", "Medicaid, non-PE" = "dashed", "Medicaid, PE-backed" = "solid")) +
+  labs(x = "Business days after the call", y = "Calls reaching the office with an\nappointment on or before that day", colour = NULL, linetype = NULL, tag = "B") +
+  theme_minimal(base_size = 10) + theme(legend.position = "bottom") + guides(colour = guide_legend(nrow = 2))
+ggsave("figures/fig_call_outcomes_and_access.png", pa / pb + plot_layout(heights = c(0.8, 1)), width = 7, height = 8, dpi = 300, bg = "white")
+print(as.data.frame(fa)); print(curve[curve$day %in% c(10, 30, 60, 90), ], digits = 3, row.names = FALSE)

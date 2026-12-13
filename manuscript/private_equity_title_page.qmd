@@ -63,9 +63,9 @@ and patient consent" in an earlier manuscript draft -- **this discrepancy must b
 against the real COMIRB determination letter, and the protocol number filled in, before
 submission.**
 
-**Précis:** Medicaid appointment access did not differ conclusively between private equity–backed and other gynecology practices and varied widely among private equity platforms.
+**Précis:** Medicaid callers were refused by about one in four private equity–backed and one in five other gynecology practices, a difference that was not statistically significant.
 
-**Word counts:** Abstract, 299 words. Main text (Introduction through Discussion), 2,614 words.
+**Word counts:** Abstract, 274 words. Main text (Introduction through Discussion), 2,449 words.
 Counted by `manuscript/submission/build_og_submission.py`, which refuses to build over the
 journal's limits.
 
