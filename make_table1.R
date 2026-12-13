@@ -37,3 +37,29 @@ a <- table1_analytic(d)
 stopifnot("analytic pairs must equal SAP.lock analytic_population_n_pairs" =
             all(table(a$ownership) == as.integer(read_sap()[["analytic_population_n_pairs"]])))
 make_table1(a, "manuscript/table1_analytic.docx")
+
+# The in-text Table 1 of the journal submission: five characteristics of the analysed clinicians,
+# from the same mysterycall_table1() call. Written as markdown so that no cell is ever typed.
+short <- c("credential", "gender", "age", "years", "open_payments")
+t1s <- mysterycall::mysterycall_table1(a, covariates = short, stratify_by = "ownership", cont_stats = "median_iqr",
+                                        variable_labels = table1_labels()[short], p_value = TRUE, unit_col = "NPI")$table
+pe <- grep("^Private equity", names(t1s), value = TRUE); non <- grep("^Private practice", names(t1s), value = TRUE)
+stopifnot(length(pe) == 1, length(non) == 1)
+n_of <- function(x) sub(".*N=([0-9]+).*", "\\1", x)
+first <- !duplicated(t1s$variable); cont <- t1s$level == "Median [IQR]"
+rows <- unlist(lapply(which(first), function(i) {
+  p <- sub("^0", "", ifelse(is.na(t1s$p_value[i]), "", t1s$p_value[i]))
+  if (cont[i]) sprintf("| %s, median [IQR] | %s | %s | %s |", t1s$variable[i], t1s[[non]][i], t1s[[pe]][i], p)
+  else c(sprintf("| %s | | | %s |", t1s$variable[i], p),
+         vapply(which(t1s$variable == t1s$variable[i]), function(k) sprintf("| \u00a0\u00a0\u00a0%s | %s | %s | |", t1s$level[k], t1s[[non]][k], t1s[[pe]][k]), "")) }))
+miss <- vapply(short[vapply(a[short], is.numeric, TRUE)], function(v) sum(is.na(a[[v]][a$ownership == "Private equity"])), 0L)
+miss_non <- vapply(names(miss), function(v) sum(is.na(a[[v]][a$ownership != "Private equity"])), 0L)
+note <- paste0(vapply(names(miss)[miss + miss_non > 0], function(v) sprintf("%s was missing for %d private equity\u2013backed and %d non\u2013private equity clinicians.",
+                                                                          table1_labels()[[v]], miss[[v]], miss_non[[v]]), ""), collapse = " ")
+writeLines(c("**Table 1.** Baseline Characteristics of Analyzed Clinicians", "",
+             sprintf("| Characteristic | Non\u2013private equity (n=%s) | Private equity\u2013backed (n=%s) | *P* |", n_of(non), n_of(pe)),
+             "|:-------------------------------|:---------------:|:---------------:|:-----:|", rows, "",
+             paste("Data are n (%) or median [interquartile range]. *P* values are from \u03c7\u00b2 and Wilcoxon rank-sum tests, do not account for matching, and are descriptive.",
+                   note)),
+           "manuscript/submission/og_table1.md")
+cat("\nWrote manuscript/submission/og_table1.md\n")

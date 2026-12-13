@@ -97,7 +97,7 @@ The minimum interaction detectable with 80% power at the fielded design, before 
 
 ### Baseline Cohort Demographics (Table 1)
 
-Baseline characteristics of the 312 analysed clinicians (156 PE-employed, 156 non-PE controls) are shown in Table 1, and those of all 400 fielded clinicians in Supplemental Table 3. Among analysed clinicians the arms were similar in credential (DO 16.7% vs. 11.5%; *P* = 0.19) and gender (female 69.2% vs. 64.7%; *P* = 0.40). PE-employed clinicians were younger (median age 48 vs. 50 years; *P* = 0.02), had fewer years in practice (median 19 vs. 22; *P* = 0.01) and fewer years with Open Payments records (median 7 vs. 8; *P* = 0.02). These comparisons are descriptive and do not account for the matched design.
+Baseline characteristics of the 312 analysed clinicians (156 PE-employed, 156 non-PE controls) are shown in Table 1, and those of all 400 fielded clinicians in Supplemental Table 3. Among analysed clinicians the arms were similar in credential (DO 16.7% vs. 11.5%; *P* = 0.19) and gender (female 69.2% vs. 64.7%; *P* = 0.40). PE-employed clinicians were younger (median age 48 vs. 49.5 years; *P* = 0.02), had fewer years in practice (median 19 vs. 22; *P* = 0.01) and fewer years with Open Payments records (median 7 vs. 8; *P* = 0.02). These comparisons are descriptive and do not account for the matched design.
 
 ### Protocol Adherence
 
@@ -156,7 +156,7 @@ This study has limitations. First, the audit used a single clinical vignette (AU
 | **Gender** | | | 0.40 |
 | Female | 101 (64.7%) | 108 (69.2%) | |
 | Male | 55 (35.3%) | 48 (30.8%) | |
-| Age, years, median [IQR] | 50 [43 to 59] | 48 [36 to 58]; n = 155 | 0.02 |
+| Age, years, median [IQR] | 49.5 [43 to 59] | 48 [36 to 58]; n = 155 | 0.02 |
 | Years in practice, median [IQR] | 22 [16 to 33] | 19 [10 to 31]; n = 153 | 0.01 |
 | Years with Open Payments records, median [IQR] | 8 [5 to 8] | 7 [3 to 8] | 0.02 |
 
