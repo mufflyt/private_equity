@@ -196,9 +196,10 @@ Calls excluded under the instrument's approved exclusion codes are removed by on
 reported step (`apply_call_exclusions()`), and exposure timing reads acquisition years from
 `pe_obgyn_providers_active.csv` with a flagged platform-level fill.
 
-The repository is private, and development is frozen as of 2026-12-12:
-[`docs/APPENDIX_FIELDING_FREEZE.md`](docs/APPENDIX_FIELDING_FREEZE.md) records the
-confidentiality history, the frozen geographic artifacts, the verified environment and the
+Development is frozen as of 2026-12-12. The repository is public (it was private for one day,
+2026-12-12 to 2026-12-13):
+[`docs/APPENDIX_FIELDING_FREEZE.md`](docs/APPENDIX_FIELDING_FREEZE.md) records that
+history, the frozen geographic artifacts, the verified environment and the
 readiness of the REDCap import. [`docs/INDEX.md`](docs/INDEX.md) says which documents are
 current and which are historical.
 

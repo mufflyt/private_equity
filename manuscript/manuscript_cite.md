@@ -71,7 +71,9 @@ The two co-primary outcomes were (1) the appointment obtainment rate, a binary i
 
 Analyses follow a pre-specified hierarchy, fixed before any call was placed.
 
-The primary obtainment estimand is the difference in appointment obtainment between PE-backed and independent clinicians among Medicaid calls only, estimated with a mixed-effects logistic model containing a random intercept for the matched pair. Because each clinician contributes exactly one Medicaid call, no clinician-level random effect is identifiable in this model. A McNemar test on discordant matched pairs is reported as a distribution-free confirmation, and the absolute risk difference is reported alongside the odds ratio.
+All primary and secondary models are fitted on the analytic population: the 156 matched pairs in which both clinicians are eligible (statistical analysis plan amendment of 2026-08-24). The 44 pairs with an ineligible member were called but enter only the sensitivity analysis that repeats the primary analyses on all 200 pairs. The two co-primary estimands, the Medicaid obtainment odds ratio and the wait-time interaction, form one family and are adjusted for multiplicity together by the Holm method at a two-sided α of 0.05; unadjusted and Holm-adjusted *P* values are both reported. Secondary and sensitivity analyses are not adjusted.
+
+The primary obtainment estimand is the difference in appointment obtainment between PE-backed and independent clinicians among Medicaid calls only, estimated with a mixed-effects logistic model containing the reconstructed Social Vulnerability Index percentile and a random intercept for the matched pair. Because each clinician contributes exactly one Medicaid call, no clinician-level random effect is identifiable in this model. A McNemar test on discordant matched pairs is reported as a distribution-free confirmation, and the absolute risk difference is reported alongside the odds ratio.
 
 The primary wait-time estimand is the ownership-by-insurance interaction, estimated with a negative-binomial GLMM using the *lme4*[@bates2015lme4] and *glmmTMB*[@brooks2017glmmtmb] packages in R. Fixed effects are clinic ownership (PE vs. independent), insurance type (Medicaid vs. commercial), their interaction, and the reconstructed CDC/ATSDR Social Vulnerability Index percentile; random intercepts for the matched pair and the individual clinician account for correlation within pairs and repeated measures.
 
@@ -95,7 +97,7 @@ The minimum interaction detectable with 80% power at the fielded design, before 
 
 ### Baseline Cohort Demographics (Table 1)
 
-The propensity-score matching pipeline yielded well-balanced baseline characteristics across the [400] fielded clinicians (200 PE-employed, 200 independent controls); no matched covariate differed significantly between groups (Table 1).
+Baseline characteristics of the 400 fielded clinicians (200 PE-employed, 200 independent controls) are shown in Table 1. The arms did not differ significantly in credential (DO 14.0% vs. 9.0%; *P* = 0.12) or gender (female 69.0% vs. 63.0%; *P* = 0.21). PE-employed clinicians were younger (median age 47 vs. 50 years; *P* = 0.001), had fewer years in practice (median 18 vs. 23; *P* < 0.001) and fewer years with Open Payments records (median 6 vs. 7; *P* < 0.001). These comparisons are descriptive and do not account for the matched design.
 
 ### Appointment Obtainment (Medicaid Acceptance) (Table 2)
 
@@ -130,20 +132,21 @@ This study has limitations. First, the audit used a single clinical vignette (AU
 
 ## Tables and Figures
 
-**Table 1. Baseline Clinician and Practice Characteristics (Fielded Cohort)**
+**Table 1. Baseline Clinician Characteristics (Fielded Cohort)**
 
 | Variable | Independent Private Practice (N = 200) | PE-Backed Corporate Practice (N = 200) | p-value |
 |:--|:--:|:--:|:--:|
-| **Credentials** | | | [0.99] |
-| MD | 187 (93.5%) | 183 (91.5%) | |
-| DO | 13 (6.5%) | 16 (8.0%) | |
-| **Gender** | | | [0.99] |
-| Female | 121 (60.5%) | 137 (68.5%) | |
-| Male | 79 (39.5%) | 63 (31.5%) | |
-| Years in Practice (mean ± SD) | 24.6 (±11.5) | 23.0 (±12.3) | [0.95] |
-| Open Payments Years (mean ± SD) | 6.7 (±2.1) | 6.4 (±2.3) | [0.96] |
+| **Credentials** | | | 0.12 |
+| MD | 182 (91.0%) | 172 (86.0%) | |
+| DO | 18 (9.0%) | 28 (14.0%) | |
+| **Gender** | | | 0.21 |
+| Female | 126 (63.0%) | 138 (69.0%) | |
+| Male | 74 (37.0%) | 62 (31.0%) | |
+| Age, years, median [IQR] | 50 [43 to 59] | 47 [36 to 57]; n = 190 | 0.001 |
+| Years in practice, median [IQR] | 23 [16 to 33] | 18 [10 to 30]; n = 187 | <0.001 |
+| Years with Open Payments records, median [IQR] | 7 [5 to 8] | 6 [2 to 8] | <0.001 |
 
-*Note:* All matching parameters show high balance between groups (p > 0.05).
+*Note:* Values are from the certified Table 1 of all 400 fielded clinicians (`make_table1.R`, checked cell by cell by `validate_table1.R`); the full table and the version for the 156 analysed pairs are supplementary. *P* values are chi-square and Wilcoxon rank-sum tests that do not account for matching, and are descriptive. One certified nurse midwife is counted as DO and four clinicians with no recorded credential as MD; all five are ineligible and are not in the analysed pairs.
 
 **Table 2. Appointment Obtainment (Medicaid Acceptance) Rates (Dummy)**
 
@@ -169,7 +172,7 @@ This study has limitations. First, the audit used a single clinical vignette (AU
 | Ownership (PE vs. independent) | [1.51] | [0.25] to [9.12] | [0.65] | [1.20] | [0.94] to [1.53] | [0.14] |
 | *Secondary obtainment:* payer × ownership interaction | [0.17] | [0.02] to [1.30] | [0.10] | not applicable | | |
 
-*Note:* Models adjusted for clinician gender, credentials, state, and years in practice. Random intercepts for matched pair and individual clinician, except in the primary obtainment model, which contains a matched-pair intercept only because each clinician contributes a single Medicaid call. Placeholder effect sizes in this table are the quantities implied by the cell values in Tables 2 and 3, so that the dummy tables remain internally consistent; the secondary interaction is shown with the imprecision the design actually delivers.
+*Note:* Fixed effects are ownership, payer, their interaction where shown, and the standardized Social Vulnerability Index; the models adjust for no other covariate. Random intercepts for matched pair and individual clinician, except in the primary obtainment model, which contains a matched-pair intercept only because each clinician contributes a single Medicaid call. Placeholder effect sizes in this table are the quantities implied by the cell values in Tables 2 and 3, so that the dummy tables remain internally consistent; the secondary interaction is shown with the imprecision the design actually delivers.
 
 **Supplemental Table 1. Intraclass Correlation Coefficients (ICC) for Wait-Time GLMM (Dummy, Exploratory)**
 

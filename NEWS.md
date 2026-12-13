@@ -22,6 +22,12 @@ for the detailed log.
   rehearsed on synthetic data against the certified roster. The next step is importing the
   real export.
 
+## 2026-12-13
+
+- **The repository is public again** and CI runs. The manuscript's baseline paragraph, its
+  Table 1 and its Table 4 note are corrected to the certified record, and the Statistical
+  Analysis now states the analytic population and the Holm adjustment.
+
 ## 2026-12-11
 
 - **The statistical analysis plan is frozen** (tag `sap-freeze-2026-12-11`). Its December
