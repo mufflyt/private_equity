@@ -119,7 +119,7 @@ Among the 495 calls that obtained an appointment, the median wait was 25 busines
 
 ### Mixed-Effects Regression (Table 4)
 
-Neither co-primary contrast was statistically significant before or after the Holm adjustment (Table 4). The nine model-based sensitivity analyses gave obtainment estimates in the same direction as the primary analysis (OR 0.29 to 0.67) and none was statistically significant. Repeating the analysis on all 200 fielded pairs gave an OR of 0.63 (95% CI 0.37 to 1.07; *P* = 0.09) and an interaction IRR of 1.00 (95% CI 0.74 to 1.34). Excluding pairs whose control belonged to a large organisation left 52 pairs and gave an OR of 0.29 (95% CI 0.08 to 1.12; *P* = 0.07) and an interaction IRR of 1.77 (95% CI 0.93 to 3.36; *P* = 0.08). PE clinicians were concentrated in few platforms: of the 156 analysed PE clinicians, 49 belonged to one platform and 47 to a second, and the remaining 60 to five others. Omitting one platform at a time gave ORs from 0.50 to 1.01. Without the largest platform, in which 28 of 46 Medicaid calls (60.9%) obtained an appointment compared with 80 of 102 (78.4%) in the other platforms combined, the OR was 1.01. The platform-level bootstrap interval for the OR was 0.30 to 1.69.
+Neither co-primary contrast was statistically significant before or after the Holm adjustment (Table 4). The nine model-based sensitivity analyses gave obtainment estimates in the same direction as the primary analysis (OR 0.29 to 0.67) and none was statistically significant. Repeating the analysis on all 200 fielded pairs gave an OR of 0.63 (95% CI 0.37 to 1.07; *P* = 0.09) and an interaction IRR of 1.00 (95% CI 0.74 to 1.34). Excluding pairs whose control belonged to a large organisation left 52 pairs and gave an OR of 0.29 (95% CI 0.08 to 1.12; *P* = 0.07) and an interaction IRR of 1.77 (95% CI 0.93 to 3.36; *P* = 0.08). PE clinicians were concentrated in few platforms: of the 156 analysed PE clinicians, 49 belonged to one platform and 47 to a second, and the remaining 60 to five others. Obtainment among Medicaid calls differed across platforms, from 5 of 11 (45.5%) to 5 of 5 (100%) among platforms with at least five such calls, and was 28 of 46 (60.9%) and 38 of 43 (88.4%) in the two largest. In the prespecified leave-one-platform-out analysis (Supplemental Table 2), the obtainment OR ranged from 0.50 (95% CI 0.26 to 0.97), when the second-largest platform was omitted, to 1.01 (95% CI 0.50 to 2.03), when the largest was omitted; omitting any of the other six gave ORs from 0.58 to 0.81. The interaction IRR ranged from 1.00 to 1.33. The platform-level bootstrap interval for the OR was 0.30 to 1.69.
 
 In supplementary analyses that were not prespecified, restricting to clinicians whose two calls were at least 48 hours apart gave an OR of 0.64 (95% CI 0.36 to 1.15) and an interaction IRR of 1.08 (95% CI 0.79 to 1.47); restricting to clinicians whose assigned order was the order used gave an OR of 0.76 (95% CI 0.36 to 1.62) and an IRR of 1.23 (95% CI 0.79 to 1.90). An effect of call order could not be estimated separately from insurance type. In a post hoc analysis that counted calls reaching an incorrect telephone number as failures to obtain an appointment, in place of excluding them, the OR was 1.23 (95% CI 0.75 to 2.03; *P* = 0.42).
 
@@ -127,7 +127,7 @@ In supplementary analyses that were not prespecified, restricting to clinicians 
 
 In this matched audit of private equity-backed and non-PE gynecology practices, neither prespecified hypothesis was supported. Medicaid callers were offered an appointment at 73.0% of PE-backed and 80.5% of non-PE practices; the difference was in the hypothesized direction but was not statistically significant, and the confidence interval is compatible with no difference and with a reduction in the odds of obtainment of nearly two thirds. Among callers who obtained an appointment, waits were about 26 business days regardless of ownership or insurance, and the ownership-by-insurance interaction was close to null.
 
-These results should be read as inconclusive, not as evidence of equivalence. The analysed sample was smaller than planned: one call in six reached a number that did not correspond to the expected office, and the eligibility rules reduced the cohort to 156 pairs. The obtainment estimate was not robust. It moved away from the null when controls in large organizations were excluded, and to the null when the largest PE platform was omitted, so the association may reflect that platform and not PE ownership in general. The study includes eight platforms, and its conclusions about ownership rest on the differences among them.
+These results should be read as inconclusive, not as evidence of equivalence. The analysed sample was smaller than planned: one call in six reached a number that did not correspond to the expected office, and the eligibility rules reduced the cohort to 156 pairs. The obtainment estimate was not robust. It moved away from the null when controls in large organizations were excluded. It moved to the null when the largest PE platform was omitted and away from it when the second-largest was omitted, which indicates heterogeneity among platforms and not a uniform association with PE ownership. The study includes eight platforms, and its conclusions about ownership rest on the differences among them.
 
 The definition of access also mattered. The primary analysis measures conditional access, among calls that reached the intended office. An end-to-end definition that counts wrong numbers as failures reversed the direction of the estimate in the analysed pairs, but that reversal is an artifact of when eligibility was decided: the eligibility rules, applied after fielding, removed PE clinicians whose calls had reached the wrong specialty, and no equivalent rule removed such clinicians from the non-PE arm. In the full fielded cohort, where no such asymmetry exists, conditional and end-to-end obtainment were both about 8 to 9 percentage points lower for PE clinicians. We report both definitions and regard neither as confirmatory.
 
@@ -195,10 +195,26 @@ This study has limitations. First, the audit used a single clinical vignette (AU
 
 *Note:* Random-intercept variances on the log scale from the primary wait-time model, with the intraclass correlation reported by the analysis. These components are reported as exploratory.
 
+**Supplemental Table 2. Leave-One-Platform-Out Sensitivity Analysis (Prespecified)**
+
+| Platform omitted | Medicaid calls in platform, obtained/with outcome | Medicaid calls remaining | Pairs remaining | Obtainment OR (95% CI) | Wait-time interaction IRR (95% CI) |
+|:--|:--:|:--:|:--:|:--:|:--:|
+| None (primary analysis) | | 276 | 154 | 0.65 (0.37 to 1.16) | 1.07 (0.78 to 1.46) |
+| Platform A | 28/46 | 189 | 107 | 1.01 (0.50 to 2.03) | 1.33 (0.91 to 1.95) |
+| Platform B | 38/43 | 194 | 108 | 0.50 (0.26 to 0.97) | 1.01 (0.69 to 1.46) |
+| Platform C | 14/17 | 246 | 137 | 0.59 (0.32 to 1.10) | 1.06 (0.76 to 1.47) |
+| Platform D | 13/16 | 250 | 138 | 0.61 (0.33 to 1.12) | 1.12 (0.81 to 1.53) |
+| Platform E | 5/11 | 256 | 143 | 0.81 (0.44 to 1.47) | 1.00 (0.73 to 1.38) |
+| Platform F | 5/9 | 257 | 143 | 0.58 (0.31 to 1.08) | 1.04 (0.76 to 1.43) |
+| Platform G | 5/5 | 266 | 149 | 0.59 (0.32 to 1.07) | 1.04 (0.76 to 1.42) |
+| Platform H | 0/1 | 274 | 153 | 0.68 (0.38 to 1.21) | 1.07 (0.78 to 1.46) |
+
+*Note:* Each row refits the two frozen primary models without the pairs of one PE platform. Intervals are Wald intervals from each refit and are not adjusted for multiplicity. The platform-level cluster bootstrap interval for the full analysis was 0.30 to 1.69 for the OR and 0.84 to 1.49 for the IRR (173 and 189 of 200 resamples converged).
+
 ### Figure Legends
 
-**Figure 1.** Appointment obtainment by ownership group and payer, analysed pairs.
+**Figure 1.** Calls offered an appointment, by ownership and insurance presented, in the 156 analysed pairs. Bars show observed proportions with Wilson 95% confidence intervals; counts are calls offered an appointment over calls with an outcome.
 
-**Figure 2.** Distribution of new-patient gynecology wait times (business days) by payer and ownership, among calls that obtained an appointment.
+**Figure 2.** Business days from the call to the offered appointment, by ownership and insurance presented, among the 495 calls that obtained an appointment. Boxes show the median and interquartile range.
 
 **Figure 3.** STROBE flow diagram of clinic inclusion and exclusion, showing the sampling and matching pathway for PE-backed clinics and non-PE matched controls.
