@@ -84,8 +84,16 @@ test_that("semantic: the Methods states the pool size the cohort actually has", 
   m <- regmatches(txt, regexpr("matched pool of [0-9]+ pairs", txt))
   expect_true(length(m) == 1L)
   stated <- as.integer(sub("[^0-9]*([0-9]+).*", "\\1", m))
-  expect_equal(stated, n_pool,
-               info = sprintf("Methods says %d pairs; the matched pool has %d", stated, n_pool))
+  # CONTRACT CHANGED 2026-12-13. This compared the Methods with the 459-pair file, which
+  # docs/MATCHING_LINEAGE.md and test-matching-provenance.R establish is a DIFFERENT matching run.
+  # The fielded cohort came from the run preserved in the _with_churn file, so the Methods must
+  # state that run's size.
+  churn_path <- p("pe_obgyn_study_database_with_churn.csv")
+  skip_if_not(file.exists(churn_path), "needs the gitignored _with_churn matching run")
+  g <- utils::read.csv(churn_path, colClasses = "character", check.names = FALSE)[["Matched_Pair_Group"]]
+  n_run <- length(unique(g[!is.na(g) & nzchar(g)]))
+  expect_equal(stated, n_run,
+               info = sprintf("Methods says %d pairs; the fielded cohort's matching run has %d", stated, n_run))
 })
 
 test_that("semantic: the Methods states the number of states actually fielded", {

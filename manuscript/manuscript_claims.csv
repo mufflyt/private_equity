@@ -2,7 +2,7 @@ claim_id,artifact,claim,value,match_string,status,source,verified_on,notes
 MC001,manuscript_cite.md,Fielded matched pairs,200,[200] matched clinician pairs,verified,build_200_redcap_import.R,2026-08-24,Bracketed because the fielded count is a design parameter reported in a results sentence.
 MC002,manuscript_cite.md,Fielded clinicians,400,([400] clinicians),verified,build_200_redcap_import.R,2026-08-24,Two per pair.
 MC003,manuscript_cite.md,States represented,26,across 26 states,verified,pe_obgyn_final_calling_sheet_200_dedup.csv,2026-08-24,Was 23 before the 2026-08-24 audit; corrected.
-MC004,manuscript_cite.md,Matched pool size,459,matched pool of 459 pairs,verified,build_matched_control_group_psm.R,2026-08-24,The pool the fielded 200 were drawn from.
+MC004,manuscript_cite.md,Matched pool size,511,matched pool of 511 pairs,verified,docs/MATCHING_LINEAGE.md,2026-12-13,The fielded 200 pairs came from the 511-pair run preserved in the _with_churn file; the 459-pair file is a different run.
 MC005,manuscript_cite.md,SVI recovered PE clinicians,198,198 of 200 PE clinicians,verified,build_svi_covariate.R,2026-12-12,Was 197 before the 2026-12-12 tract correction.
 MC006,manuscript_cite.md,SVI recovered control clinicians,200,200 of 200 controls,verified,build_svi_covariate.R,2026-12-12,Was 198 before the 2026-12-12 tract correction.
 MC007,manuscript_cite.md,Census tracts,343,(343 distinct tracts),verified,build_svi_covariate.R,2026-12-12,Was 319 before the 2026-12-12 tract correction and 318 before the ArcGIS recovery pass.

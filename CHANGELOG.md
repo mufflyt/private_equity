@@ -25,6 +25,17 @@ so entries are grouped by date rather than semantic version.
 - The pull request that froze the release (#62) was merged without remote CI because billing
   stopped the workflows on the private repository. That exception stands as recorded.
 
+### Fixed: two descriptive statements found by a full number audit
+
+- Every outcome number in the submission manuscript was recomputed from the accepted database
+  and result objects; all match.
+- **Matched pool.** The Methods said the fielded 200 pairs were drawn from a 459-pair pool with
+  259 replacements. `docs/MATCHING_LINEAGE.md` shows the fielded cohort came from the 511-pair
+  run. Corrected in both manuscripts and the claims registry. CONTRACT CHANGED: the pool-size
+  test now reads the run the fielded cohort came from.
+- **Platform concentration.** 95, not 96, of 156 analysed PE clinicians are in the two largest
+  platforms (49 and 46); the 96 had merged a ninth label into the second platform.
+
 ### Added: POST HOC model-standardized (counterfactual) estimates
 
 - `posthoc_counterfactual.R`, requested by the PI on 2026-12-13 after the primary results were
