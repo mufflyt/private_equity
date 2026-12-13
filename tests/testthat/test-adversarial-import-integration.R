@@ -132,6 +132,78 @@ test_that("readiness: the database represents the frozen design, record for reco
   unlink(tmp, recursive = TRUE)
 })
 
+# ---- the real export's shape, found 2026-12-12: record_id is an autonumber, the slot is the
+# code of the physician_name dropdown, four slots held two records, and records loaded from the
+# callers' spreadsheet carry their call date in source_call_date with calldate1 blank.
+
+test_that("the import keys on the slot, not on REDCap's record number", {
+  tmp <- stage_import()
+  ex <- file.path(tmp, "rehearsal_input", "SYNTHETIC_redcap_export.csv")
+  raw <- utils::read.csv(ex, colClasses = "character", check.names = FALSE)
+  expect_false(all(raw$record_id == raw$physician_name))      # the generator mirrors production
+  r <- run_import(tmp)
+  expect_true(r$ok, info = r$log)
+  d <- utils::read.csv(r$out, colClasses = "character", check.names = FALSE)
+  # each record's appointment date followed its slot to the right clinician and payer
+  i <- match(d$record_id, raw$physician_name)
+  expect_false(anyNA(i))
+  expect_identical(d$redcap_record_id, raw$record_id[i])
+  expect_identical(ifelse(is.na(d$appointment_date), "", d$appointment_date), raw$appdate[i])
+  unlink(tmp, recursive = TRUE)
+})
+
+test_that("an export with no slot is refused", {
+  tmp <- stage_import()
+  ex <- file.path(tmp, "rehearsal_input", "SYNTHETIC_redcap_export.csv")
+  edit_csv(ex, function(d) { d$physician_name[3] <- ""; d })
+  r <- run_import(tmp)
+  expect_false(r$ok)
+  expect_match(r$log, "no slot (`physician_name`) on 1 record", fixed = TRUE)
+  unlink(tmp, recursive = TRUE)
+})
+
+test_that("two records on one slot stop the import; a signed ledger entry sets one aside", {
+  tmp <- stage_import()
+  ex <- file.path(tmp, "rehearsal_input", "SYNTHETIC_redcap_export.csv")
+  edit_csv(ex, function(d) { extra <- d[d$physician_name == "300", ]; extra$record_id <- "9001"; rbind(d, extra) })
+  r <- run_import(tmp)
+  expect_false(r$ok)
+  expect_match(r$log, "1 slot\\(s\\) are held by more than one record: slot 300 \\(records [0-9]+, 9001\\)")
+  expect_match(r$log, "The import does not choose", fixed = TRUE)
+  expect_false(file.exists(r$out))
+  led <- file.path(tmp, "config", "redcap_retired_records.csv")
+  dir.create(dirname(led), showWarnings = FALSE)
+  writeLines(c("redcap_record_id,slot,reason,decided_by,decided_on", "9001,300,,PI,2026-12-13"), led)
+  r <- run_import(tmp)                                          # no reason given
+  expect_false(r$ok); expect_match(r$log, "lacks a reason, a name or a date")
+  writeLines(c("redcap_record_id,slot,reason,decided_by,decided_on", "9001,301,duplicate entry,PI,2026-12-13"), led)
+  r <- run_import(tmp)                                          # wrong slot for that record
+  expect_false(r$ok); expect_match(r$log, "not in the export on that slot")
+  writeLines(c("redcap_record_id,slot,reason,decided_by,decided_on", "9001,300,duplicate entry,PI,2026-12-13"), led)
+  r <- run_import(tmp)
+  expect_true(r$ok, info = r$log)
+  expect_match(r$log, "Records set aside by the retired-records ledger: 1", fixed = TRUE)
+  d <- utils::read.csv(r$out, colClasses = "character", check.names = FALSE)
+  expect_equal(nrow(d), 800L); expect_false("9001" %in% d$redcap_record_id)
+  unlink(tmp, recursive = TRUE)
+})
+
+test_that("a spreadsheet-sourced record takes its call date from source_call_date", {
+  tmp <- stage_import()
+  ex <- file.path(tmp, "rehearsal_input", "SYNTHETIC_redcap_export.csv")
+  moved <- NULL
+  edit_csv(ex, function(d) { d$source_call_date <- ""; k <- which(nzchar(d$appdate))[1:50]
+    moved <<- d$physician_name[k]; d$source_call_date[k] <- d$calldate1[k]; d$calldate1[k] <- ""; d })
+  r <- run_import(tmp)
+  expect_true(r$ok, info = r$log)
+  d <- utils::read.csv(r$out, colClasses = "character", check.names = FALSE)
+  m <- d$record_id %in% moved
+  expect_true(all(d$call_date_source[m] == "source_call_date"))
+  expect_true(all(d$call_date_source[!m] == "calldate1"))
+  expect_false(anyNA(d$business_days_until_appointment[m]))   # the wait is still computed
+  unlink(tmp, recursive = TRUE)
+})
+
 test_that("a duplicated crosswalk row stops the import", {
   tmp <- stage_import()
   edit_csv(file.path(tmp, "redcap", "redcap_slot_crosswalk_400.csv"), function(d) rbind(d, d[5, ]))
@@ -150,7 +222,7 @@ test_that("a roster NPI missing from the crosswalk stops the import", {
   # its two records are no longer in the crosswalk, so drop them from the export too
   ex <- file.path(tmp, "rehearsal_input", "SYNTHETIC_redcap_export.csv")
   keep <- utils::read.csv(xw, colClasses = "character")
-  edit_csv(ex, function(d) d[d$record_id %in% c(keep$medicaid_record_id, keep$bcbs_record_id), ])
+  edit_csv(ex, function(d) d[d$physician_name %in% c(keep$medicaid_record_id, keep$bcbs_record_id), ])
   r <- run_import(tmp)
   expect_false(r$ok)
   expect_match(r$log, "roster NPI\\(s\\) absent from the output")

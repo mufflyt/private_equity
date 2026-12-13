@@ -92,8 +92,13 @@ test_that("LAW: cell-level numbers the Abstract reports are computed by the anal
   # differs by ownership, not how long anybody waits. If the manuscript promises cell means,
   # something must produce them, or they will be transcribed from somewhere unaccountable --
   # which is exactly how the two simulated figures came to exist.
-  promises_wait   <- grepl("business days", ms, fixed = TRUE)
-  promises_obtain <- grepl("Medicaid acceptance was substantially lower", ms, fixed = TRUE)
+  # CONTRACT CHANGED 2026-12-13. This looked for the sentence "Medicaid acceptance was
+  # substantially lower", a statement of the result's direction written before any data. The
+  # hypothetical results are now PENDING at the investigator's direction. The Abstract still
+  # promises adjusted means in business days and an absolute difference in obtainment, so the
+  # requirement that the analysis computes them stands.
+  promises_wait   <- grepl("adjusted mean waits in business days", ms, fixed = TRUE)
+  promises_obtain <- grepl("absolute difference in obtainment", ms, fixed = TRUE)
   expect_true(promises_wait && promises_obtain,
               info = "if the Abstract no longer reports cell means, retire this contract with it")
   expect_true(grepl("pe_cell_means(", pa, fixed = TRUE),

@@ -169,8 +169,18 @@ test_that("adversarial: no unresolved claim has lost its brackets", {
   # measurement behind them. The brackets are the only thing marking these as placeholders.
   unres <- claims[claims$status == "unresolved" & grepl("^\\[", claims$match_string), ,
                   drop = FALSE]
-  expect_true(nrow(unres) >= 2L,
-              info = "the Abstract placeholders have left the registry")
+  # CONTRACT CHANGED 2026-12-13, at the investigator's direction. The Abstract used to carry
+  # bracketed hypothetical results (MC011, MC012, MC026 to MC031), and this test required them
+  # to stay registered and bracketed. They are removed: every outcome-dependent statement now
+  # reads PENDING, so there is no number to lose its brackets. The stricter rule is asserted
+  # here: none of the retired values may appear before the Introduction in any form, and no
+  # bracketed-result claim may be registered again. The loop below still guards any future
+  # bracketed claim.
+  expect_equal(nrow(unres), 0L, info = "a bracketed hypothetical result has been registered again")
+  front <- sub("(?s)\n## Introduction.*", "", artifact_text("manuscript_cite.md"), perl = TRUE)
+  for (v in c("41.0", "72.5", "98.5", "99.0", "0.26", "22.3", "11.3", "1.31"))
+    expect_false(grepl(v, front, fixed = TRUE), info = sprintf("retired hypothetical value %s is back", v))
+  expect_true(grepl("PENDING", front, fixed = TRUE))
   for (i in seq_len(nrow(unres))) {
     txt <- artifact_text(unres$artifact[i])
     expect_true(grepl(unres$match_string[i], txt, fixed = TRUE),

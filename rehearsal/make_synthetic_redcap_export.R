@@ -51,8 +51,11 @@ make_synthetic_redcap_export <- function(crosswalk_path, out_path, seed = 202612
   }
   second <- sample(seq_len(k), round(0.05 * k))
   out <- data.frame(
-    record_id = rec$record_id,
-    physician_name = "",
+    # As in production: record_id is an autonumber unrelated to the slot; the slot is the code
+    # of the physician_name dropdown. (Until 2026-12-12 this generator wrote the slot into
+    # record_id, which is why the rehearsal never noticed the import was keyed on the wrong field.)
+    record_id = as.character(sample(seq_len(k) + 7L)),
+    physician_name = rec$record_id,
     ownership = ifelse(pe_r, "1", "2"),
     pair_id = xw$pair_id[rec$i],
     contacted1 = ifelse(seq_len(k) %in% second, "0", "1"),

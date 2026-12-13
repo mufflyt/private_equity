@@ -79,7 +79,20 @@ test_that("BVA: the derived-estimand registry parses and declares what it needs 
 
 test_that("semantic: the label map covers every abbreviation the manuscript actually prints", {
   ms <- attr(drift, "manuscript")
-  expect_true(nrow(ms) > 0L, info = "no scale labels found; the drift check would be vacuous")
+  # CONTRACT CHANGED 2026-12-13. The manuscript carried bracketed hypothetical estimates
+  # ("OR [0.26]"), and this test required labelled values to exist so the check could not be
+  # vacuous. At the investigator's direction they are replaced by PENDING until the frozen
+  # analysis is run. While the manuscript prints no estimate there is no label to drift, so the
+  # requirement becomes: the Abstract says PENDING and names both planned scales in words. The
+  # label checks below apply again as soon as an estimate is printed.
+  if (!nrow(ms)) {
+    txt <- paste(readLines(file.path(root, "manuscript", "manuscript_cite.md"), warn = FALSE), collapse = "\n")
+    front <- sub("(?s)\n## Introduction.*", "", txt, perl = TRUE)
+    expect_true(grepl("**Results:** PENDING", front, fixed = TRUE))
+    expect_true(grepl("odds ratio", front, fixed = TRUE) && grepl("incidence rate ratio", front, fixed = TRUE),
+                info = "with no estimate printed, the Abstract must still name the planned scales")
+    skip("the manuscript prints no estimate yet (all PENDING); nothing to check for scale drift")
+  }
   expect_false(any(is.na(ms$reported_scale)),
                info = paste("unrecognised scale label(s):",
                             paste(unique(ms$label[is.na(ms$reported_scale)]), collapse = ", ")))
@@ -92,6 +105,7 @@ test_that("semantic: each printed label denotes the scale its own estimand is pl
   # Membership alone is too weak: "odds ratio" is a plan scale, so relabelling the wait-time
   # IRR as an OR passes a membership test. Pin the two the Abstract actually reports.
   ms <- attr(drift, "manuscript")
+  if (!nrow(ms)) skip("the manuscript prints no estimate yet (all PENDING); see the contract note above")
   irr <- ms[ms$label == "IRR", , drop = FALSE]
   expect_true(nrow(irr) > 0L, info = "the Abstract no longer reports an IRR")
   expect_equal(unique(irr$reported_scale),
