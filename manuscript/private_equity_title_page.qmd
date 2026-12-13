@@ -65,7 +65,7 @@ submission.**
 
 **Précis:** Medicaid appointment access did not differ conclusively between private equity–backed and other gynecology practices and varied widely among private equity platforms.
 
-**Word counts:** Abstract, 294 words. Main text (Introduction through Discussion), 2,241 words.
+**Word counts:** Abstract, 294 words. Main text (Introduction through Discussion), 2,245 words.
 Counted by `manuscript/submission/build_og_submission.py`, which refuses to build over the
 journal's limits.
 
