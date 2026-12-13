@@ -71,6 +71,6 @@ for a, b in [("Supplemental Table 2", "Appendix 3"), ("Supplemental Table 3", "A
 
 pandoc = ["quarto", "pandoc", "--citeproc", "--bibliography", str(MS / "references.bib"), "--csl", str(MS / "ama.csl"),
           "--reference-doc", str(MS / "pandoc-reference.docx")]
-subprocess.run(pandoc + [str(HERE / "og_manuscript.md"), "-o", str(out / "Manuscript.docx")], check=True)
+subprocess.run(pandoc + ["--resource-path", str(HERE)] + [str(HERE / "og_manuscript.md"), "-o", str(out / "Manuscript.docx")], check=True)
 subprocess.run(pandoc + ["--resource-path", str(HERE)] + [str(HERE / "og_appendix.md"), "-o", str(out / "Appendixes_supplemental_digital_content.docx")], check=True)
 print("Wrote", out / "Manuscript.docx", "and", out / "Appendixes_supplemental_digital_content.docx")

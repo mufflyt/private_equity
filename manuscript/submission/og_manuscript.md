@@ -163,4 +163,8 @@ Calls are Medicaid calls in the obtainment model. OR, odds ratio for private equ
 
 **Figure 1.** Flow of calls through the study. All counts are calls. Each of 400 clinicians received one Medicaid and one commercial call. Boxes on the right show calls that left the analysis at each stage, with the reason. PE, private equity.
 
+![](../../figures/fig_flow.png){width=6.5in}
+
 **Figure 2.** Medicaid calls offered an appointment in the 156 analyzed pairs. **A.** By state, among calls that reached the intended office; states with fewer than five such calls, and states with no calls, are gray. **B.** By PE platform (A to H, in order of size), with all PE-backed and all non-PE calls for comparison; points are proportional to the number of calls, bars are Wilson 95% CIs, and the dashed line marks the non-PE proportion. Both panels are descriptive. PE, private equity.
+
+![](../../figures/fig_medicaid_by_state_and_platform.png){width=6in}
