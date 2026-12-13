@@ -53,6 +53,7 @@ SVI_YEAR   <- "2022"
 
 dir.create(WORK, showWarnings = FALSE, recursive = TRUE)
 source(file.path(ROOT, "R", "pe_helpers.R"))
+source(file.path(ROOT, "R", "artifact_inputs.R")); stop_if_geography_frozen(ROOT)
 source(file.path(ROOT, "R", "geocode_sources.R"))  # arcgis_geocode(), census_tract_at()
 source(file.path(ROOT, "R", "geocode_checks.R"))   # zip5(), check_geocode_echo(), check_tract_state()
 

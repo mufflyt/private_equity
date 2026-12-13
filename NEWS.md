@@ -17,6 +17,11 @@ for the detailed log.
   a centroid. The count of nearby private equity clinicians is recomputed from address-level
   coordinates. Stale results files are now detected by content, not by file date.
 
+- **Development is frozen.** The repository is private, the geographic artifacts are frozen
+  by checksum, the released mysterycall v1.7.1 is verified, and the REDCap import has been
+  rehearsed on synthetic data against the certified roster. The next step is importing the
+  real export.
+
 ## 2026-12-11
 
 - **The statistical analysis plan is frozen** (tag `sap-freeze-2026-12-11`). Its December

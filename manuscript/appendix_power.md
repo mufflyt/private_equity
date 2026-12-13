@@ -309,9 +309,11 @@ problem: the 306 rows that *had* a value had a simulated one.
 **Reconstruction.** `build_svi_covariate.R` rebuilds the covariate for all 400 fielded
 clinicians from public sources only: NPPES practice address to 2020 census tract via the Census
 Bureau batch geocoder, then tract to `RPL_THEMES` via the CDC/ATSDR SVI 2022 state files.
-Addresses the geocoder cannot place — 31 of 400, whose TIGER address ranges simply do not cover
-them — fall back to a stored coordinate where one exists, then to an area-weighted mean over the
-tracts intersecting the ZCTA. Each row records which method produced it in `SVI_geocode_via`.
+Addresses the Census geocoder cannot place (37 of 400, whose TIGER address ranges do not cover
+them) go to a second geocoder, accepted only where it matched the address itself (30), and
+otherwise take an area-weighted mean over the tracts intersecting the ZCTA. Each row records
+which method produced it in `SVI_geocode_via`. (Counts as rebuilt 2026-12-12; see
+`docs/APPENDIX_GEOGRAPHIC_CERTIFICATION.md`.)
 
 | | Simulated `CDC_SVI` | Reconstructed `CDC_SVI_real` |
 |---|---:|---:|
@@ -325,10 +327,9 @@ Missingness is now independent of exposure, and a complete-case fit retains 197 
 than 106. The old column is deliberately left in place, untouched, so that no downstream script
 changes meaning without a visible edit.
 
-**One residual asymmetry, measured rather than removed.** Missingness is balanced, but
-*precision* is not: 31 control clinicians and 1 PE clinician carry the coarser ZCTA-level value,
-while 19 PE clinicians and no controls carry a value from a stored coordinate. Address-level
-tract values are 166 control and 176 PE. `SVI_geocode_via` makes this analysable — the natural
+**Precision is recorded, and is now nearly symmetric.** Four control clinicians and two PE
+clinicians carry the coarser ZCTA-level value, and two PE clinicians have none. Address-level
+tract values are 196 control and 196 PE (as rebuilt 2026-12-12). `SVI_geocode_via` makes this analysable — the natural
 sensitivity analysis restricts to address-level rows, and the natural robustness check adds a
 precision indicator to the model.
 
@@ -416,8 +417,9 @@ Where that leaves the design:
    identifying PE-Medicaid cell from 200 to about 82. Expansion to the attainable ceiling of 244
    pairs restores 0.810 — measured directly, not interpolated (§S1.8(d)).
 2. **The SVI defect is repaired.** The covariate was simulated rather than measured and has been
-   reconstructed from the published CDC release for 394 of 400 clinicians, with missingness now
-   independent of exposure (Fisher *P* = 1.00) and 197 of 200 pairs complete. This removes what
+   reconstructed from the published CDC release for 398 of 400 clinicians, with missingness
+   independent of exposure (Fisher *P* = 0.50) and 198 of 200 pairs complete (as rebuilt
+   2026-12-12). This removes what
    would otherwise have been a second and larger reduction, to 106 pairs. §S1.8(b); full audit in
    Appendix S2.
 3. **Shared schedulers are measured, not assumed away.** Two fielded pairs put both arms on one

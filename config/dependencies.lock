@@ -67,8 +67,11 @@ cran    yaml             2.3.12
 #      this file was recorded, NOT a pin. gates.yml still installs the branch head.
 #      2026-12-09: the mufflyaccess, mysterycall and mysterynpi shas are the heads of
 #      unmerged PRs (mufflyaccess#23, mysterycall#297, mysterynpi#60) this repo now needs.
+#      2026-12-12: mysterycall is the released tag v1.7.1. The full blocking suite, the
+#      import rehearsal and Table 1 give the same results under 1.7.0 and 1.7.1
+#      (docs/APPENDIX_FIELDING_FREEZE.md). The other records are unchanged from their dates.
 github  mufflyaccess     0.13.0 12ac710c4ec206318fa5d9eab8ad634bea637cee
-github  mysterycall      1.7.0 e5f9fab6aacfb7689fd21a90fbadb4ddce1944a1
+github  mysterycall      1.7.1 f6c6010a59398a6c4df2a4f02ba170b3b2388055
 github  mysterynpi       0.13.0 1b9a14d5484cbe77391759b064762c592d904962
 github  mysterymaps      0.2.0 6eb56e80aabc9d7daee992b5b8125c5d61b8f4c4
 github  researchpaths    0.1.0 26ec3f1981d66626bdf31f356b1097be0d7c1572

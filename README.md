@@ -196,6 +196,12 @@ Calls excluded under the instrument's approved exclusion codes are removed by on
 reported step (`apply_call_exclusions()`), and exposure timing reads acquisition years from
 `pe_obgyn_providers_active.csv` with a flagged platform-level fill.
 
+The repository is private, and development is frozen as of 2026-12-12:
+[`docs/APPENDIX_FIELDING_FREEZE.md`](docs/APPENDIX_FIELDING_FREEZE.md) records the
+confidentiality history, the frozen geographic artifacts, the verified environment and the
+readiness of the REDCap import. [`docs/INDEX.md`](docs/INDEX.md) says which documents are
+current and which are historical.
+
 Because the cohort files are not in the repository, CI cannot run the data-dependent files.
 `Rscript tests/write_verification_receipt.R` runs the complete suite locally and records the
 commit, the sha256 of every input file and each file's result in
@@ -204,9 +210,9 @@ linkage, results-file staleness, covariate balance, Table 1) is also unit-tested
 made-up data.
 
 The blocking subset is listed in [`tests/BLOCKING`](tests/BLOCKING) with promotion as a one-line
-edit. CI runs the data-independent subset (1344 expectations passed across 33 files on
+edit. CI runs the data-independent subset (1356 expectations passed across 33 files on
 2026-12-12) because most cohort CSVs are gitignored; the full set runs locally through
-`hooks/pre-commit` (2020 passed, 0 failed, 32 skipped across 50 files on 2026-12-12).
+`hooks/pre-commit` (2095 passed, 0 failed, 32 skipped across 51 files on 2026-12-12).
 
 ### Six frozen contracts
 
