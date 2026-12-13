@@ -22,7 +22,7 @@ stopifnot(all(not_offered$payer[refused] == "Medicaid"), all(not_offered$exclusi
 cell <- function(p, o) sum(scored$payer == p & scored$PE_or_Not == o)
 L <- c(placed = sprintf("Calls placed\n(%d clinicians in %d matched pairs,\none Medicaid and one commercial call each)", n_distinct(d$NPI), n_distinct(d$`Matched Pair ID`)),
        pairs  = sprintf("Calls in the %d analyzed pairs\n(%d clinicians)", n_distinct(a$`Matched Pair ID`), n_distinct(a$NPI)),
-       scored = sprintf("Reached the intended office and scored (obtainment analysis)\nMedicaid: %d PE-backed, %d non-PE; commercial: %d PE-backed, %d non-PE",
+       scored = sprintf("Reached a live person at the intended office and scored (obtainment analysis)\nMedicaid: %d PE-backed, %d non-PE; commercial: %d PE-backed, %d non-PE",
                         cell("Medicaid", "PE"), cell("Medicaid", "Non-PE"), cell("BCBS", "PE"), cell("BCBS", "Non-PE")),
        offered = "Appointment offered\n(wait-time analysis)")
 got <- function(p, o) sum(scored$obtained[scored$payer == p & scored$PE_or_Not == o])
@@ -44,7 +44,7 @@ mysterycall_strobe_diagram(spec, output_path = "figures/fig_flow.png", width = 1
 # or estimated by platform.
 grp <- function(x) factor(paste0(ifelse(x$payer == "Medicaid", "Medicaid", "Commercial"), ", ", ifelse(x$PE_or_Not == "PE", "PE-backed", "non-PE")),
                           levels = c("Commercial, non-PE", "Commercial, PE-backed", "Medicaid, non-PE", "Medicaid, PE-backed"))
-FATE <- c("Appointment offered", "Medicaid not accepted", "Not accepting new patients", "Did not reach the intended office")
+FATE <- c("Appointment offered", "Medicaid not accepted", "Not accepting new patients", "No live person reached at the intended office")
 a$fate <- factor(ifelse(is.na(a$obtained), FATE[4], ifelse(a$obtained == 1, FATE[1], ifelse(a$exclusions == 9, FATE[3], FATE[2]))), levels = rev(FATE))
 a$group <- grp(a)
 fa <- a %>% count(group, fate) %>% group_by(group) %>% mutate(p = n / sum(n), N = sum(n)) %>% ungroup()
@@ -53,7 +53,7 @@ pa <- ggplot(fa, aes(p, group, fill = fate)) + geom_col(width = 0.7, colour = "w
   geom_text(aes(label = ifelse(n >= 8, n, "")), position = position_stack(vjust = 0.5), size = 3, colour = "white") +
   scale_x_continuous(labels = function(x) paste0(round(100 * x), "%"), expand = c(0, 0.01)) +
   scale_fill_manual(values = c("Appointment offered" = "#0C5A30", "Medicaid not accepted" = "#B03A2E",
-                               "Not accepting new patients" = "#D4A017", "Did not reach the intended office" = "#9AA5A8"),
+                               "Not accepting new patients" = "#D4A017", "No live person reached at the intended office" = "#9AA5A8"),
                     breaks = FATE, guide = guide_legend(nrow = 2)) +
   labs(x = "Calls placed in the 156 analyzed pairs (156 per group)", y = NULL, fill = NULL, tag = "A") +
   theme_minimal(base_size = 10) + theme(legend.position = "bottom", panel.grid.major.y = element_blank())
@@ -69,7 +69,7 @@ pb <- ggplot(curve, aes(day, p, colour = group, linetype = group)) + geom_step(l
   scale_x_continuous(breaks = seq(0, HORIZON, 10)) +
   scale_colour_manual(values = c("Commercial, non-PE" = "#7F8C8D", "Commercial, PE-backed" = "#7F8C8D", "Medicaid, non-PE" = "#0C5A30", "Medicaid, PE-backed" = "#0C5A30")) +
   scale_linetype_manual(values = c("Commercial, non-PE" = "dashed", "Commercial, PE-backed" = "solid", "Medicaid, non-PE" = "dashed", "Medicaid, PE-backed" = "solid")) +
-  labs(x = "Business days after the call", y = "Calls reaching the office with an\nappointment on or before that day", colour = NULL, linetype = NULL, tag = "B") +
+  labs(x = "Business days after the call", y = "Calls reaching a live person with an\nappointment on or before that day", colour = NULL, linetype = NULL, tag = "B") +
   theme_minimal(base_size = 10) + theme(legend.position = "bottom") + guides(colour = guide_legend(nrow = 2))
 ggsave("figures/fig_call_outcomes_and_access.png", pa / pb + plot_layout(heights = c(0.8, 1)), width = 7, height = 8, dpi = 300, bg = "white")
 print(as.data.frame(fa)); print(curve[curve$day %in% c(10, 30, 60, 90), ], digits = 3, row.names = FALSE)
