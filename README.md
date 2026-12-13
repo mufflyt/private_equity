@@ -213,7 +213,7 @@ made-up data.
 The blocking subset is listed in [`tests/BLOCKING`](tests/BLOCKING) with promotion as a one-line
 edit. CI runs the data-independent subset (1366 expectations passed across 34 files on
 2026-12-12) because most cohort CSVs are gitignored; the full set runs locally through
-`hooks/pre-commit` (2160 passed, 0 failed, 32 skipped across 52 files on 2026-12-13).
+`hooks/pre-commit` (2250 passed, 0 failed, 32 skipped across 53 files on 2026-12-13).
 
 ### Six frozen contracts
 
