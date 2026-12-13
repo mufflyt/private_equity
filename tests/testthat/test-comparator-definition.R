@@ -113,7 +113,10 @@ test_that("LAW: manuscript comparator terminology equals the operational definit
   # resolved, the claim and the code must be visibly inconsistent HERE rather than invisibly
   # inconsistent in the manuscript, so this pins the claim's presence and its falsity together.
   claims <- grepl("excluding academic and hospital-system", ms, fixed = TRUE)
-  expect_true(claims, info = "if the claim was removed, update this contract and the audit")
+  # CONTRACT CHANGED 2026-12-13: the deviation is resolved in the manuscript. The false claim is
+  # removed and the comparison arm is called non-PE; the claim must not return.
+  expect_false(claims)
+  expect_true(grepl("non-PE, not strictly independent", ms, fixed = TRUE))
   n_indep <- sum(res <= 10, na.rm = TRUE)
   expect_equal(n_indep, 23L,
                info = sprintf("%d of 200 fielded controls are at or below ten clinicians", n_indep))

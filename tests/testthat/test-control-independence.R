@@ -85,7 +85,10 @@ test_that("semantic: the classifier positively confirms private practice rather 
 
 test_that("semantic: the manuscript's exclusion claim matches what the code excludes", {
   claims_exclusion <- grepl("excluding academic and hospital-system", ms, fixed = TRUE)
-  expect_true(claims_exclusion)
+  # CONTRACT CHANGED 2026-12-13: the deviation is resolved in the manuscript. The false claim is
+  # removed and the comparison arm is called non-PE; the claim must not return.
+  expect_false(claims_exclusion)
+  expect_true(grepl("non-PE, not strictly independent", ms, fixed = TRUE))
   # The code excludes on facility-name keywords only. Nothing excludes on organisation size,
   # so a 7,694-member organisation with an unremarkable name is retained as independent.
   excludes_by_size <- any(grepl("num_org_mem *[<>]", expo))

@@ -1,6 +1,6 @@
 ---
 title: "STROBE Checklist"
-subtitle: "Access to Generalist Obstetrics and Gynecology Care at Private Equity-Backed vs. Independent Practices: A Mystery Caller Audit Study"
+subtitle: "Association of Private Equity Ownership With Medicaid and Commercial Insurance Appointment Access in Obstetrics and Gynecology: A Matched Mystery Caller Study"
 date: today
 bibliography: references.bib
 csl: ama.csl
