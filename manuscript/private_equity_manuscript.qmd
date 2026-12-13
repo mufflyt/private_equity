@@ -1,5 +1,5 @@
 ---
-title: "Access to Generalist Obstetrics and Gynecology Care at Private Equity-Backed vs. Independent Practices: A Mystery Caller Audit Study"
+title: "Association of Private Equity Ownership With Medicaid and Commercial Insurance Appointment Access in Obstetrics and Gynecology: A Matched Mystery Caller Study"
 author:
   - name: Tyler Muffly
     degrees: MD

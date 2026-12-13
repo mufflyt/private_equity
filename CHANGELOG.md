@@ -25,6 +25,20 @@ so entries are grouped by date rather than semantic version.
 - The pull request that froze the release (#62) was merged without remote CI because billing
   stopped the workflows on the private repository. That exception stands as recorded.
 
+### Changed: manuscript interpretation after scientific review
+
+- Title and terminology: the comparison arm is "non-PE", not "independent". The Methods no
+  longer say controls were restricted to independent private practices; they were not.
+- Conditional access (the frozen primary) is distinguished from end-to-end access. The post hoc
+  reversal in the analysed pairs is explained from the records: wrong numbers were balanced in
+  the fielded cohort (30 non-PE, 35 PE), and the eligibility rules removed 33 of the 35 PE
+  clinicians whose Medicaid call reached a wrong number or specialty. Descriptive end-to-end
+  counts for all 200 pairs are reported.
+- Reported by ownership: post-fielding eligibility exclusions (41 PE, 4 non-PE), telephone
+  verification (all non-PE numbers in two or more sources; 124 of 200 PE numbers in one), and
+  platform concentration with the leave-one-platform-out result.
+- No model, outcome, cohort or plan was changed. No new model was fitted.
+
 ### Results: the frozen analysis was run and the manuscript reports it
 
 - `primary_analysis.Rmd` was rendered unmodified on the accepted database; every gate passed.

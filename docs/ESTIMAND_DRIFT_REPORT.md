@@ -19,6 +19,7 @@ only, fits nothing, and needs no cohort data.
 
 | Label | Value | Scale it denotes |
 |---|---|---|
+| OR | [1.23] | odds ratio |
 | IRR | [1.07] | incidence rate ratio |
 | OR | [0.29] | odds ratio |
 
