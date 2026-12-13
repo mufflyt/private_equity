@@ -67,7 +67,7 @@ for a, b in [("Supplemental Table 2", "Appendix 3"), ("Supplemental Table 3", "A
     appendix = appendix.replace(a, b)
 (HERE / "og_appendix.md").write_text(appendix + "\n")
 
-pandoc = ["pandoc", "--citeproc", "--bibliography", str(MS / "references.bib"), "--csl", str(MS / "ama.csl"),
+pandoc = ["quarto", "pandoc", "--citeproc", "--bibliography", str(MS / "references.bib"), "--csl", str(MS / "ama.csl"),
           "--reference-doc", str(MS / "pandoc-reference.docx")]
 subprocess.run(pandoc + [str(HERE / "og_manuscript.md"), "-o", str(out / "Manuscript.docx")], check=True)
 subprocess.run(pandoc + [str(HERE / "og_appendix.md"), "-o", str(out / "Appendixes_supplemental_digital_content.docx")], check=True)
