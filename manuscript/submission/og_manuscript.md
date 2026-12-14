@@ -56,7 +56,7 @@ Sample size was evaluated by simulation for the wait-time interaction. Assuming 
 
 ### Participant Characteristics
 
-The 156 analyzed pairs comprised 312 clinicians in 21 states, of whom 209 (67%) were female and 268 (86%) held an MD degree. PE-backed and non-PE clinicians were similar in credential and gender; PE-backed clinicians were slightly younger and had fewer years in practice (Table 1; all called clinicians, Appendix 5, http://links.lww.com/xxx).
+The 156 analyzed pairs comprised 312 clinicians in 21 states, of whom 209 (67%) were female and 268 (86%) held an MD degree. PE-backed and non-PE clinicians were similar in credential and gender; PE-backed clinicians were slightly younger and had fewer years in practice, and standardized differences exceeded 0.10 for five of six characteristics (Table 1; Appendix 10, http://links.lww.com/xxx; all called clinicians, Appendix 5, http://links.lww.com/xxx).
 
 ### Call Completion and Analytic Sample
 
@@ -72,7 +72,7 @@ Commercially insured callers were almost always offered an appointment: on 154 o
 
 ### Medicaid Nonacceptance
 
-Among calls that reached a live person at the intended office, Medicaid callers were refused outright because the practice did not accept Medicaid on 40 of 148 calls (27.0%) to PE-backed clinicians and 23 of 128 (18.0%) to non-PE clinicians. On the same denominator, commercial callers were refused because of insurance on 0 of 154 and 0 of 132 calls. Every Medicaid call to a PE-backed practice that was not offered an appointment was such a refusal; at non-PE practices, two further callers with each insurance type were told that the practice was not accepting new patients. The question about Medicaid acceptance was asked only on Medicaid calls. For commercial calls, we therefore counted a refusal when a caller who reached a live person was not offered an appointment and was not told that the practice was closed to new patients; this did not occur. Outright refusal, and not a longer wait, was therefore the barrier that Medicaid callers met. This breakdown is descriptive and was not a prespecified comparison.
+Among calls that reached a live person at the intended office, Medicaid callers were refused outright because the practice did not accept Medicaid on 40 of 148 calls (27.0%) to PE-backed clinicians and 23 of 128 (18.0%) to non-PE clinicians. On the same denominator, commercial callers were refused because of insurance on 0 of 154 and 0 of 132 calls. Every Medicaid call to a PE-backed practice that was not offered an appointment was such a refusal; at non-PE practices, two further callers with each insurance type were told that the practice was not accepting new patients. The question about Medicaid acceptance was asked only on Medicaid calls. For commercial calls, we therefore counted a refusal when a caller who reached a live person was not offered an appointment and was not told that the practice was closed to new patients; this did not occur. Outright refusal, and not a longer wait, was therefore the barrier that Medicaid callers met. The same pattern held within offices: among clinicians reached on both calls, the commercial caller was offered an appointment and the Medicaid caller was not at 38 of 146 (26.0%) PE-backed and 23 of 128 (18.0%) non-PE clinicians, and no office offered an appointment to the Medicaid caller only (Appendix 9, http://links.lww.com/xxx). These breakdowns are descriptive and were not prespecified comparisons.
 
 ### Wait Time
 
@@ -80,7 +80,7 @@ Among the 495 calls that obtained an appointment, waits were long and right-skew
 
 ### Sensitivity Analyses
 
-In nine model-based sensitivity analyses, the obtainment OR ranged from 0.29 to 0.67 and the interaction IRR from 0.64 to 1.77; every confidence interval included 1 (Table 3). Analysis of all 200 called pairs gave an OR of 0.63 (95% CI, 0.37–1.07). Excluding pairs whose comparison clinician belonged to an organization of more than 10 members left 52 pairs and gave an OR of 0.29 (95% CI, 0.08–1.12).
+In nine model-based sensitivity analyses, the obtainment OR ranged from 0.29 to 0.67 and the interaction IRR from 0.64 to 1.77; every confidence interval included 1 (Table 3; Appendix 8, http://links.lww.com/xxx). Analysis of all 200 called pairs gave an OR of 0.63 (95% CI, 0.37–1.07). Excluding pairs whose comparison clinician belonged to an organization of more than 10 members left 52 pairs and gave an OR of 0.29 (95% CI, 0.08–1.12).
 
 Private equity platforms were pooled in all analyses; several contributed only a few clinicians, and we report no platform-specific results. In the prespecified sensitivity analysis that omitted each of the eight platforms in turn, the OR ranged from 0.50 to 1.01, and the platform-level bootstrap interval for the pooled OR was 0.30–1.69 (Appendix 3, http://links.lww.com/xxx).
 

@@ -65,11 +65,11 @@ submission.**
 
 **Précis:** Medicaid callers were refused by about one in four private equity–backed and one in five other gynecology practices, a difference that was not statistically significant.
 
-**Word counts:** Abstract, 279 words. Main text (Introduction through Discussion), 2,618 words.
+**Word counts:** Abstract, 279 words. Main text (Introduction through Discussion), 2,682 words.
 Counted by `manuscript/submission/build_og_submission.py`, which refuses to build over the
 journal's limits.
 
-**Tables:** 3. **Figures:** 2. **Supplemental digital content:** Appendixes 1 to 7.
+**Tables:** 3. **Figures:** 2. **Supplemental digital content:** Appendixes 1 to 10.
 
 **Use of artificial intelligence:** [INVESTIGATOR TO CONFIRM] Claude (Anthropic; Claude Code,
 model Claude Fable 5.2) was used to write and test analysis code, to check data provenance, and
