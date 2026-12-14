@@ -103,6 +103,16 @@ test_that("S4: Medicaid and commercial refusals are reported on one shared denom
   expect_match(cut("## Methods", "## Results"), "This denominator is the same for Medicaid and commercial calls", fixed = TRUE)
 })
 
+test_that("S3: the 15-business-day counts (post hoc) are the data's and appear in the Results and Abstract", {
+  for (pay in c("Medicaid", "BCBS")) for (own in c("PE", "Non-PE")) {
+    x <- cell(pay, own); k <- sum(x$obtained == 1 & x$business_days_until_appointment <= 15, na.rm = TRUE)
+    here_of(k, nrow(x), "Results")
+    if (pay == "Medicaid") here(sprintf("%.1f%%", 100 * k / nrow(x)), "Abstract")
+  }
+  k <- sum(s$obtained == 1 & s$business_days_until_appointment <= 15, na.rm = TRUE)
+  expect_true(abs(k / nrow(s) - 1 / 3) < 0.03, info = "the Discussion says about one in three callers who reached a live person")
+})
+
 test_that("S5: the figures are drawn from the same counts the text reports", {
   fig <- readLines(p("make_flow_and_map_figures.R"), warn = FALSE)
   expect_true(any(grepl("mysterycall_flow_spec(", fig, fixed = TRUE)), info = "the flow must be arithmetic-checked before it is drawn")

@@ -25,6 +25,19 @@ so entries are grouped by date rather than semantic version.
 - The pull request that froze the release (#62) was merged without remote CI because billing
   stopped the workflows on the private repository. That exception stands as recorded.
 
+### Changed: framing, six references and the federal wait-time standard
+
+- Introduction and Discussion rewritten around three points: first mystery caller study of
+  private equity ownership in obstetrics and gynecology; the Medicaid barrier was refusal, not
+  delay; waits compared with the federal 15-business-day maximum for routine obstetric and
+  gynecologic appointments in Medicaid managed care.
+- POST HOC, descriptive: appointments offered within 15 business days among callers who
+  reached a live person (Medicaid 36 of 148 and 43 of 128; commercial 53 of 154 and 45 of 132).
+  The cross-document number test now recomputes these.
+- Six references added, each citation checked against PubMed or the Federal Register: two of
+  the PI's own mystery caller studies, two on private equity in physician practices, one on
+  private equity hospital acquisitions and Medicaid deliveries, and the 2024 federal rule.
+
 ### Changed: Discussion compares the two published private equity mystery caller studies
 
 - Added the dermatology study (Creadore et al., JAMA Dermatol 2021; citation checked against
