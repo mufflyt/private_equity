@@ -64,6 +64,7 @@ appendix = "\n\n".join([
     block("**Supplemental Table 3.", "### Figure Legends").split("\n", 1)[1].strip(),
     (HERE / "og_appendix_posthoc.md").read_text().strip(),      # written by hand from posthoc_counterfactual.R
     (HERE / "og_appendix_figures.md").read_text().strip(),
+    (HERE / "og_appendix_more_figures.md").read_text().strip(),
     "## References\n\n::: {#refs}\n:::",
 ])
 for a, b in [("Supplemental Table 2", "Appendix 3"), ("Supplemental Table 3", "Appendix 5"),
@@ -72,7 +73,7 @@ for a, b in [("Supplemental Table 2", "Appendix 3"), ("Supplemental Table 3", "A
     appendix = appendix.replace(a, b)
 (HERE / "og_appendix.md").write_text(appendix + "\n")
 
-pandoc = ["quarto", "pandoc", "--citeproc", "--bibliography", str(MS / "references.bib"), "--csl", str(MS / "ama.csl"),
+pandoc = ["quarto", "pandoc", "--fail-if-warnings", "--citeproc", "--bibliography", str(MS / "references.bib"), "--csl", str(MS / "ama.csl"),
           "--reference-doc", str(MS / "pandoc-reference.docx")]
 (out / "_manuscript_built.md").write_text(s)
 subprocess.run(pandoc + ["--resource-path", str(HERE)] + [str(out / "_manuscript_built.md"), "-o", str(out / "Manuscript.docx")], check=True)

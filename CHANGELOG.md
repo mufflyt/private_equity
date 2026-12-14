@@ -25,6 +25,17 @@ so entries are grouped by date rather than semantic version.
 - The pull request that froze the release (#62) was merged without remote CI because billing
   stopped the workflows on the private repository. That exception stands as recorded.
 
+### Added: four appendix figures
+
+- `make_appendix_figures.R`, from accepted artifacts, nothing fitted: a forest plot of the
+  primary and sensitivity analyses (Appendix 8); the same clinician's two calls, by outcome and
+  by wait, POST HOC and descriptive (Appendix 9); covariate balance in the 312 analysed
+  clinicians (Appendix 10).
+- The paired wait figure shows a 2-business-day longer Medicaid wait in both groups, which is
+  the call-order artifact: the Medicaid call was placed about 2 days earlier.
+- Balance in the analysed groups is weaker than Table 1 suggested: standardized differences
+  exceed 0.10 on five of six characteristics. The Results now say so.
+
 ### Added: cross-document number check; Table 1 from mysterycall; clearer figures
 
 - `tests/testthat/test-submission-numbers.R` (blocking, data): ported from the peer-review
