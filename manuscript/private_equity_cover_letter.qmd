@@ -38,7 +38,7 @@ obstetrics and gynecology, and has been associated with higher costs and mixed o
 in other settings [@borsa2023systematic; @bruch2020hospital; @kannan2023adverse]. Audit studies
 have shown that Medicaid enrollees are denied appointments more often than commercially insured
 patients [@bisgaier2011auditing; @asplin2005insurance]. We conducted a matched mystery caller study of 200 private equity-backed
-clinicians and 200 matched non-private equity clinicians in 26 states, with two hypotheses and
+physicians and 200 matched non-private equity physicians in 26 states, with two hypotheses and
 the analysis plan specified before calling began.
 
 The result is inconclusive, and we report it as such. Medicaid callers were offered appointments

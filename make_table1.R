@@ -54,9 +54,9 @@ rows <- unlist(lapply(which(first), function(i) {
          vapply(which(t1s$variable == t1s$variable[i]), function(k) sprintf("| \u00a0\u00a0\u00a0%s | %s | %s | |", t1s$level[k], t1s[[non]][k], t1s[[pe]][k]), "")) }))
 miss <- vapply(short[vapply(a[short], is.numeric, TRUE)], function(v) sum(is.na(a[[v]][a$ownership == "Private equity"])), 0L)
 miss_non <- vapply(names(miss), function(v) sum(is.na(a[[v]][a$ownership != "Private equity"])), 0L)
-note <- paste0(vapply(names(miss)[miss + miss_non > 0], function(v) sprintf("%s was missing for %d private equity\u2013backed and %d non\u2013private equity clinicians.",
+note <- paste0(vapply(names(miss)[miss + miss_non > 0], function(v) sprintf("%s was missing for %d private equity\u2013backed and %d non\u2013private equity physicians.",
                                                                           table1_labels()[[v]], miss[[v]], miss_non[[v]]), ""), collapse = " ")
-writeLines(c("**Table 1.** Baseline Characteristics of Analyzed Clinicians", "",
+writeLines(c("**Table 1.** Baseline Characteristics of Analyzed Physicians", "",
              sprintf("| Characteristic | Non\u2013private equity (n=%s) | Private equity\u2013backed (n=%s) | *P* |", n_of(non), n_of(pe)),
              "|:-------------------------------|:---------------:|:---------------:|:-----:|", rows, "",
              paste("Data are n (%) or median [interquartile range]. *P* values are from \u03c7\u00b2 and Wilcoxon rank-sum tests, do not account for matching, and are descriptive.",

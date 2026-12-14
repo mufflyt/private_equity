@@ -21,8 +21,8 @@ not_offered <- scored[scored$obtained == 0, ]
 refused <- not_offered$exclusions == 0                         # reached, scored, no appointment, no other reason coded
 stopifnot(all(not_offered$payer[refused] == "Medicaid"), all(not_offered$exclusions[!refused] == 9))
 cell <- function(p, o) sum(scored$payer == p & scored$PE_or_Not == o)
-L <- c(placed = sprintf("Telephone calls placed\n(%d clinicians in %d matched pairs; each clinician received\none call with Medicaid and one with commercial insurance)", n_distinct(d$NPI), n_distinct(d$`Matched Pair ID`)),
-       pairs  = sprintf("Calls to the %d analyzed pairs\n(%d clinicians)", n_distinct(a$`Matched Pair ID`), n_distinct(a$NPI)),
+L <- c(placed = sprintf("Telephone calls placed\n(%d physicians in %d matched pairs; each physician received\none call with Medicaid and one with commercial insurance)", n_distinct(d$NPI), n_distinct(d$`Matched Pair ID`)),
+       pairs  = sprintf("Calls to the %d analyzed pairs\n(%d physicians)", n_distinct(a$`Matched Pair ID`), n_distinct(a$NPI)),
        scored = sprintf("Caller reached a live person at the intended office\n(analysis of whether an appointment was offered)\nMedicaid calls: %d private equity, %d non\u2013private equity\nCommercial insurance calls: %d private equity, %d non\u2013private equity",
                         cell("Medicaid", "PE"), cell("Medicaid", "Non-PE"), cell("BCBS", "PE"), cell("BCBS", "Non-PE")),
        offered = "Caller was offered an appointment\n(analysis of wait time)")
@@ -30,7 +30,7 @@ got <- function(p, o) sum(scored$obtained[scored$payer == p & scored$PE_or_Not =
 spec <- mysterycall_flow_spec(
   spine = setNames(c(nrow(d), nrow(a), nrow(scored), sum(scored$obtained)), L),
   exclusions = setNames(list(
-    setNames(nrow(d) - nrow(a), sprintf("Calls to %d pairs left out because the pair contained an ineligible clinician\n(%d ineligible clinicians: %d private equity, %d non\u2013private equity)",
+    setNames(nrow(d) - nrow(a), sprintf("Calls to %d pairs left out because the pair contained an ineligible member\n(%d did not meet the eligibility rules: %d private equity, %d non\u2013private equity)",
              n_distinct(d$`Matched Pair ID`[!d$analysed]), n_distinct(d$NPI[!(d$Eligible %in% TRUE)]),
              n_distinct(d$NPI[!(d$Eligible %in% TRUE) & d$PE_or_Not == "PE"]), n_distinct(d$NPI[!(d$Eligible %in% TRUE) & d$PE_or_Not != "PE"]))),
     setNames(as.numeric(why_lost), names(why_lost)),

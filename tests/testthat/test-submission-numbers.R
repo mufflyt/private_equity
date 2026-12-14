@@ -58,7 +58,7 @@ test_that("S2: the call counts partition and the flow closes", {
   expect_equal(unname(c(lost["3"], lost["1"], lost["5"], lost["8"], lost["2"], lost["99"])), c(129L, 5L, 2L, 1L, 1L, 9L))
   expect_equal(nrow(s), 562L); expect_equal(sum(s$obtained), 495L)
   expect_equal(nrow(s) - sum(s$obtained), sum(s$obtained == 0 & s$exclusions == 0) + sum(s$obtained == 0 & s$exclusions == 9))
-  for (n in c("562 calls", "288 clinicians", "284 clinicians")) here(n, "Results")
+  for (n in c("562 calls", "288 physicians", "284 physicians")) here(n, "Results")
   expect_equal(n_distinct(s$NPI), 288L); expect_equal(n_distinct(s$NPI[s$obtained == 1]), 284L)
 })
 

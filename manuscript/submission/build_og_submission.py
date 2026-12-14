@@ -67,7 +67,7 @@ appendix = "\n\n".join([
 ])
 for a, b in [(" (Supplemental Table 2)", ""), ("Supplemental Table 3", "Appendix 4"),
              ("Supplementary Appendix S1", "the public study repository"), ("Supplementary Appendix S2", "the public study repository"),
-             ("analysed", "analyzed"), ("organisation", "organization"), ("practising", "practicing"), ("p-value", "*P*")]:
+             ("analysed", "analyzed"), ("clinicians", "physicians"), ("clinician", "physician"), ("organisation", "organization"), ("practising", "practicing"), ("p-value", "*P*")]:
     appendix = appendix.replace(a, b)
 (HERE / "og_appendix.md").write_text(appendix + "\n")
 

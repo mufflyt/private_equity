@@ -48,7 +48,7 @@ wc_body     <- wc_between("^# Introduction", "^# References")
 |:--|:--|:--|:--|
 | Tyler Muffly | MD | Department of Obstetrics and Gynecology, Denver Health and Hospital Authority, Denver, CO | Corresponding author |
 | Lizeth [SURNAME NEEDED] | [CREDENTIALS NEEDED] | Department of Obstetrics and Gynecology, University of Colorado School of Medicine, Aurora, CO | Author |
-| Taylor Gatson | MD | Department of Obstetrics and Gynecology, University of Colorado School of Medicine, Aurora, CO | Author |
+| Taylor Gilbert | MD | Department of Obstetrics and Gynecology, University of Colorado School of Medicine, Aurora, CO | Author |
 
 **Corresponding author:** Tyler Muffly, MD · Denver Health and Hospital Authority · 777 Bannock
 Street, Denver, CO 80204 · tyler.muffly@dhha.org
@@ -65,7 +65,7 @@ submission.**
 
 **Précis:** Medicaid callers were refused by about one in four private equity–backed and one in five other gynecology practices, a difference that was not statistically significant.
 
-**Word counts:** Abstract, 296 words. Main text (Introduction through Discussion), 2,997 words.
+**Word counts:** Abstract, 297 words. Main text (Introduction through Discussion), 2,841 words.
 Counted by `manuscript/submission/build_og_submission.py`, which refuses to build over the
 journal's limits.
 

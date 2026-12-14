@@ -24,7 +24,7 @@ e <- readRDS("primary_analysis_effects.rds")
 LAB <- c(sensitivity_1 = "Excluding pairs that share a telephone line", sensitivity_2 = "Clustering on telephone line",
          sensitivity_3 = "Address-level vulnerability index only", sensitivity_4 = "Without the vulnerability index",
          sensitivity_5 = "Complete case", sensitivity_6 = "All 200 called pairs", sensitivity_7 = "Eligibility by taxonomy alone",
-         sensitivity_8 = "Excluding comparison clinicians in\norganizations of more than 10", sensitivity_9 = "Adjusted for practice size and rurality")
+         sensitivity_8 = "Excluding comparison physicians in\norganizations of more than 10", sensitivity_9 = "Adjusted for practice size and rurality")
 s <- as.data.frame(r$sensitivities); stopifnot(setequal(unique(s$sensitivity_id), names(LAB)))
 ci <- do.call(rbind, strsplit(s$CI, "-")); s$lo <- as.numeric(ci[, 1]); s$hi <- as.numeric(ci[, 2])
 PAN <- c(ob = "Appointment offered to Medicaid callers:\nodds ratio, private equity vs. non–private equity",
@@ -54,12 +54,12 @@ PAT <- c("Both callers offered an appointment", "Commercial caller only", "Medic
 both$pattern <- factor(with(both, ifelse(obtained_medicaid == 1 & obtained_commercial == 1, PAT[1], ifelse(obtained_commercial == 1, PAT[2],
                        ifelse(obtained_medicaid == 1, PAT[3], PAT[4])))), levels = rev(PAT))
 pt <- both %>% count(PE_or_Not, pattern) %>% group_by(PE_or_Not) %>% mutate(N = sum(n), p = n / N) %>% ungroup() %>%
-  mutate(group = factor(sprintf("%s\n(%d clinicians reached on both calls)", OWN[PE_or_Not], N), levels = sprintf("%s\n(%d clinicians reached on both calls)", OWN, tapply(N, PE_or_Not, max)[names(OWN)])))
+  mutate(group = factor(sprintf("%s\n(%d physicians reached on both calls)", OWN[PE_or_Not], N), levels = sprintf("%s\n(%d physicians reached on both calls)", OWN, tapply(N, PE_or_Not, max)[names(OWN)])))
 g <- ggplot(pt, aes(p, group, fill = pattern)) + geom_col(width = 0.6, colour = "white") +
   geom_text(aes(label = ifelse(n >= 4, sprintf("%d (%.0f%%)", n, 100 * p), "")), position = position_stack(vjust = 0.5), size = 3, colour = "white") +
   scale_x_continuous(labels = function(x) paste0(round(100 * x), "%"), expand = c(0, 0.01)) +
   scale_fill_manual(values = setNames(c(GREEN, RED, "#D4A017", GREY), PAT), breaks = PAT, guide = guide_legend(nrow = 2)) +
-  labs(title = "The same clinician's office, called once with each insurance", x = "Share of clinicians", y = NULL, fill = NULL) +
+  labs(title = "The same physician's office, called once with each insurance", x = "Share of physicians", y = NULL, fill = NULL) +
   base + theme(legend.position = "bottom", panel.grid.major.y = element_blank())
 ggsave("figures/fig_paired_obtainment.png", g, width = 8, height = 3.8, dpi = 300, bg = "white")
 
@@ -67,8 +67,8 @@ pw <- both %>% filter(obtained_medicaid == 1, obtained_commercial == 1) %>% muta
 lim <- c(0, quantile(c(pw$wait_medicaid, pw$wait_commercial), 0.98))
 g <- ggplot(pw, aes(wait_commercial, wait_medicaid)) + geom_abline(linetype = 2, colour = "grey50") + geom_point(alpha = 0.55, colour = GREEN, size = 1.6) +
   facet_wrap(~own) + coord_equal(xlim = lim, ylim = lim) +
-  labs(title = "Wait offered to the Medicaid caller and to the commercial caller by the same clinician's office",
-       subtitle = "Each point is one clinician offered an appointment on both calls. Points above the dashed line: the Medicaid caller waited longer.",
+  labs(title = "Wait offered to the Medicaid caller and to the commercial caller by the same physician's office",
+       subtitle = "Each point is one physician offered an appointment on both calls. Points above the dashed line: the Medicaid caller waited longer.",
        x = "Wait offered to the commercial caller (business days)", y = "Wait offered to the Medicaid caller\n(business days)") + base + theme(plot.subtitle = element_text(size = 8))
 ggsave("figures/fig_paired_waits.png", g, width = 8.5, height = 4.6, dpi = 300, bg = "white")
 
@@ -85,8 +85,8 @@ g <- ggplot(bal, aes(smd, covariate)) + geom_vline(xintercept = 0, colour = "gre
   geom_segment(aes(x = 0, xend = smd, yend = covariate, colour = outside), linewidth = 0.9) + geom_point(aes(colour = outside), size = 3) +
   geom_text(aes(label = sprintf("%.2f", smd), hjust = ifelse(smd < 0, 1.4, -0.4)), size = 3) +
   scale_colour_manual(values = c(`FALSE` = GREEN, `TRUE` = "#B5651D"), guide = "none") + scale_x_continuous(limits = c(-0.45, 0.45)) +
-  labs(title = "Balance of clinician characteristics between the analyzed groups",
-       subtitle = "156 private equity and 156 non–private equity clinicians. Dashed lines mark a standardized difference of 0.10.",
+  labs(title = "Balance of physician characteristics between the analyzed groups",
+       subtitle = "156 private equity and 156 non–private equity physicians. Dashed lines mark a standardized difference of 0.10.",
        x = "Standardized mean difference (private equity minus non–private equity)", y = NULL) + base + theme(panel.grid.major.y = element_blank(), plot.subtitle = element_text(size = 8))
 ggsave("figures/fig_balance_analyzed.png", g, width = 8.5, height = 3.8, dpi = 300, bg = "white")
 

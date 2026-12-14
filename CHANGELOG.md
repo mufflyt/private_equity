@@ -25,6 +25,22 @@ so entries are grouped by date rather than semantic version.
 - The pull request that froze the release (#62) was merged without remote CI because billing
   stopped the workflows on the private repository. That exception stands as recorded.
 
+### Changed: PI edits of 2026-12-13
+
+- One caller placed every call; the Methods say so, the "no caller recorded" deviation and
+  limitation are gone, and a single-caller limitation is added. Third author: Taylor Gilbert, MD.
+- "Physicians" replaces "clinicians" for the study population in the submission, its appendix,
+  Table 1 and the figures. The eligibility sentence states that one certified nurse-midwife and
+  four people with no recorded credential were among the 45 excluded.
+- Stronger Abstract conclusion; plain-language opening of the Discussion; the power paragraph
+  now states that the study was not powered for the difference observed (planned gap 31.5
+  points vs 7.5 observed; interaction power 71% planned, 68% as analysed).
+- The post hoc Results subsection is removed from the manuscript and saved in
+  `manuscript/submission/og_removed_posthoc.md`; the analyses remain in the online appendix.
+  The 15-business-day comparison is reported with the wait-time results as a descriptive measure.
+- The sentence on when sensitivity analyses were specified is removed. The NEJM commentary
+  cited beside the JAMA research letter by the same authors is dropped.
+
 ### Removed: claims of priority (PI direction, 2026-12-13)
 
 - The manuscript, the full-length manuscript, the computed manuscript and the cover letter no
