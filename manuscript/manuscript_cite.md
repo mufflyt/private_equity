@@ -119,7 +119,7 @@ Among the 495 calls that obtained an appointment, the median wait was 25 busines
 
 ### Mixed-Effects Regression (Table 4)
 
-Neither co-primary contrast was statistically significant before or after the Holm adjustment (Table 4). The nine model-based sensitivity analyses gave obtainment estimates in the same direction as the primary analysis (OR 0.29 to 0.67) and none was statistically significant. Repeating the analysis on all 200 fielded pairs gave an OR of 0.63 (95% CI 0.37 to 1.07; *P* = 0.09) and an interaction IRR of 1.00 (95% CI 0.74 to 1.34). Excluding pairs whose control belonged to a large organisation left 52 pairs and gave an OR of 0.29 (95% CI 0.08 to 1.12; *P* = 0.07) and an interaction IRR of 1.77 (95% CI 0.93 to 3.36; *P* = 0.08). PE platforms were pooled in all analyses; several contributed only a few clinicians, and no platform-specific result is reported. In the prespecified leave-one-platform-out analysis (Supplemental Table 2), the obtainment OR ranged from 0.50 to 1.01 and the interaction IRR from 1.00 to 1.33. The platform-level bootstrap interval for the pooled OR was 0.30 to 1.69.
+Neither co-primary contrast was statistically significant before or after the Holm adjustment (Table 4). The nine model-based sensitivity analyses gave obtainment estimates in the same direction as the primary analysis (OR 0.29 to 0.67) and none was statistically significant. Repeating the analysis on all 200 fielded pairs gave an OR of 0.63 (95% CI 0.37 to 1.07; *P* = 0.09) and an interaction IRR of 1.00 (95% CI 0.74 to 1.34). Excluding pairs whose control belonged to a large organisation left 52 pairs and gave an OR of 0.29 (95% CI 0.08 to 1.12; *P* = 0.07) and an interaction IRR of 1.77 (95% CI 0.93 to 3.36; *P* = 0.08). PE platforms were pooled in all analyses; several contributed only a few clinicians, and no platform-specific result is reported. In the prespecified leave-one-platform-out analysis, the obtainment OR ranged from 0.50 to 1.01 and the interaction IRR from 1.00 to 1.33. The platform-level bootstrap interval for the pooled OR was 0.30 to 1.69.
 
 In supplementary analyses that were not prespecified, restricting to clinicians whose two calls were at least 48 hours apart gave an OR of 0.64 (95% CI 0.36 to 1.15) and an interaction IRR of 1.08 (95% CI 0.79 to 1.47); restricting to clinicians whose assigned order was the order used gave an OR of 0.76 (95% CI 0.36 to 1.62) and an IRR of 1.23 (95% CI 0.79 to 1.90). An effect of call order could not be estimated separately from insurance type. In a post hoc analysis that counted calls reaching an incorrect telephone number as failures to obtain an appointment, in place of excluding them, the OR was 1.23 (95% CI 0.75 to 2.03; *P* = 0.42).
 
@@ -196,22 +196,6 @@ This study has limitations. First, the audit used a single clinical vignette (AU
 | Matched-pair level | 0.087 | 0.123 |
 
 *Note:* Random-intercept variances on the log scale from the primary wait-time model, with the intraclass correlation reported by the analysis. These components are reported as exploratory.
-
-**Supplemental Table 2. Leave-One-Platform-Out Sensitivity Analysis (Prespecified)**
-
-| Platform omitted | Calls left | Pairs left | Obtainment OR (95% CI) | Interaction IRR (95% CI) |
-|:------------------|:--------:|:--------:|:--------------------:|:--------------------:|
-| None (primary analysis) | 276 | 154 | 0.65 (0.37 to 1.16) | 1.07 (0.78 to 1.46) |
-| Platform A | 189 | 107 | 1.01 (0.50 to 2.03) | 1.33 (0.91 to 1.95) |
-| Platform B | 194 | 108 | 0.50 (0.26 to 0.97) | 1.01 (0.69 to 1.46) |
-| Platform C | 246 | 137 | 0.59 (0.32 to 1.10) | 1.06 (0.76 to 1.47) |
-| Platform D | 250 | 138 | 0.61 (0.33 to 1.12) | 1.12 (0.81 to 1.53) |
-| Platform E | 256 | 143 | 0.81 (0.44 to 1.47) | 1.00 (0.73 to 1.38) |
-| Platform F | 257 | 143 | 0.58 (0.31 to 1.08) | 1.04 (0.76 to 1.43) |
-| Platform G | 266 | 149 | 0.59 (0.32 to 1.07) | 1.04 (0.76 to 1.42) |
-| Platform H | 274 | 153 | 0.68 (0.38 to 1.21) | 1.07 (0.78 to 1.46) |
-
-*Note:* Each row refits the two frozen primary models without the pairs of one PE platform. Calls and pairs left are those in the obtainment model. Platforms are lettered in order of size; several contributed few clinicians, and no platform-specific result is interpreted. Intervals are Wald intervals from each refit and are not adjusted for multiplicity. The platform-level cluster bootstrap interval for the full analysis was 0.30 to 1.69 for the OR and 0.84 to 1.49 for the IRR (173 and 189 of 200 resamples converged).
 
 **Supplemental Table 3. Baseline Clinician Characteristics (All 400 Fielded Clinicians)**
 
