@@ -25,6 +25,11 @@ so entries are grouped by date rather than semantic version.
 - The pull request that froze the release (#62) was merged without remote CI because billing
   stopped the workflows on the private repository. That exception stands as recorded.
 
+### Removed: statement that the caller was unavailable for data queries (PI direction)
+
+- Removed from the manuscript Methods, the appendix source and the cover letter. The
+  adjudication rules themselves are still reported.
+
 ### Changed: PI edits of 2026-12-13
 
 - One caller placed every call; the Methods say so, the "no caller recorded" deviation and

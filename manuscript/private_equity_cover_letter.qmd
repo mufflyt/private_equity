@@ -44,8 +44,7 @@ the analysis plan specified before calling began.
 The result is inconclusive, and we report it as such. Medicaid callers were offered appointments
 at 73.0% of private equity-backed and 80.5% of non-private equity practices (odds ratio 0.65,
 95% CI 0.37 to 1.16), and wait times did not differ. We also report plainly what went wrong in the field: the randomized order of
-insurance presentations was not followed, eligibility rules were applied after calling, and the
-caller was unavailable to resolve data queries. We believe a transparent account of an
+insurance presentations was not followed, and eligibility rules were applied after calling. We believe a transparent account of an
 inconclusive audit, with its analysis plan, code and deviations public, is useful to readers
 and to investigators planning similar studies. A STROBE checklist accompanies this letter.
 
