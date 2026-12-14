@@ -71,7 +71,7 @@ for a, b in [(" (Supplemental Table 2)", ""), ("Supplemental Table 3", "Appendix
     appendix = appendix.replace(a, b)
 (HERE / "og_appendix.md").write_text(appendix + "\n")
 
-pandoc = ["quarto", "pandoc", "--fail-if-warnings", "--citeproc", "--bibliography", str(MS / "references.bib"), "--csl", str(MS / "ama.csl"),
+pandoc = ["quarto", "pandoc", "--fail-if-warnings", "--citeproc", "--bibliography", str(MS / "references.bib"), "--csl", str(HERE / "american-medical-association.csl"),
           "--reference-doc", str(MS / "pandoc-reference.docx")]
 (out / "_manuscript_built.md").write_text(s)
 subprocess.run(pandoc + ["--resource-path", str(HERE)] + [str(out / "_manuscript_built.md"), "-o", str(out / "Manuscript.docx")], check=True)
