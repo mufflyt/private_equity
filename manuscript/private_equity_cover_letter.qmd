@@ -37,9 +37,7 @@ Private equity ownership of outpatient physician practices has expanded rapidly,
 obstetrics and gynecology, and has been associated with higher costs and mixed or worse quality
 in other settings [@borsa2023systematic; @bruch2020hospital; @kannan2023adverse]. Audit studies
 have shown that Medicaid enrollees are denied appointments more often than commercially insured
-patients [@bisgaier2011auditing; @asplin2005insurance]. To our knowledge, no prior study has
-examined whether ownership of obstetrics and gynecology practices is associated with access by
-insurance type. We conducted a matched mystery caller study of 200 private equity-backed
+patients [@bisgaier2011auditing; @asplin2005insurance]. We conducted a matched mystery caller study of 200 private equity-backed
 clinicians and 200 matched non-private equity clinicians in 26 states, with two hypotheses and
 the analysis plan specified before calling began.
 

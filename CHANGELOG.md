@@ -25,6 +25,11 @@ so entries are grouped by date rather than semantic version.
 - The pull request that froze the release (#62) was merged without remote CI because billing
   stopped the workflows on the private repository. That exception stands as recorded.
 
+### Removed: claims of priority (PI direction, 2026-12-13)
+
+- The manuscript, the full-length manuscript, the computed manuscript and the cover letter no
+  longer say this is the first such study or that no prior study exists.
+
 ### Changed: framing, six references and the federal wait-time standard
 
 - Introduction and Discussion rewritten around three points: first mystery caller study of
