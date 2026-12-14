@@ -56,18 +56,16 @@ appendix = "\n\n".join([
     "### Statistical Analysis", section("Statistical Analysis"),
     "### Sample Size and Power", section("Sample Size and Power"),
     "## Appendix 2. Call Disposition, Adjudication, and Protocol Deviations", section("Protocol Adherence"),
-    "## Appendix 3. Leave-One-Platform-Out Sensitivity Analysis",
-    block("| Platform omitted |", "**Supplemental Table 3."),
-    "## Appendix 4. Supplementary and Post Hoc Analyses",
+    "## Appendix 3. Supplementary and Post Hoc Analyses",
     para("End-to-end access, which counts"), para("In supplementary analyses that were not prespecified"),
-    "## Appendix 5. Baseline Characteristics of All 400 Called Clinicians",
+    "## Appendix 4. Baseline Characteristics of All 400 Called Clinicians",
     block("**Supplemental Table 3.", "### Figure Legends").split("\n", 1)[1].strip(),
     (HERE / "og_appendix_posthoc.md").read_text().strip(),      # written by hand from posthoc_counterfactual.R
     (HERE / "og_appendix_figures.md").read_text().strip(),
     (HERE / "og_appendix_more_figures.md").read_text().strip(),
     "## References\n\n::: {#refs}\n:::",
 ])
-for a, b in [("Supplemental Table 2", "Appendix 3"), ("Supplemental Table 3", "Appendix 5"),
+for a, b in [(" (Supplemental Table 2)", ""), ("Supplemental Table 3", "Appendix 4"),
              ("Supplementary Appendix S1", "the public study repository"), ("Supplementary Appendix S2", "the public study repository"),
              ("analysed", "analyzed"), ("organisation", "organization"), ("practising", "practicing"), ("p-value", "*P*")]:
     appendix = appendix.replace(a, b)

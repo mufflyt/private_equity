@@ -25,6 +25,13 @@ so entries are grouped by date rather than semantic version.
 - The pull request that froze the release (#62) was merged without remote CI because billing
   stopped the workflows on the private repository. That exception stands as recorded.
 
+### Removed: the platform-by-platform table (PI direction, 2026-12-13)
+
+- The leave-one-platform-out table (platforms A to H) is removed from the online appendix and
+  from the full-length manuscript. Platforms are pooled everywhere. The prespecified analysis
+  is still reported in one sentence as a range (OR 0.50 to 1.01), with the pooled bootstrap
+  interval. Appendixes renumbered 1 to 9.
+
 ### Added: four appendix figures
 
 - `make_appendix_figures.R`, from accepted artifacts, nothing fitted: a forest plot of the

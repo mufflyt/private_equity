@@ -52,29 +52,13 @@ All 800 planned calls were made, to 400 clinicians. On 653, the caller reached a
 
 Protocol deviations were common and all affected calls were retained. Among all 800 calls, the insurance order was the reverse of the assignment for 183 clinicians (366 calls: 170 PE, 196 non-PE); because the Medicaid call was always first, these are the clinicians assigned to receive the commercial call first. The two calls were made on the same day for 7 clinicians and less than 48 hours apart for 10. No call time was recorded for 525 calls (240 PE, 285 non-PE), and the caller was not recorded for the same 525. Of the 275 calls with a recorded time, 56 (36 PE, 20 non-PE) were outside the planned calling hours.
 
-## Appendix 3. Leave-One-Platform-Out Sensitivity Analysis
-
-| Platform omitted | Calls left | Pairs left | Obtainment OR (95% CI) | Interaction IRR (95% CI) |
-|:------------------|:--------:|:--------:|:--------------------:|:--------------------:|
-| None (primary analysis) | 276 | 154 | 0.65 (0.37 to 1.16) | 1.07 (0.78 to 1.46) |
-| Platform A | 189 | 107 | 1.01 (0.50 to 2.03) | 1.33 (0.91 to 1.95) |
-| Platform B | 194 | 108 | 0.50 (0.26 to 0.97) | 1.01 (0.69 to 1.46) |
-| Platform C | 246 | 137 | 0.59 (0.32 to 1.10) | 1.06 (0.76 to 1.47) |
-| Platform D | 250 | 138 | 0.61 (0.33 to 1.12) | 1.12 (0.81 to 1.53) |
-| Platform E | 256 | 143 | 0.81 (0.44 to 1.47) | 1.00 (0.73 to 1.38) |
-| Platform F | 257 | 143 | 0.58 (0.31 to 1.08) | 1.04 (0.76 to 1.43) |
-| Platform G | 266 | 149 | 0.59 (0.32 to 1.07) | 1.04 (0.76 to 1.42) |
-| Platform H | 274 | 153 | 0.68 (0.38 to 1.21) | 1.07 (0.78 to 1.46) |
-
-*Note:* Each row refits the two frozen primary models without the pairs of one PE platform. Calls and pairs left are those in the obtainment model. Platforms are lettered in order of size; several contributed few clinicians, and no platform-specific result is interpreted. Intervals are Wald intervals from each refit and are not adjusted for multiplicity. The platform-level cluster bootstrap interval for the full analysis was 0.30 to 1.69 for the OR and 0.84 to 1.49 for the IRR (173 and 189 of 200 resamples converged).
-
-## Appendix 4. Supplementary and Post Hoc Analyses
+## Appendix 3. Supplementary and Post Hoc Analyses
 
 End-to-end access, which counts a call that reached a wrong number or specialty as a failure to obtain an appointment, was examined post hoc. In the analyzed pairs, wrong numbers occurred on 24 of 156 Medicaid calls to non-PE clinicians and 2 of 156 to PE clinicians, and end-to-end obtainment was 103 of 152 (67.8%) and 108 of 150 (72.0%), respectively (OR 1.23, 95% CI 0.75 to 2.03). This imbalance arose from the eligibility rules and not from the directories: among all 200 fielded pairs wrong numbers were balanced (30 non-PE, 35 PE), and 33 of the 35 PE wrong numbers were calls to clinicians whom the eligibility rules later removed. Among all 200 fielded pairs, end-to-end obtainment was 130 of 193 (67.4%) for non-PE and 114 of 194 (58.8%) for PE clinicians, and conditional obtainment was 130 of 163 (79.8%) and 114 of 159 (71.7%).
 
 In supplementary analyses that were not prespecified, restricting to clinicians whose two calls were at least 48 hours apart gave an OR of 0.64 (95% CI 0.36 to 1.15) and an interaction IRR of 1.08 (95% CI 0.79 to 1.47); restricting to clinicians whose assigned order was the order used gave an OR of 0.76 (95% CI 0.36 to 1.62) and an IRR of 1.23 (95% CI 0.79 to 1.90). An effect of call order could not be estimated separately from insurance type. In a post hoc analysis that counted calls reaching an incorrect telephone number as failures to obtain an appointment, in place of excluding them, the OR was 1.23 (95% CI 0.75 to 2.03; *P* = 0.42).
 
-## Appendix 5. Baseline Characteristics of All 400 Called Clinicians
+## Appendix 4. Baseline Characteristics of All 400 Called Clinicians
 
 | Variable | Non-PE Practice (N = 200) | PE-Backed Corporate Practice (N = 200) | *P* |
 |:--|:--:|:--:|:--:|
@@ -90,7 +74,7 @@ In supplementary analyses that were not prespecified, restricting to clinicians 
 
 *Note:* Values are from the certified Table 1 of all 400 fielded clinicians (`make_table1.R`, checked cell by cell by `validate_table1.R`); the full certified tables for both cohorts are supplementary. *P* values are chi-square and Wilcoxon rank-sum tests that do not account for matching, and are descriptive. One certified nurse midwife is counted as DO and four clinicians with no recorded credential as MD; all five are ineligible and are not in the analyzed pairs.
 
-## Appendix 6. Post Hoc Model-Standardized (Counterfactual) Estimates
+## Appendix 5. Post Hoc Model-Standardized (Counterfactual) Estimates
 
 This analysis was not in the statistical analysis plan. It was requested after the primary results were known and is reported as post hoc. It refits nothing: it uses the fitted primary obtainment model (Medicaid calls; ownership, the Social Vulnerability Index, and a random intercept for matched pair) and sets ownership to PE-backed, and then to non-PE, for the same calls. Each call keeps its own vulnerability index and its pair's estimated intercept. Intervals are the 2.5th and 97.5th percentiles of 10,000 draws of the fixed effects from their estimated sampling distribution, with pair intercepts held at their estimates; observed counts are treated as fixed.
 
@@ -105,29 +89,29 @@ This analysis was not in the statistical analysis plan. It was requested after t
 
 The standardized difference agrees with the absolute difference reported from the same model in the primary analysis (−7.5 percentage points; 95% CI, −17.5 to 2.4). These estimates describe what the fitted model implies. They are counterfactual only under the assumptions that the model is correctly specified and that there is no unmeasured confounding of ownership and appointment access; the study design supports neither assumption, and the confidence intervals include no difference.
 
-![**Appendix 6 Figure.** Observed Medicaid obtainment for the 148 calls to private equity (PE)–backed clinicians, and model-standardized obtainment had the same calls gone to non-PE clinicians. Error bars are a Wilson 95% CI (observed) and a 95% simulation interval (standardized). Post hoc.](../../figures/fig_posthoc_counterfactual.png){width=3.5in}
+![**Appendix 5 Figure.** Observed Medicaid obtainment for the 148 calls to private equity (PE)–backed clinicians, and model-standardized obtainment had the same calls gone to non-PE clinicians. Error bars are a Wilson 95% CI (observed) and a 95% simulation interval (standardized). Post hoc.](../../figures/fig_posthoc_counterfactual.png){width=3.5in}
 
-## Appendix 7. Observed Obtainment and Wait Times by Ownership and Insurance
+## Appendix 6. Observed Obtainment and Wait Times by Ownership and Insurance
 
-![**Appendix 7 Figure A.** Calls offered an appointment, by ownership and insurance presented, in the 156 analyzed pairs. Bars show observed proportions with Wilson 95% CIs; counts are calls offered an appointment over calls that reached the intended office. PE, private equity.](../../figures/fig_outcome_obtainment.png){width=5in}
+![**Appendix 6 Figure A.** Calls offered an appointment, by ownership and insurance presented, in the 156 analyzed pairs. Bars show observed proportions with Wilson 95% CIs; counts are calls offered an appointment over calls that reached the intended office. PE, private equity.](../../figures/fig_outcome_obtainment.png){width=5in}
 
-![**Appendix 7 Figure B.** Business days from the call to the offered appointment, by ownership and insurance presented, among the 495 calls that obtained an appointment. Boxes show the median and interquartile range. PE, private equity.](../../figures/fig_outcome_wait_times.png){width=5in}
+![**Appendix 6 Figure B.** Business days from the call to the offered appointment, by ownership and insurance presented, among the 495 calls that obtained an appointment. Boxes show the median and interquartile range. PE, private equity.](../../figures/fig_outcome_wait_times.png){width=5in}
 
-## Appendix 8. Primary and Sensitivity Analyses as a Forest Plot
+## Appendix 7. Primary and Sensitivity Analyses as a Forest Plot
 
-![**Appendix 8 Figure.** The primary analysis and each sensitivity analysis from Table 3. Left: odds ratio for an appointment being offered to Medicaid callers, private equity versus non–private equity practices. Right: the ownership-by-insurance interaction for wait time. Bars are 95% confidence intervals on a log scale; the dashed line marks no difference. Private equity platforms are pooled.](../../figures/fig_forest_sensitivity.png){width=6.5in}
+![**Appendix 7 Figure.** The primary analysis and each sensitivity analysis from Table 3. Left: odds ratio for an appointment being offered to Medicaid callers, private equity versus non–private equity practices. Right: the ownership-by-insurance interaction for wait time. Bars are 95% confidence intervals on a log scale; the dashed line marks no difference. Private equity platforms are pooled.](../../figures/fig_forest_sensitivity.png){width=6.5in}
 
-## Appendix 9. The Same Clinician's Office Called With Each Insurance (Post Hoc)
+## Appendix 8. The Same Clinician's Office Called With Each Insurance (Post Hoc)
 
 These comparisons were not in the statistical analysis plan and are descriptive. They use only clinicians for whom a live person at the intended office was reached on both the Medicaid call and the commercial call (146 private equity and 128 non–private equity clinicians).
 
-![**Appendix 9 Figure A.** Outcome of the two calls to the same clinician's office. No office offered an appointment to the Medicaid caller only.](../../figures/fig_paired_obtainment.png){width=6in}
+![**Appendix 8 Figure A.** Outcome of the two calls to the same clinician's office. No office offered an appointment to the Medicaid caller only.](../../figures/fig_paired_obtainment.png){width=6in}
 
-![**Appendix 9 Figure B.** Wait offered to the Medicaid caller and to the commercial caller by the same clinician's office, among clinicians who offered an appointment on both calls (108 private equity, 103 non–private equity). The median difference was 2 business days longer for the Medicaid caller in both groups. The Medicaid call was placed about 2 days before the commercial call, so an office that offered both callers the same appointment date produces a Medicaid wait that is 2 days longer; the difference therefore reflects call order and not insurance.](../../figures/fig_paired_waits.png){width=6.5in}
+![**Appendix 8 Figure B.** Wait offered to the Medicaid caller and to the commercial caller by the same clinician's office, among clinicians who offered an appointment on both calls (108 private equity, 103 non–private equity). The median difference was 2 business days longer for the Medicaid caller in both groups. The Medicaid call was placed about 2 days before the commercial call, so an office that offered both callers the same appointment date produces a Medicaid wait that is 2 days longer; the difference therefore reflects call order and not insurance.](../../figures/fig_paired_waits.png){width=6.5in}
 
-## Appendix 10. Balance of Clinician Characteristics in the Analyzed Groups
+## Appendix 9. Balance of Clinician Characteristics in the Analyzed Groups
 
-![**Appendix 10 Figure.** Standardized mean differences between the 156 private equity and 156 non–private equity clinicians analyzed. Five of the six characteristics differ by more than 0.10; the largest difference is in years with Open Payments records. Matching was performed on all 200 called pairs, and the eligibility rules removed 44 of them.](../../figures/fig_balance_analyzed.png){width=6.5in}
+![**Appendix 9 Figure.** Standardized mean differences between the 156 private equity and 156 non–private equity clinicians analyzed. Five of the six characteristics differ by more than 0.10; the largest difference is in years with Open Payments records. Matching was performed on all 200 called pairs, and the eligibility rules removed 44 of them.](../../figures/fig_balance_analyzed.png){width=6.5in}
 
 ## References
 
