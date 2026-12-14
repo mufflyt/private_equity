@@ -5,7 +5,7 @@
 [![Changelog](https://img.shields.io/badge/changelog-NEWS.md-lightgrey.svg)](NEWS.md)
 [![Sources audit](https://img.shields.io/badge/audit-CANONICAL__SOURCES-orange.svg)](docs/CANONICAL_SOURCES_AUDIT.md)
 
-*Building and defending the sampling frame for a national mystery-caller study of **400 OB/GYN clinicians in 200 within-state matched pairs across 26 states**, asking whether private-equity ownership changes how long a new patient waits for an appointment — and whether that penalty falls harder on Medicaid.*
+*A national mystery-caller study of **400 OB/GYN physicians in 200 within-state matched pairs across 26 states**, asking whether private-equity ownership changes whether, and how soon, a new patient is offered a gynecology appointment — and whether that falls harder on Medicaid. The analysis is complete and the manuscript is prepared for* Obstetrics & Gynecology.
 
 **[→ Frozen statistical analysis plan](SAP.lock)**
 &nbsp;·&nbsp; [Analysis gates](R/analysis_gates.R)
@@ -33,17 +33,20 @@ flowchart LR
 | **Planned calls** | **800** (each clinician called once as Medicaid, once as Blue Cross/Blue Shield) |
 | Eligible (analytic population) | 355 eligible clinicians; **156 pairs** with both members eligible (`SAP.lock` `analytic_population_n_pairs`) |
 | sensitivity_8 sample | 36 of the 156 analysed pairs remain after excluding large-organisation controls |
-| Expected analytic n | ~622 completed calls; the identifying interaction cell falls to ~82 |
-| **In REDCap** (2026-12-03) | **all 800 encounters**, 804 records (4 slots pre-dating the migration are held twice) |
+| Expected analytic n (planned) | ~622 completed calls; the identifying interaction cell falls to ~82 |
+| **Analysed** (2026-12-13) | **562 calls reached a live person in the 156 pairs; 495 with an appointment**; the PE-Medicaid wait cell holds 108 |
+| **In REDCap** (2026-12-03) | **all 800 encounters**, 804 records; the 4 duplicated slots were resolved by signed adjudication on 2026-12-13 |
 
-> **Collection is complete in REDCap; no analysis has been run.** As of 2026-12-03, project
-> 40415 holds **804 records covering all 800 planned encounters** — 279 entered by hand, 525
-> migrated from the call sheet (see
-> [the migration appendix](docs/APPENDIX_REDCAP_MIGRATION.md)). Data quality is checked
-> continuously by `qc_redcap.py`
-> ([appendix](docs/APPENDIX_REDCAP_QC.md)). Every figure and number in this README still
-> describes the *design and the sampling frame*. The model in `SAP.lock` has never been fitted
-> to real outcomes, and **nothing here is a finding about wait times.**
+> **The frozen analysis has been run (2026-12-13).** The REDCap export was accepted under the
+> PI's signed adjudication rules ([acceptance](docs/APPENDIX_DATA_ACCEPTANCE.md)) and
+> `primary_analysis.Rmd` ran unmodified with every gate passing. Among calls that reached a live
+> person, Medicaid callers were offered an appointment at 73.0% of PE-backed and 80.5% of non-PE
+> practices (OR 0.65, 95% CI 0.37–1.16; Holm *P* = .29); 27.0% and 18.0% were refused outright,
+> and no commercially insured caller was refused. Waits did not differ (interaction IRR 1.07,
+> 0.78–1.46; Holm *P* = .68). The result is inconclusive; the study was not powered for a gap
+> of this size. The submission manuscript, its checks and the PI's rulings are in
+> [the results and submission appendix](docs/APPENDIX_RESULTS_AND_SUBMISSION.md). The design
+> figures below describe the sampling frame, not outcomes.
 
 ## Figures
 
@@ -81,7 +84,7 @@ requires every figure the README references to exist and to be no older than the
 
 ## What the study asks
 
-A cross-sectional **mystery-caller** design. Trained callers pose as new patients and request
+A cross-sectional **mystery-caller** design. A single trained caller, a physician, posed as a new patient and requested
 the first available new-patient appointment, twice per clinician: once presenting Medicaid,
 once presenting Blue Cross/Blue Shield. The comparison is private-equity-backed practices
 against independent practices matched within the same state and local market.
@@ -92,12 +95,12 @@ Two outcomes, both pre-specified:
 - **Wait time** — business days to the first available appointment, and specifically whether
   the PE penalty differs by insurance (the `pe × medicaid` interaction).
 
-COMIRB exempt. PI: Tyler Muffly, MD. Co-investigator: Taylor Gatson, MD. The protocol is
+COMIRB exempt. PI: Tyler Muffly, MD. Co-investigator and caller: Taylor Gilbert, MD (née Gatson). The protocol is
 `manuscript/COMIRB_Protocol_PE_OBGYN_2026-07-05.docx`.
 
 ## The fielded sample
 
-400 clinicians, 200 within-state matched pairs, drawn from the 459-pair matched pool.
+400 clinicians, 200 within-state matched pairs, drawn from the 511-pair matching run preserved in `pe_obgyn_study_database_with_churn.csv` (see [`docs/MATCHING_LINEAGE.md`](docs/MATCHING_LINEAGE.md); the 459-pair file is a different run).
 
 | | |
 |---|---|
@@ -125,6 +128,10 @@ Each clinician is called twice, and the two calls are deliberately separated:
   someone who remembers the first.
 - Callers request the first available new-patient appointment and record business days to that
   date, hold time, transfers, and whether an appointment was obtained at all.
+
+**In the field the assigned order was not followed:** the Medicaid call came first for all 393
+physicians whose two calls fell on different days, so insurance type is confounded with call
+order. Every deviation is flagged per call by the import and reported in the manuscript.
 
 Callers must remain blinded to ownership. Record numbering previously leaked it — see
 [Known issues](#known-issues) — and is now assigned by `assign_blinded_slots()`.
@@ -211,8 +218,8 @@ linkage, results-file staleness, covariate balance, Table 1) is also unit-tested
 made-up data.
 
 The blocking subset is listed in [`tests/BLOCKING`](tests/BLOCKING) with promotion as a one-line
-edit. CI runs the data-independent subset (1366 expectations passed across 34 files on
-2026-12-12) because most cohort CSVs are gitignored; the full set runs locally through
+edit. CI runs the data-independent subset (1367 expectations passed across 34 files on
+2026-12-13) because most cohort CSVs are gitignored; the full set runs locally through
 `hooks/pre-commit` (2257 passed, 0 failed, 32 skipped across 53 files on 2026-12-13).
 
 ### Six frozen contracts
@@ -346,6 +353,14 @@ into `figures/` using the `mysterycall` package's Green Journal styling.
 `make_contract_figures.py` builds figures 4-5 as stdlib-only SVG. `manuscript/` holds the
 pandoc-sourced manuscript; see `manuscript/README.md`.
 
+The journal submission lives in `manuscript/submission/`: `og_manuscript.md` is the text,
+`build_og_submission.py OUTPUT_DIR` checks the journal limits and writes the Word manuscript
+and online appendix, `make_flow_and_map_figures.R` draws Figures 1-2 (participant flow;
+call outcomes and cumulative access), and `make_appendix_figures.R`,
+`make_outcome_figures.R` and `posthoc_counterfactual.R` draw the appendix figures.
+`tests/testthat/test-submission-numbers.R` recomputes every key number and requires it
+identically in the Abstract, Results and tables.
+
 `make_table1.R` builds Table 1, physician characteristics by ownership, from the functions in
 `R/table1.R`. It reads no outcome data. It writes two Word tables, which are gitignored and
 rebuilt on demand: `manuscript/table1_fielded.docx` (all 400 fielded clinicians) and
@@ -401,7 +416,8 @@ others are neighbours.**
 
 ## Known issues
 
-**Four encounters are entered twice in REDCap.** Slots 7, 300, 708 and 740 each
+**Four encounters are entered twice in REDCap** (resolved for analysis on 2026-12-13 by a
+signed adjudication ledger; REDCap itself is unchanged). Slots 7, 300, 708 and 740 each
 hold two records. They disagree on `calldate1` and, in three cases, on `medicaid_status`. Until
 one copy of each is retired they double-count an encounter in any analysis. Duplicates were
 still being created during the 2026-12-02 migration work — the 279th record made the seventh.

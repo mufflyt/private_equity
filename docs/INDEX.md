@@ -6,6 +6,7 @@
 |---|---|
 | `README.md` | the study, the pipeline, the gates, known issues |
 | `SAP.lock` | the frozen statistical analysis plan (hash-checked; tags `sap-freeze-2026-12-11`, `-e1`) |
+| `docs/APPENDIX_RESULTS_AND_SUBMISSION.md` | results, the journal submission build and its checks, the PI rulings of 2026-12-13 |
 | `docs/APPENDIX_FIELDING_FREEZE.md` | confidentiality, frozen artifacts, environment, REDCap readiness, as of the 2026-12-12 freeze |
 | `docs/APPENDIX_GEOGRAPHIC_CERTIFICATION.md` | what every geographic value rests on |
 | `docs/verification/` | receipts of the complete suite run on the cohort files |
