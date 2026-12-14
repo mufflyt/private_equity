@@ -25,6 +25,17 @@ so entries are grouped by date rather than semantic version.
 - The pull request that froze the release (#62) was merged without remote CI because billing
   stopped the workflows on the private repository. That exception stands as recorded.
 
+### Documentation at the close of 2026-12-13
+
+- `docs/APPENDIX_RESULTS_AND_SUBMISSION.md`: from accepted data to results, the submission build
+  and its checks, the PI rulings, the mysterycall additions, and what is open before submission.
+- README: status, analysed denominators, the single caller, the 511-pair matching run, the
+  call-order deviation, the resolved duplicate slots, and the submission build. NEWS updated.
+- Two evidence scripts kept from the working session: `docs/evidence/validate_mysterycall_guards.R`
+  (the mysterycall guards reproduce this study's results) and
+  `docs/evidence/pubmed_citation_lookup.py` (the citation check for the added references).
+- The full-length manuscript says a single caller placed the calls.
+
 ### Removed: statement that the caller was unavailable for data queries (PI direction)
 
 - Removed from the manuscript Methods, the appendix source and the cover letter. The
@@ -305,7 +316,7 @@ so entries are grouped by date rather than semantic version.
 - `docs/APPENDIX_DATA_ACCEPTANCE.md` records the linkage evidence (4 of 804 record numbers equal
   the slot), the reconciliation of record, slot and exclusion counts, and the rulings.
 
-### Open
+### Open (as of the morning of 2026-12-13; all four were resolved later that day, see above)
 
 - **`primary_analysis.Rmd` decides pair eligibility after removing excluded calls**, which
   admits 181 pairs on a trial build against the plan's 156. Not yet changed.
