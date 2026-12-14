@@ -25,6 +25,12 @@ so entries are grouped by date rather than semantic version.
 - The pull request that froze the release (#62) was merged without remote CI because billing
   stopped the workflows on the private repository. That exception stands as recorded.
 
+### Changed: Discussion compares the two published private equity mystery caller studies
+
+- Added the dermatology study (Creadore et al., JAMA Dermatol 2021; citation checked against
+  PubMed) beside the urology study, a sentence on how this analysis differs, and the
+  all-attempts obtainment figures stated against the dermatology study's definition of access.
+
 ### Removed: the platform-by-platform table (PI direction, 2026-12-13)
 
 - The leave-one-platform-out table (platforms A to H) is removed from the online appendix and
